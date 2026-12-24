@@ -7,6 +7,8 @@ use std::path::Path;
 fn main() {
     // The package on crates.io has neither folder, as they are over its size
     // limit. One that lacks a face fails the build, which names the file.
+    // `cargo package` in a clone leaves that answer to the clone's next debug
+    // build: run `cargo clean -p langdu` after it.
     println!("cargo:rerun-if-changed=assets/fonts");
     println!("cargo:rustc-check-cfg=cfg(built_in_faces)");
     let text_faces = ["assets/fonts/sarasa", "assets/fonts/wenkai"];
