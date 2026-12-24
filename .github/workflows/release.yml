@@ -63,9 +63,8 @@ jobs:
             runner: ubuntu-24.04-arm
           - target: x86_64-pc-windows-msvc
             runner: windows-latest
-          # Intel: the arm64 pool has left jobs unacquired; both chips build here.
           - target: universal-apple-darwin
-            runner: macos-15-intel
+            runner: macos-latest
 
     runs-on: ${{ matrix.runner }}
     env:
@@ -289,6 +288,9 @@ jobs:
         include:
           - target: x86_64-pc-windows-msvc
             runner: windows-latest
+          # Each chip starts its own half of the app.
+          - target: universal-apple-darwin
+            runner: macos-latest
           - target: universal-apple-darwin
             runner: macos-15-intel
 

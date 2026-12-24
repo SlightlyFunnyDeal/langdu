@@ -22,12 +22,11 @@ major version.
    `.github/workflows/release.yml` by hand from its branch. It builds and
    packages every target, installs the `.deb` and `.rpm` (on ARM the `.deb`
    alone) and starts both programs from them, opens the window on Windows and on
-   macOS, and, without a tag, publishes nothing. A Mac of GitHub's with no
-   graphics device runs `langdu --version` alone, with a warning on the run. CI
-   builds on Linux alone, so this is where a build that fails on Windows or
-   macOS is caught: fix it on the branch and run it again. Then merge onto a
-   `main` that has not moved since the branch left it, so that what is tagged is
-   what was rehearsed. Nothing after this step can be taken back.
+   macOS, and, without a tag, publishes nothing. CI builds on Linux alone, so
+   this is where a build that fails on Windows or macOS is caught: fix it on the
+   branch and run it again. Then merge onto a `main` that has not moved since
+   the branch left it, so that what is tagged is what was rehearsed. Nothing
+   after this step can be taken back.
 4. **Tag the merge commit and push the tag:**
 
    ```sh
