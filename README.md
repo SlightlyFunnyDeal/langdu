@@ -20,7 +20,7 @@ computer.
 - **Debian, Ubuntu**, from Debian 12 or Ubuntu 22.04 on:
 
   ```sh
-  curl -LO https://github.com/SlightlyFunnyDeal/langdu/releases/latest/download/langdu-x86_64-unknown-linux-gnu.deb
+  wget https://github.com/SlightlyFunnyDeal/langdu/releases/latest/download/langdu-x86_64-unknown-linux-gnu.deb
   sudo apt install ./langdu-x86_64-unknown-linux-gnu.deb
   ```
 
