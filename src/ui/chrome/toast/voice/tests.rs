@@ -58,6 +58,24 @@ fn a_missing_voice_is_offered_and_a_click_on_the_offer_fetches_it() {
     assert_eq!(standing(&app), ["正在下載 Qwen3，42%"]);
 }
 
+/// The offer keeps its own words when another message comes or goes, which
+/// rewords what stands.
+#[test]
+fn an_offer_keeps_its_words_as_other_messages_come_and_go() {
+    let mut app = headless_app();
+    without_voice(&mut app);
+    read_text(&mut app, "今天天氣很好。");
+    settle(&mut app);
+
+    app.world_mut().resource_mut::<Toasts>().say("你好");
+    settle(&mut app);
+    settle(&mut app);
+
+    assert_eq!(standing(&app), ["你好", "沒有聲音"]);
+    let frame = composed_frame(&app);
+    assert!(frame.contains("f 下 載  Qwen3"), "{frame}");
+}
+
 /// A download is one toast, its words following the progress, and one
 /// line in the journal rather than one a step.
 #[test]

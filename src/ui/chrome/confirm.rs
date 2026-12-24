@@ -23,7 +23,7 @@ use rust_i18n::t;
 
 use crate::ui::chrome::keys::{Holder, HoldsKeys, TakesKeys};
 use crate::ui::chrome::layout::{cols, growing, placed, rows};
-use crate::ui::chrome::overlay::{BORDER, Standing, Stays, centred};
+use crate::ui::chrome::overlay::{BORDER, PADDING, Standing, Stays, centred};
 use crate::ui::reading::wrap::wrapped;
 use crate::ui::text::display_width;
 
@@ -160,8 +160,9 @@ fn spawn_dialog(dialog: &mut Dialog, asked: &Asked) {
     let widest = display_width(&asked.message)
         .max(display_width(&asked.title))
         .max(buttons);
-    let width = (widest + BORDER * 2 + 2).min(MOST_WIDTH);
-    let lines = wrapped(std::slice::from_ref(&asked.message), width - BORDER * 2);
+    let frame = (BORDER + PADDING) * 2;
+    let width = (widest + frame).min(MOST_WIDTH);
+    let lines = wrapped(std::slice::from_ref(&asked.message), width - frame);
     let height = u16::try_from(lines.len()).unwrap_or(u16::MAX) + ANSWER_ROWS + BORDER * 2;
     let commands = &mut dialog.commands;
     let title = asked.title.clone().into();

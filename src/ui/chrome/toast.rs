@@ -19,7 +19,9 @@ use jiff::ZonedDateTime;
 use bevy_app::App;
 use bevy_ecs::change_detection::DetectChanges;
 use bevy_ecs::hierarchy::{ChildOf, Children};
-use bevy_ecs::prelude::{Commands, Component, Entity, On, Query, Res, ResMut, Resource, With};
+use bevy_ecs::prelude::{
+    Commands, Component, Entity, On, Query, Res, ResMut, Resource, With, Without,
+};
 use bevy_ui::widget::Text;
 use bevy_ui::{AlignItems, FlexDirection, Node, PositionType, UiRect, Val};
 use plurimus::bevy_picking::Pickable;
@@ -298,11 +300,14 @@ pub fn spawn_toast_stack(commands: &mut Commands, body: Entity) {
 
 /// Puts on screen what was told and is not there yet, takes off what no
 /// longer stands - a message pushed past the cap, ended, or one a test let
-/// lapse - and rewords what was changed where it stands.
+/// lapse - and rewords what was changed where it stands, but not its offer.
 pub fn show_toasts(
     toasts: Res<Toasts>,
     stacks: Query<Entity, With<ToastStack>>,
-    (shown, mut words): (Query<(Entity, &Telling, &Children)>, Query<&mut Text>),
+    (shown, mut words): (
+        Query<(Entity, &Telling, &Children)>,
+        Query<&mut Text, Without<Runs>>,
+    ),
     mut commands: Commands,
 ) {
     if !toasts.is_changed() {

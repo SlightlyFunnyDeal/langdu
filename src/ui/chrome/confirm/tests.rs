@@ -96,6 +96,23 @@ fn the_dialog_says_what_it_asks_and_holds_the_keyboard() {
     assert!(holds_first(&app), "it cleared before it was answered");
 }
 
+/// A question longer than the dialog is wide wraps inside its padding, so
+/// no line loses its end.
+#[test]
+fn a_long_question_is_shown_whole() {
+    let mut app = headless_app();
+    let question = "audio-cmn's recordings, which the card plays its word from";
+
+    let mut confirm = app.world_mut().resource_mut::<Confirm>();
+    confirm.ask("Download", question, "Download", |_| ());
+    settle(&mut app);
+
+    let frame = composed_frame(&app);
+    for word in question.split(' ') {
+        assert!(frame.contains(word), "{word}: {frame}");
+    }
+}
+
 #[test]
 fn escape_cancels_and_gives_the_keyboard_back() {
     let mut app = asked_to_clear_all();
