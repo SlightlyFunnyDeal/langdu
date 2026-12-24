@@ -234,7 +234,7 @@ macro_rules! nti {
     ($file:literal) => {
         github!(
             "alexamies/buddhist-dictionary",
-            "66a11e57310341835b07d8997876808fbc2e56a3",
+            "01890f3e92db93444297b9821a7cb642feec9f73",
             concat!("data/dictionary/", $file)
         )
     };
@@ -246,8 +246,8 @@ pub const NTI_TERMS: File = pinned!(
     nti!("buddhist_terminology.txt"),
     "nti-terms",
     "buddhist_terminology.txt",
-    3_883_533,
-    "f696415ecba590d435fd4366cbf4bb8ebccbc713669cf2f21f5a8f3ec8de28ac"
+    3_886_882,
+    "5dac04473c0ff8d3d56a28d9b2aa3586615d38c1de9912309530bbbbacffa85d"
 );
 /// NTI Reader's Buddhist names of people and places, CC BY-SA 3.0, 佛光山.
 pub const NTI_NAMES: File = pinned!(
@@ -255,8 +255,8 @@ pub const NTI_NAMES: File = pinned!(
     nti!("buddhist_named_entities.txt"),
     "nti-names",
     "buddhist_named_entities.txt",
-    2_310_198,
-    "513aa45252c829579a142790c8080efd34d52620b2632c0a675eabac05a9123b"
+    2_312_252,
+    "091896a092a719c41291a235141e4f18c541ea0647903ad350b8823d1a0776f2"
 );
 /// 慧琳《一切經音義》 as NTI Reader glosses it, CC BY-SA 3.0, 佛光山.
 pub const HUILIN: File = pinned!(
@@ -282,13 +282,13 @@ pub const CNOTES: File = pinned!(
     "terms",
     github!(
         "alexamies/chinesenotes.com",
-        "165b261a2a42540b7b4aaec60859e75e6a9e72de",
+        "370df56a54ac5fd9710c4feb7ac34f6f709ff372",
         "data/cnotes_zh_en_dict.tsv"
     ),
     "cnotes-classical",
     "cnotes_zh_en_dict.tsv",
-    25_733_240,
-    "00ec16f7fb110798e497e23021c3101cc454f7a271a3b962e4058820dd033a2d"
+    25_750_275,
+    "bdfb3b6fe313b95451842ecb115242c4b62ada68ab456db984be99217ebe03a4"
 );
 /// HDIC's 宋本玉篇, CC BY-SA 4.0.
 pub const YUPIAN: File = pinned!(
@@ -308,13 +308,13 @@ pub const GUANGYUN: File = pinned!(
     "terms",
     github!(
         "nk2028/tshet-uinh-data",
-        "21585e22c8a730ca2fd175112f4d18e16d5ce578",
+        "99fcf87c3b492d39959f19fb5c4cae8f37ae14e4",
         "%E9%9F%BB%E6%9B%B8/%E5%BB%A3%E9%9F%BB.csv"
     ),
     "guangyun",
     "guangyun.csv",
-    1_640_287,
-    "f2b66197355d4fbff0776ab34e4aece817363b00446fbcf08e2f1677a7ac0c5f"
+    1_640_295,
+    "efd718c509cc9a96698f9d44a808f421db624727d754c3df71f39a98240ab222"
 );
 
 #[cfg(test)]

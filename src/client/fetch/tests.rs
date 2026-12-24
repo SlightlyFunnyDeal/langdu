@@ -361,11 +361,11 @@ fn the_fetched_term_lists_compile_whole() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let scratch = temp_dir("term-lists-whole");
     let fetched = [
-        (Fetchable::NtiTerms, 17_977),
-        (Fetchable::NtiNames, 8_991),
+        (Fetchable::NtiTerms, 17_995),
+        (Fetchable::NtiNames, 9_000),
         (Fetchable::Huilin, 20_182),
         (Fetchable::FgsGlossary, 4_609),
-        (Fetchable::CnotesClassical, 37_008),
+        (Fetchable::CnotesClassical, 37_052),
         (Fetchable::Yupian, 22_809),
         (Fetchable::Guangyun, 25_336),
     ];
