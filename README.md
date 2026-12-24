@@ -46,9 +46,8 @@ computer.
   Settings, Privacy & Security, choose "Open Anyway", then open it again.
 
 - **With Rust**: `cargo binstall langdu` fetches the released programs on Linux
-  and Windows, and `cargo install --locked langdu` builds them. On Linux the
-  build needs ALSA's headers (`libasound2-dev` on Debian and Ubuntu,
-  `alsa-lib-devel` on Fedora).
+  and Windows, and `cargo install --locked langdu` builds them, on Linux with
+  [ALSA's headers](CONTRIBUTING.md#setup).
 
 On an ARM computer running Linux, put `aarch64` where these names say `x86_64`.
 LangDu does not update itself: install a newer one the same way.

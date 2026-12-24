@@ -24,7 +24,7 @@ install it.
   mainland and Taiwan voices need no graphics card; Qwen3, the most natural one,
   does.
 - See each sentence in English, translated on your own computer.
-- Show the pinyin above the text, or colour each character by its tone.
+- Show the pinyin under the text, or colour each character by its tone.
 - Save words with their sentences and audio, and take them to Anki.
 - Save a book with its audio and its English, to play in any reader that knows
   EPUB's media overlays.
