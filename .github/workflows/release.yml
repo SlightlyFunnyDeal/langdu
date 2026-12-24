@@ -181,6 +181,8 @@ jobs:
             sips -z "$double" "$double" assets/icon.png --out "icon.iconset/icon_${size}x${size}@2x.png"
           done
           iconutil -c icns icon.iconset -o icon.icns
+          # An app is signed only once the programs in it are.
+          codesign --force --sign - target/dist/langdu
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
           cp target/dist/langdu-desktop target/dist/langdu "$APP/Contents/MacOS/"
           cp icon.icns "$APP/Contents/Resources/"
@@ -203,7 +205,6 @@ jobs:
           </plist>
           PLIST
           codesign --force --sign - "$APP"
-          codesign --force --sign - target/dist/langdu
           mkdir "$PACKAGE"
           cp -R "$APP" "$PACKAGE/"
           cp target/dist/langdu LICENSE-MIT LICENSE-APACHE README.md packaging/copyright "$PACKAGE/"
@@ -221,7 +222,8 @@ jobs:
 
   linux-smoke:
     needs: build
-    if: ${{ !cancelled() && !failure() }}
+    # Not held back by a target that failed: the others are tried all the same.
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
     permissions:
       contents: read
     strategy:
@@ -277,7 +279,8 @@ jobs:
 
   window-smoke:
     needs: build
-    if: ${{ !cancelled() && !failure() }}
+    # Not held back by a target that failed: the others are tried all the same.
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
     permissions:
       contents: read
     strategy:
