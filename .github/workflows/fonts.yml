@@ -1,0 +1,33 @@
+name: fonts
+
+# Packs the window's text faces and attaches the zip to the release of the tag
+# pushed, which is what a langdu built without them downloads.
+on:
+  push:
+    tags: ["fonts-*"]
+
+permissions: {}
+
+concurrency: fonts
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Pack
+        run: scripts/pack-fonts.sh langdu-fonts.zip
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME" langdu-fonts.zip
+          --title "$GITHUB_REF_NAME" --latest=false
+          --notes "LXGW WenKai Mono TC and Sarasa Mono TC, OFL-1.1; their licences are inside."
