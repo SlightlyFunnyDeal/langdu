@@ -378,6 +378,18 @@ pub const RECORDINGS: File = File {
     sha256: Some("86cdfead97e2fbf74807086069b812183fdccddd954edfdb792fda8b19bca9fe"),
 };
 
+/// The window's text faces, packed from `assets/fonts/` and attached to a
+/// release of langdu's own by the `fonts` workflow. A langdu built without them
+/// reads them from it. It is kept under the pack's number, so one that needs a
+/// later pack does not take an earlier for it.
+pub const FONTS: File = File {
+    url: "https://github.com/SlightlyFunnyDeal/langdu/releases/download/fonts-1/langdu-fonts.zip",
+    dir: "data/fonts",
+    name: "fonts-1.zip",
+    bytes: 33_795_164,
+    sha256: Some("909ff5a34c552b18c3576edbb8082c12dc7a0a8d28f1a60bad698d2f3a65da01"),
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

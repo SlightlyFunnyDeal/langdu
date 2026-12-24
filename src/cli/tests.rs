@@ -173,6 +173,27 @@ fn every_fetchable_is_named_as_the_command_line_takes_it() {
     }
 }
 
+/// A build with the window's fonts in it, as a clone's is, offers no download
+/// of them in the help or the completions, and still takes the name.
+#[test]
+fn fonts_built_in_are_not_offered() {
+    let mut command = said::said(Cli::command());
+    let fetch = command.find_subcommand_mut("fetch").expect("it is one");
+    let help = fetch.render_long_help().to_string();
+    let mut script = Vec::new();
+    assert_eq!(complete(Shell::Bash, &mut script), ExitCode::SUCCESS);
+    let script = String::from_utf8(script).expect("text");
+
+    for offered in [help, script] {
+        assert!(offered.contains("recordings"), "{offered}");
+        assert!(
+            !offered.contains("- fonts") && !offered.contains(" fonts "),
+            "{offered}"
+        );
+    }
+    assert!(Cli::try_parse_from(["langdu", "fetch", "fonts"]).is_ok());
+}
+
 /// Every name has a way of its own to be fetched: under a root that cannot
 /// hold a directory, each fails at once, before reaching the network, rather
 /// than panicking for want of an arm.

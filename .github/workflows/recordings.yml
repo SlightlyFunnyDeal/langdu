@@ -30,5 +30,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >-
           gh release create "$GITHUB_REF_NAME" audio-cmn-24k.zip
-          --title "$GITHUB_REF_NAME"
+          --title "$GITHUB_REF_NAME" --latest=false
           --notes "audio-cmn's 24k-abr words and syllables, CC BY-SA; see README.md inside."

@@ -70,9 +70,10 @@ ln -s ~/.local/share/langdu/models/* models/
 ```
 
 The tests of fetched dictionaries read `data/moe`, `data/stardict` and
-`data/terms`, linked the same way from the data directory's `data/`.
-`cargo run -- fetch --help` lists every name. A dictionary fetched is also added
-to the ones your own langdu looks words up in.
+`data/terms`, and the test of the font pack `data/fonts`, linked the same way
+from the data directory's `data/`. `cargo run -- fetch --help` lists every name.
+A dictionary fetched is also added to the ones your own langdu looks words up
+in.
 
 Then run the groups you need:
 

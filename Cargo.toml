@@ -5,10 +5,30 @@ version = "0.1.0"
 authors = ["SlightlyFunnyDeal"]
 edition = "2024"
 license = "MIT OR Apache-2.0"
-publish = false
 repository = "https://github.com/SlightlyFunnyDeal/langdu"
+readme = "README.md"
+keywords = ["chinese", "reader", "dictionary", "epub", "tts"]
+categories = ["command-line-utilities", "text-processing"]
 rust-version = "1.97.1"
 default-run = "langdu"
+# What crates.io gets, and all of it: cargo cannot read a SHA-256 repository, so
+# without this it packs what git ignores too. WenKai and Sarasa stay out, since
+# a package may be 10 MB: the window downloads them.
+include = [
+  "/src/**",
+  "/build.rs",
+  "/assets/cedict/**",
+  "/assets/fonts/noto/**",
+  "/assets/frequency/**",
+  "/assets/icon.ico",
+  "/assets/locales/**",
+  "/assets/readings/**",
+  "/assets/samples/**",
+  "/packaging/copyright",
+  "/README.md",
+  "/LICENSE-*",
+  "/CHANGELOG.md",
+]
 
 # Every test is the library's: `langdu` only calls `run` and ends the process,
 # `langdu-desktop` only starts `langdu`, and no doc example runs, so none is

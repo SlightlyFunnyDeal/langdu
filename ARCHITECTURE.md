@@ -48,7 +48,8 @@ and the translator are neural models run locally, on a GPU or on the CPU.
 - **Two frontends.** The terminal and a window, one interface behind both, in
   English or Traditional Chinese, with a layout for touch.
 - **Distribution.** An installed binary that fetches its first voice from inside
-  the app, released for Linux, Windows and macOS.
+  the app, released for Linux, Windows and macOS. crates.io has the source,
+  without the window's fonts, which that build downloads.
 
 ## Modules
 
@@ -106,11 +107,11 @@ Qwen3 model is resident at a time; the CPU voices are held beside it.
 `langdu export` drives `client` with no screen and first speaks what they lack,
 and translates it when asked. `epub` writes the book.
 
-**Fetching.** `client::fetch` downloads a voice, a translator, the recordings or
-a dictionary into the data directory, for the reader and `langdu fetch` alike.
-Each comes from its publisher, or for the recordings from a release of langdu's
-own, and is held to a pinned checksum. The Taiwanese dictionary has none, as its
-site writes it again each night.
+**Fetching.** `client::fetch` downloads a voice, a translator, the recordings, a
+dictionary or the window's fonts into the data directory, for the reader and
+`langdu fetch` alike. Each comes from its publisher, or for the recordings and
+the fonts from a release of langdu's own, and is held to a pinned checksum. The
+Taiwanese dictionary has none, as its site writes it again each night.
 
 ## Rules
 

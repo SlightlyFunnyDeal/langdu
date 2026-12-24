@@ -9,7 +9,10 @@ major version.
    checked by hand. A new pin needs the
    [model-gated tests](CONTRIBUTING.md#the-model-gated-tests) again.
    `scripts/fetch-cedict.sh` takes a new CC-CEDICT; run
-   `scripts/weight-table.py` and `scripts/readings-table.py` after it.
+   `scripts/weight-table.py` and `scripts/readings-table.py` after it. A changed
+   WenKai or Sarasa under `assets/fonts/` needs a new font pack: raise the
+   number in `FONTS`, push that `fonts-N` tag, and pin the zip its workflow
+   releases.
 2. **Release branch.** On `chore/release-x.y.z`, rename `## [Unreleased]` in
    `CHANGELOG.md` to `## [x.y.z] - YYYY-MM-DD`, with a note or the release is
    refused, and open a new empty `## [Unreleased]` above it. Set the `version`

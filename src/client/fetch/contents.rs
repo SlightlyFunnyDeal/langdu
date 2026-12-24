@@ -4,8 +4,8 @@
 use std::path::{Path, PathBuf};
 
 use super::manifest::{
-    File, KOKORO_CHECKPOINT, KOKORO_FILES, PRIMETTS_FILES, PRIMETTS_MODEL, RECORDINGS, TRANSLATOR,
-    TRANSLATOR_1_7B, VOICE,
+    FONTS, File, KOKORO_CHECKPOINT, KOKORO_FILES, PRIMETTS_FILES, PRIMETTS_MODEL, RECORDINGS,
+    TRANSLATOR, TRANSLATOR_1_7B, VOICE,
 };
 use super::{Fetchable, PART, convert};
 use crate::client::voice::{KOKORO_WEIGHTS, PRIMETTS_WEIGHTS};
@@ -62,6 +62,7 @@ impl Fetchable {
             Self::Translator => Contents::kept(&TRANSLATOR),
             Self::Translator1_7b => Contents::kept(&TRANSLATOR_1_7B),
             Self::Recordings => Contents::kept(std::slice::from_ref(&RECORDINGS)),
+            Self::Fonts => Contents::kept(std::slice::from_ref(&FONTS)),
             Self::Kokoro => Contents {
                 files: [&KOKORO_FILES, &[]],
                 weights: Some(Published {
@@ -82,10 +83,14 @@ impl Fetchable {
         }
     }
 
-    /// How much of it a fetch into `root` would still download: none where
-    /// everything is there, and what a download cut short left taken off.
+    /// How much of it is still to be downloaded into `root`: none where
+    /// everything is there or built in, and what a download cut short left
+    /// taken off.
     #[must_use]
     pub fn bytes_missing(self, root: &Path) -> u64 {
+        if self.is_built_in() {
+            return 0;
+        }
         let contents = self.contents();
         let files = contents.files.into_iter().flatten();
         let weights = contents
@@ -106,5 +111,6 @@ fn bytes_missing_of(file: &File, root: &Path) -> u64 {
         return 0;
     }
     let held = std::fs::metadata(to.with_added_extension(PART)).map_or(0, |part| part.len());
-    file.bytes.saturating_sub(held)
+    // A part of the whole length is not the file until it is checked.
+    file.bytes.saturating_sub(held).max(1)
 }

@@ -23,7 +23,7 @@ use crate::common::command::other;
 use crate::common::tests::i18n::{LOCALES, catalogue, literals, shipped_sources};
 use crate::ui::chrome::keys::Keys;
 use crate::ui::chrome::toast::{Kind, Toasts};
-use crate::ui::desktop::faces::{self, Faces, SARASA_REGULAR, SYMBOLS, WENKAI_REGULAR};
+use crate::ui::desktop::faces::{self, Faces, SYMBOLS};
 use crate::ui::settings::Preferences;
 use crate::ui::test_harness::{change_setting, fixture_session, read_text, run_command, settle};
 
@@ -104,7 +104,8 @@ fn a_glyph_the_face_lacks_is_drawn_from_the_next() {
 /// literals - is in some built-in face, so none is drawn blank.
 #[test]
 fn every_character_shown_is_in_a_face() {
-    let charmaps = [WENKAI_REGULAR, SARASA_REGULAR, SYMBOLS]
+    let text = faces::loaded().expect("built in");
+    let charmaps = [text.wenkai[0], text.sarasa[0], SYMBOLS]
         .map(|bytes| skrifa::FontRef::new(bytes).expect("a face").charmap());
     let mut shown = BTreeSet::new();
     for text in LOCALES
@@ -279,7 +280,8 @@ fn a_toned_row_is_one_text_on_the_grid() {
 /// without measuring.
 #[test]
 fn every_ascii_glyph_is_half_an_em() {
-    for bytes in [WENKAI_REGULAR, SARASA_REGULAR] {
+    let text = faces::loaded().expect("built in");
+    for bytes in [text.wenkai[0], text.sarasa[0]] {
         let face = skrifa::FontRef::new(bytes).expect("a face");
         let (charmap, advances) = (
             face.charmap(),

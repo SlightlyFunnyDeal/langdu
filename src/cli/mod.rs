@@ -10,6 +10,7 @@
 
 mod merge;
 mod said;
+mod window;
 
 use std::ffi::OsString;
 use std::io::{self, Write};
@@ -107,7 +108,8 @@ impl ValueEnum for Fetchable {
     }
 
     fn to_possible_value(&self) -> Option<PossibleValue> {
-        Some(PossibleValue::new(self.name()).help(self.about()))
+        let value = PossibleValue::new(self.name()).help(self.about());
+        Some(value.hide(self.is_built_in()))
     }
 }
 
@@ -133,12 +135,15 @@ impl Frontend {
     fn read(self, settings: &TuiSettings) -> ExitCode {
         match self {
             Self::Terminal => crate::ui::run(settings),
-            Self::Window => {
+            Self::Window => window::fetch_fonts().and_then(|()| {
                 crate::client::card::leave_asleep(&settings.settings);
                 crate::ui::run_desktop(settings)
-            }
+            }),
         }
         .unwrap_or_else(|message| {
+            // Logged too, since a window opened from a desktop entry has no
+            // terminal to print it in.
+            tracing::error!("{message}");
             eprintln!("{message}");
             ExitCode::FAILURE
         })

@@ -106,7 +106,8 @@ impl Fetchable {
             | Self::Translator1_7b
             | Self::Kokoro
             | Self::PrimeTts
-            | Self::Recordings => return None,
+            | Self::Recordings
+            | Self::Fonts => return None,
         })
     }
 
