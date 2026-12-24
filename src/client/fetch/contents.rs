@@ -4,8 +4,8 @@
 use std::path::{Path, PathBuf};
 
 use super::manifest::{
-    File, KOKORO_CHECKPOINT, KOKORO_FILES, PRIMETTS_FILES, PRIMETTS_MODEL, RECORDINGS, TRANSLATOR,
-    TRANSLATOR_1_7B, VOICE,
+    FONTS, File, KOKORO_CHECKPOINT, KOKORO_FILES, PRIMETTS_FILES, PRIMETTS_MODEL, RECORDINGS,
+    TRANSLATOR, TRANSLATOR_1_7B, VOICE,
 };
 use super::{Fetchable, PART, convert};
 use crate::client::voice::{KOKORO_WEIGHTS, PRIMETTS_WEIGHTS};
@@ -62,6 +62,7 @@ impl Fetchable {
             Self::Translator => Contents::kept(&TRANSLATOR),
             Self::Translator1_7b => Contents::kept(&TRANSLATOR_1_7B),
             Self::Recordings => Contents::kept(std::slice::from_ref(&RECORDINGS)),
+            Self::Fonts => Contents::kept(std::slice::from_ref(&FONTS)),
             Self::Kokoro => Contents {
                 files: [&KOKORO_FILES, &[]],
                 weights: Some(Published {

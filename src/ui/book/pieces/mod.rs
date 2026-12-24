@@ -200,6 +200,7 @@ pub fn called(what: Fetchable) -> String {
     }
     match what {
         Fetchable::Recordings => t!("pieces.recordings"),
+        Fetchable::Fonts => t!("pieces.fonts"),
         Fetchable::Models => t!("pieces.models"),
         Fetchable::Translator1_7b => t!("pieces.translator-1-7b"),
         _ => t!("pieces.translator"),

@@ -107,7 +107,13 @@ impl ValueEnum for Fetchable {
     }
 
     fn to_possible_value(&self) -> Option<PossibleValue> {
-        Some(PossibleValue::new(self.name()).help(self.about()))
+        // Taken but not offered where the window has its fonts built in.
+        let is_needless = *self == Self::Fonts && cfg!(built_in_faces);
+        Some(
+            PossibleValue::new(self.name())
+                .help(self.about())
+                .hide(is_needless),
+        )
     }
 }
 

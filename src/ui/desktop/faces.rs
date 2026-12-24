@@ -1,7 +1,9 @@
-//! The faces the window draws in, built into the binary: LXGW `WenKai` Mono
-//! TC and Sarasa Mono TC, which both set a Latin letter half an em and a
-//! Han one a whole em, and Noto Sans Symbols 2 for the symbols neither has.
-//! Their licences are beside them under `assets/fonts/`.
+//! The faces the window draws in: LXGW `WenKai` Mono TC and Sarasa Mono TC,
+//! which both set a Latin letter half an em and a Han one a whole em, and Noto
+//! Sans Symbols 2, always built in, for the symbols neither has. Their
+//! licences are beside them under `assets/fonts/`.
+
+mod text;
 
 use std::sync::{Arc, LazyLock};
 
@@ -19,16 +21,10 @@ use skrifa::instance::{LocationRef, Size};
 use skrifa::metrics::GlyphMetrics;
 use skrifa::{FontRef, MetadataProvider};
 
+pub(super) use self::text::loaded;
 use crate::client::settings::FaceName;
 use crate::ui::settings::Preferences;
 
-pub(super) static WENKAI_REGULAR: &[u8] =
-    include_bytes!("../../../assets/fonts/wenkai/LXGWWenKaiMonoTC-Regular.ttf");
-static WENKAI_MEDIUM: &[u8] =
-    include_bytes!("../../../assets/fonts/wenkai/LXGWWenKaiMonoTC-Medium.ttf");
-pub(super) static SARASA_REGULAR: &[u8] =
-    include_bytes!("../../../assets/fonts/sarasa/SarasaMonoTC-Regular.ttf");
-static SARASA_BOLD: &[u8] = include_bytes!("../../../assets/fonts/sarasa/SarasaMonoTC-Bold.ttf");
 pub(super) static SYMBOLS: &[u8] =
     include_bytes!("../../../assets/fonts/noto/NotoSansSymbols2-Regular.ttf");
 
@@ -40,7 +36,7 @@ struct Measured {
 
 impl Measured {
     fn of(bytes: &'static [u8]) -> Self {
-        let face = FontRef::new(bytes).expect("a built-in face reads");
+        let face = FontRef::new(bytes).expect("a face reads");
         Self {
             charmap: face.charmap(),
             advances: face.glyph_metrics(Size::new(1.0), LocationRef::default()),
@@ -54,8 +50,13 @@ impl Measured {
 
 /// The plain weights of `WenKai`, Sarasa and the symbols, measured once; a
 /// bold weight advances as its plain one does.
-static MEASURED: LazyLock<[Measured; 3]> =
-    LazyLock::new(|| [WENKAI_REGULAR, SARASA_REGULAR, SYMBOLS].map(Measured::of));
+static MEASURED: LazyLock<[Measured; 3]> = LazyLock::new(|| {
+    let text = loaded().expect(LOADED_FIRST);
+    [text.wenkai[0], text.sarasa[0], SYMBOLS].map(Measured::of)
+});
+
+/// Why the text faces are there to draw in once a window is.
+const LOADED_FIRST: &str = "the faces are loaded before a window opens";
 
 /// A face's plain weight and the one bold text is set in.
 #[derive(Debug, Default)]
@@ -74,7 +75,7 @@ impl Weights {
     }
 }
 
-/// The handles of every built-in face, and which the window draws in. A
+/// The handles of every face, and which the window draws in. A
 /// headless test's are empty, so nothing is laid out in a face it never
 /// reads.
 #[derive(Debug, Default, Resource)]
@@ -90,7 +91,7 @@ pub(super) fn plugin(app: &mut App) {
     app.add_systems(PostUpdate, face_toasts.before(UiSystems::Content));
 }
 
-/// Every face, added to the app's fonts from the bytes in the binary.
+/// Every face, added to the app's fonts.
 pub(super) fn install(app: &mut App) {
     let faces = Faces::add(&mut app.world_mut().resource_mut::<Assets<Font>>());
     app.insert_resource(faces);
@@ -133,15 +134,14 @@ impl Faces {
                 alias: String::new(),
             })
         };
+        let text = loaded().expect(LOADED_FIRST);
+        let mut weights = |[plain, bold]: [&'static [u8]; 2]| Weights {
+            plain: add(plain),
+            bold: add(bold),
+        };
         Self {
-            wenkai: Weights {
-                plain: add(WENKAI_REGULAR),
-                bold: add(WENKAI_MEDIUM),
-            },
-            sarasa: Weights {
-                plain: add(SARASA_REGULAR),
-                bold: add(SARASA_BOLD),
-            },
+            wenkai: weights(text.wenkai),
+            sarasa: weights(text.sarasa),
             symbols: add(SYMBOLS),
             chosen: FaceName::default(),
         }

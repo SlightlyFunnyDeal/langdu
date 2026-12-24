@@ -1,5 +1,5 @@
-//! Downloading the voices, the recordings and the dictionaries a reader adds:
-//! what `langdu fetch` does.
+//! Downloading the voices, the recordings, the dictionaries a reader adds and
+//! the window's fonts: what `langdu fetch` does.
 //!
 //! Every file is written beside its name and moved onto it once whole, so a
 //! download cut short is never mistaken for one that finished; the next
@@ -93,11 +93,13 @@ pub enum Fetchable {
     Yupian,
     /// nk2028's 廣韻.
     Guangyun,
+    /// The window's text faces, for a build with none in it.
+    Fonts,
 }
 
 impl Fetchable {
     /// Every one of them, in the order `langdu fetch` lists them.
-    pub const ALL: [Self; 29] = [
+    pub const ALL: [Self; 30] = [
         Self::Models,
         Self::Qwen3,
         Self::Translator,
@@ -127,6 +129,7 @@ impl Fetchable {
         Self::CnotesClassical,
         Self::Yupian,
         Self::Guangyun,
+        Self::Fonts,
     ];
 
     /// The one `langdu fetch` takes `name` for.
@@ -198,6 +201,7 @@ impl Fetchable {
             Self::CnotesClassical => "cnotes-classical",
             Self::Yupian => "yupian",
             Self::Guangyun => "guangyun",
+            Self::Fonts => "fonts",
         }
     }
 }

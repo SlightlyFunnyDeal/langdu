@@ -55,7 +55,7 @@ fn before_command(arg: &Arg, name: &str) -> clap::Error {
 
 /// `command` with clap's own words in its help said in the reader's
 /// language, and in each of its subcommands' help.
-fn said(mut command: Command) -> Command {
+pub(super) fn said(mut command: Command) -> Command {
     // Clap adds its `help` and `version` as it builds, so they are there to
     // be reworded only after.
     command.build();
@@ -101,7 +101,8 @@ fn reworded_arg(arg: Arg) -> Arg {
 /// `arg` with the values it takes listed in its help, in place of clap's
 /// list: their names, and in the long help what each is.
 fn with_values(arg: Arg) -> Arg {
-    let values = arg.get_possible_values();
+    let mut values = arg.get_possible_values();
+    values.retain(|value| !value.is_hide_set());
     if values.is_empty() {
         return arg;
     }

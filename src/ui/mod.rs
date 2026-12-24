@@ -84,10 +84,11 @@ pub fn run(args: &TuiSettings) -> Result<ExitCode, String> {
 ///
 /// # Errors
 ///
-/// Why the reader could not start, logged already. A book or a named
-/// CC-CEDICT that will not read does not end the start: the window opens
-/// without it and says why.
+/// Why the reader could not start, logged already: its faces would not read
+/// among them. A book or a named CC-CEDICT that will not read does not end the
+/// start: the window opens without it and says why.
 pub fn run_desktop(args: &TuiSettings) -> Result<ExitCode, String> {
+    desktop::load_faces().inspect_err(|message| tracing::error!("{message}"))?;
     read_with(args, true, desktop::run)
 }
 
