@@ -17,13 +17,17 @@ major version.
    `CHANGELOG.md` to `## [x.y.z] - YYYY-MM-DD`, with a note or the release is
    refused, and open a new empty `## [Unreleased]` above it. Set the `version`
    in `Cargo.toml`, then run `cargo check` so `Cargo.lock` records it - the
-   release build is `--locked`. Merge it through a pull request.
-3. **Rehearse the release.** Once CI is green on the merge commit, run
-   `.github/workflows/release.yml` by hand from `main`. It builds and packages
-   every target, installs the `.deb` and `.rpm` (on ARM the `.deb` alone) and
-   starts both programs from them, and, without a tag, publishes nothing. CI
-   builds on Linux alone, so this is where a build that fails on Windows or
-   macOS is caught. Nothing after this step can be taken back.
+   release build is `--locked`. Open a pull request.
+3. **Rehearse the release.** Run `.github/workflows/release.yml` by hand from
+   the pushed branch. It builds and packages every target, installs the `.deb`
+   and `.rpm` (on ARM the `.deb` alone) and starts both programs from them,
+   opens the window on Windows and on macOS, and, without a tag, publishes
+   nothing. A Mac of GitHub's with no graphics device runs `langdu --version`
+   alone, with a warning on the run. CI builds on Linux alone, so this is where
+   a build that fails on Windows or macOS is caught: fix it on the branch and
+   run it again. Then merge onto a `main` that has not moved since the branch
+   left it, so that what is tagged is what was rehearsed. Nothing after this
+   step can be taken back.
 4. **Tag the merge commit and push the tag:**
 
    ```sh
@@ -38,7 +42,7 @@ major version.
    does not ignore: a vulnerability, or a crate unmaintained or unsound. It then
    builds the binaries and packages, attests each file, and creates the GitHub
    Release with the changelog's section as its notes. Nothing is published until
-   every target has built and those Linux packages have started.
+   every target has built and passed the rehearsal's starts.
 
    If the push started no run, run the workflow by hand from the tag ("Use
    workflow from" the tag). A failed run is rerun whole: until `release`

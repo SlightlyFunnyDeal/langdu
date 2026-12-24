@@ -1,6 +1,6 @@
 [package]
 name = "langdu"
-description = "A focused reader for Chinese text."
+description = "Chinese reading app with a pop-up dictionary, read-aloud voices and translation that run on your own computer."
 version = "0.1.0"
 authors = ["SlightlyFunnyDeal"]
 edition = "2024"
