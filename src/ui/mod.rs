@@ -21,6 +21,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
+pub use self::text::byte_size;
 use crate::epub::Narrator;
 use crate::reader::{Book, Reader};
 use bevy_app::AppExit;

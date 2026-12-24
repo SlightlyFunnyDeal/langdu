@@ -9,6 +9,7 @@ use zip::write::SimpleFileOptions;
 
 use super::{BUILT_IN, NAMES, TextFaces};
 use crate::client::fixtures::temp_dir;
+use crate::client::paths::FONT_PACK;
 
 /// A pack holding `names`, each file's text its own name.
 fn pack_of(dir: &str, names: &[&str]) -> PathBuf {
@@ -36,6 +37,20 @@ fn a_clone_builds_in_the_faces_a_pack_holds() {
         let file = fs::read(fonts.join(name)).expect("the file");
         assert!(file == face, "{name} is not what is built in");
     }
+}
+
+/// The pack released holds the faces built in, so the window draws the same
+/// either way: a face changed here needs a new pack.
+#[test]
+#[ignore = "needs the font pack fetched"]
+fn the_released_pack_holds_the_faces_built_in() {
+    let pack = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(FONT_PACK);
+
+    let fetched = TextFaces::read(&pack).expect("run `langdu fetch fonts`");
+
+    let built_in = BUILT_IN.expect("the faces are under assets/fonts");
+    assert!(fetched.wenkai == built_in.wenkai, "WenKai differs");
+    assert!(fetched.sarasa == built_in.sarasa, "Sarasa differs");
 }
 
 /// Each face of a pack is read into its own place.

@@ -115,3 +115,7 @@ cli.completions.about: "印出某個 shell 的命令列補全"
 cli.completions.shell.help: "要補全的 shell"
 cli.man.about: "印出命令列的 man 說明頁，格式為 roff"
 cli.dict.imported: "已匯入「%{name}」：%{entries} 個詞條，略過 %{skipped} 個，存於 %{path}"
+
+# The window's fonts, downloaded before it first opens where none are built in.
+cli.fonts.arriving: "正在下載視窗字型，%{size}…"
+cli.fonts.failed: "視窗字型下載失敗：%{error}。再次啟動 langdu-desktop 即可接續下載。"
