@@ -208,10 +208,38 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # Cargo cannot read this SHA-256 repository, so `include` alone decides what
+  # crates.io gets: build langdu from its package. It is the one build without
+  # the window's fonts, which would take the package past crates.io's 10 MB.
+  package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libasound2-dev
+
+      - name: Install
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Package
+        run: cargo publish --dry-run --locked
+
+      - name: Fits crates.io
+        run: |
+          size=$(stat -c %s target/package/langdu-*.crate)
+          echo "$size bytes"
+          test "$size" -le 10485760
+
   # The one check branch protection requires.
   ci-passed:
     if: always()
-    needs: [ci, msrv, minimal-versions, markdown, typos, deny, zizmor, shear]
+    needs: [ci, msrv, minimal-versions, package, markdown, typos, deny, zizmor, shear]
     runs-on: ubuntu-latest
 
     steps:
