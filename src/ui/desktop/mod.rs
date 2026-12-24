@@ -6,6 +6,8 @@ mod cells;
 mod clipboard;
 mod faces;
 mod geometry;
+#[cfg(windows)]
+mod icon;
 mod ime;
 mod inks;
 mod keys;
@@ -201,6 +203,8 @@ fn dress(app: &mut App) {
     dress_headless(app);
     #[cfg(target_os = "linux")]
     scheme::ask(app);
+    #[cfg(windows)]
+    icon::install(app);
     app.add_systems(Startup, spawn_camera);
     app.add_systems(Update, clear_to_the_ground);
     app.add_systems(Last, pace_frames);
