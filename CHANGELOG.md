@@ -5,3 +5,28 @@ All notable changes to this project are documented here. The format follows
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-24
+
+The first release of LangDu, a reader for people learning Chinese, for Linux,
+Windows and macOS, in a window or in a terminal. The
+[README](https://github.com/SlightlyFunnyDeal/langdu#install) says how to
+install it.
+
+### Added
+
+- Open an EPUB, a web page, a text file or a pasted text, and follow the news in
+  Chinese.
+- Look up any word where it stands, in Traditional or Simplified characters.
+  CC-CEDICT is built in, 22 more dictionaries can be downloaded, and you can add
+  your own.
+- Hear the text sentence by sentence, each word marked as it is spoken. The
+  mainland and Taiwan voices need no graphics card; Qwen3, the most natural one,
+  does.
+- See each sentence in English, translated on your own computer.
+- Show the pinyin under the text, or colour each character by its tone.
+- Save words with their sentences and audio, and take them to Anki.
+- Save a book with its audio and its English, to play in any reader that knows
+  EPUB's media overlays.
+- Use it in English or Traditional Chinese, with the keyboard, the mouse or
+  touch.

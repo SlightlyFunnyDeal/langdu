@@ -17,16 +17,40 @@ computer.
 
 ## Install
 
-There is no download yet. The first release will bring them for Linux, Windows
-and macOS.
+- **Debian, Ubuntu**, from Debian 12 or Ubuntu 22.04 on:
 
-Until then you can build it with [Rust](https://rustup.rs) 1.97.1 or later. On
-Linux you also need ALSA's headers (`libasound2-dev` on Debian and Ubuntu,
-`alsa-lib-devel` on Fedora). In a copy of this repository, run:
+  ```sh
+  wget https://github.com/SlightlyFunnyDeal/langdu/releases/latest/download/langdu-x86_64-unknown-linux-gnu.deb
+  sudo apt install ./langdu-x86_64-unknown-linux-gnu.deb
+  ```
 
-```sh
-cargo install --locked --path .
-```
+- **Fedora**:
+
+  ```sh
+  sudo dnf install https://github.com/SlightlyFunnyDeal/langdu/releases/latest/download/langdu-x86_64-unknown-linux-gnu.rpm
+  ```
+
+- **Other Linux**, as a tarball with both programs inside:
+
+  ```sh
+  curl -LO https://github.com/SlightlyFunnyDeal/langdu/releases/latest/download/langdu-x86_64-unknown-linux-gnu.tar.gz
+  tar xzf langdu-x86_64-unknown-linux-gnu.tar.gz
+  ```
+
+- **Windows**: download [langdu-x86_64-pc-windows-msvc.zip][Windows], unzip it
+  and open `langdu-desktop.exe`. It is not signed, so Windows warns the first
+  time: choose "More info", then "Run anyway".
+
+- **macOS** 11 or newer: download [langdu-universal-apple-darwin.zip][macOS],
+  unzip it and open `LangDu.app`. macOS refuses the first time: open System
+  Settings, Privacy & Security, choose "Open Anyway", then open it again.
+
+- **With Rust**: `cargo binstall langdu` fetches the released programs on Linux
+  and Windows, and `cargo install --locked langdu` builds them, on Linux with
+  [ALSA's headers](CONTRIBUTING.md#setup).
+
+On an ARM computer running Linux, put `aarch64` where these names say `x86_64`.
+LangDu does not update itself: install a newer one the same way.
 
 ## Use
 
@@ -59,3 +83,8 @@ to build and test LangDu.
 MIT or Apache-2.0, at your option. The dictionaries, fonts and voices keep their
 own licences, which the settings list under About and Dictionaries;
 [packaging/copyright](packaging/copyright) covers what is built in.
+
+[Windows]:
+  https://github.com/SlightlyFunnyDeal/langdu/releases/latest/download/langdu-x86_64-pc-windows-msvc.zip
+[macOS]:
+  https://github.com/SlightlyFunnyDeal/langdu/releases/latest/download/langdu-universal-apple-darwin.zip

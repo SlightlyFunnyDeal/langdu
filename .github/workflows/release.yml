@@ -53,6 +53,8 @@ jobs:
     permissions:
       contents: read
     strategy:
+      # A target that fails leaves the others to say whether they do.
+      fail-fast: false
       matrix:
         include:
           - target: x86_64-unknown-linux-gnu
@@ -61,9 +63,8 @@ jobs:
             runner: ubuntu-24.04-arm
           - target: x86_64-pc-windows-msvc
             runner: windows-latest
-          # Intel: the arm64 pool has left jobs unacquired; both chips build here.
           - target: universal-apple-darwin
-            runner: macos-15-intel
+            runner: macos-latest
 
     runs-on: ${{ matrix.runner }}
     env:
@@ -95,12 +96,17 @@ jobs:
         if: runner.os != 'macOS'
         run: cargo build --profile dist --locked --bin langdu --bin langdu-desktop
 
+      # This machine has 7 GB. LTO takes 7.7 at its peak, and without it one chip
+      # takes 2.8: about 15% off Kokoro's speed, and nothing off PrimeTTS's.
       - name: Build for both chips
         if: runner.os == 'macOS'
+        env:
+          CARGO_PROFILE_DIST_LTO: "off"
         run: |
           rustup target add x86_64-apple-darwin aarch64-apple-darwin
-          cargo build --profile dist --locked --bin langdu --bin langdu-desktop \
-            --target x86_64-apple-darwin --target aarch64-apple-darwin
+          for target in x86_64-apple-darwin aarch64-apple-darwin; do
+            cargo build --profile dist --locked --bin langdu --bin langdu-desktop --target "$target"
+          done
           mkdir -p target/dist
           for binary in langdu langdu-desktop; do
             lipo -create -output "target/dist/$binary" \
@@ -179,6 +185,8 @@ jobs:
             sips -z "$double" "$double" assets/icon.png --out "icon.iconset/icon_${size}x${size}@2x.png"
           done
           iconutil -c icns icon.iconset -o icon.icns
+          # An app is signed only once the programs in it are.
+          codesign --force --sign - target/dist/langdu
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
           cp target/dist/langdu-desktop target/dist/langdu "$APP/Contents/MacOS/"
           cp icon.icns "$APP/Contents/Resources/"
@@ -201,7 +209,6 @@ jobs:
           </plist>
           PLIST
           codesign --force --sign - "$APP"
-          codesign --force --sign - target/dist/langdu
           mkdir "$PACKAGE"
           cp -R "$APP" "$PACKAGE/"
           cp target/dist/langdu LICENSE-MIT LICENSE-APACHE README.md packaging/copyright "$PACKAGE/"
@@ -219,7 +226,8 @@ jobs:
 
   linux-smoke:
     needs: build
-    if: ${{ !cancelled() && !failure() }}
+    # Not held back by a target that failed: the others are tried all the same.
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
     permissions:
       contents: read
     strategy:
@@ -273,8 +281,44 @@ jobs:
           docker run --rm --volume "$PWD:/langdu:ro" --workdir /langdu "$IMAGE" \
             .github/scripts/linux-smoke.sh "$PACKAGE.$PACKAGER"
 
+  window-smoke:
+    needs: build
+    # Not held back by a target that failed: the others are tried all the same.
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            runner: windows-latest
+          # Each chip starts its own half of the app.
+          - target: universal-apple-darwin
+            runner: macos-latest
+          - target: universal-apple-darwin
+            runner: macos-15-intel
+
+    runs-on: ${{ matrix.runner }}
+    env:
+      PACKAGE: langdu-${{ matrix.target }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.PACKAGE }}
+
+      - name: Unzip the package and start both programs
+        shell: bash
+        run: .github/scripts/window-smoke.sh "$PACKAGE.zip"
+
   release:
-    needs: [preflight, build, linux-smoke]
+    needs: [preflight, build, linux-smoke, window-smoke]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -303,6 +347,6 @@ jobs:
           subject-path: dist/*
 
       - name: Publish
-        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file notes.md --verify-tag dist/*
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file notes.md --verify-tag --latest dist/*
         env:
           GH_TOKEN: ${{ github.token }}

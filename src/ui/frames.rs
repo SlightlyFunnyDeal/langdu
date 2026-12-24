@@ -1,5 +1,5 @@
 //! Says in the session log when the first frame is drawn, which ends a start:
-//! `.github/scripts/linux-smoke.sh` waits for it.
+//! `.github/scripts/starts.sh` waits for it.
 
 use bevy_app::App;
 use bevy_ecs::prelude::{IntoScheduleConfigs, run_once};
