@@ -7,6 +7,8 @@
 #
 # Usage: scripts/pack-recordings.sh <out.zip>
 set -eu
+# A zip dates its entries in local time.
+export TZ=UTC
 
 REPOSITORY=https://github.com/hugolpz/audio-cmn.git
 COMMIT=f759a0f18f27690742957619e1248ed91e9b3f2c
