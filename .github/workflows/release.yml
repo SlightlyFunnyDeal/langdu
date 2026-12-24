@@ -96,12 +96,17 @@ jobs:
         if: runner.os != 'macOS'
         run: cargo build --profile dist --locked --bin langdu --bin langdu-desktop
 
+      # This machine has 7 GB. LTO takes 7.7 at its peak, and without it one chip
+      # takes 2.8: about 15% off Kokoro's speed, and nothing off PrimeTTS's.
       - name: Build for both chips
         if: runner.os == 'macOS'
+        env:
+          CARGO_PROFILE_DIST_LTO: "off"
         run: |
           rustup target add x86_64-apple-darwin aarch64-apple-darwin
-          cargo build --profile dist --locked --bin langdu --bin langdu-desktop \
-            --target x86_64-apple-darwin --target aarch64-apple-darwin
+          for target in x86_64-apple-darwin aarch64-apple-darwin; do
+            cargo build --profile dist --locked --bin langdu --bin langdu-desktop --target "$target"
+          done
           mkdir -p target/dist
           for binary in langdu langdu-desktop; do
             lipo -create -output "target/dist/$binary" \
