@@ -228,7 +228,7 @@ jobs:
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Package
-        run: cargo publish --dry-run --locked
+        run: cargo package --locked
 
       - name: Fits crates.io
         run: |
