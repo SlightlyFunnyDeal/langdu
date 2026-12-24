@@ -92,6 +92,15 @@ jobs:
             | jq -er '.packages[] | select(.name == "langdu") | .version')
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
+      # GNU ld, which Rust links ARM with, has the loader insist on the newest glibc
+      # named, even for functions the program can do without, and refuse the older
+      # systems the packages are for. Rust's own LLD, which links x86_64, does not.
+      - name: Link with Rust's own LLD
+        if: runner.os == 'Linux' && runner.arch == 'ARM64'
+        run: |
+          lld=$(realpath "$(rustc --print target-libdir)/../bin/gcc-ld")
+          echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS=-Clink-arg=-B$lld -Clink-arg=-fuse-ld=lld" >> "$GITHUB_ENV"
+
       - name: Build
         if: runner.os != 'macOS'
         run: cargo build --profile dist --locked --bin langdu --bin langdu-desktop
@@ -231,6 +240,7 @@ jobs:
     permissions:
       contents: read
     strategy:
+      fail-fast: false
       matrix:
         include:
           # The oldest glibc the packages install on, the build machine's, and the
