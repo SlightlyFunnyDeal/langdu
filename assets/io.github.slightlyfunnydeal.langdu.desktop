@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=LangDu
+Name[zh_TW]=朗讀
+Comment=A focused reader for Chinese text
+Comment[zh_TW]=專心閱讀中文的閱讀器
+Exec=langdu-desktop %f
+Icon=io.github.slightlyfunnydeal.langdu
+Terminal=false
+Categories=Education;Languages;
+MimeType=application/epub+zip;
+StartupWMClass=io.github.slightlyfunnydeal.langdu

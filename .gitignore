@@ -1,0 +1,7 @@
+target/
+.claude/
+models/
+out/
+data/
+# Built into the binary: kept even where a contributor's own rules ignore *.gz.
+!/assets/cedict/cedict_ts.u8.gz

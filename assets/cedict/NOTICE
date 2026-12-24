@@ -1,0 +1,6 @@
+cedict_ts.u8.gz is CC-CEDICT, the community-maintained Chinese-English
+dictionary published by MDBG (https://www.mdbg.net/chinese/dictionary?page=cc-cedict),
+under the Creative Commons Attribution-ShareAlike 4.0 International License
+(https://creativecommons.org/licenses/by-sa/4.0/). It is MDBG's gzipped export,
+unchanged; its header names the date it was published and the works it draws
+on. scripts/fetch-cedict.sh takes a new snapshot.

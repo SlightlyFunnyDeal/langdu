@@ -1,0 +1,305 @@
+[package]
+name = "langdu"
+description = "A focused reader for Chinese text."
+version = "0.1.0"
+authors = ["SlightlyFunnyDeal"]
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+repository = "https://github.com/SlightlyFunnyDeal/langdu"
+rust-version = "1.97.1"
+default-run = "langdu"
+
+# Every test is the library's: `langdu` only calls `run` and ends the process,
+# `langdu-desktop` only starts `langdu`, and no doc example runs, so none is
+# built a second time for a test pass.
+[lib]
+doctest = false
+
+[[bin]]
+name = "langdu"
+test = false
+
+# The window, started from a desktop entry or a shortcut: on Windows it opens
+# no console. It runs the `langdu` beside it rather than link the library a
+# second time.
+[[bin]]
+name = "langdu-desktop"
+path = "src/bin/desktop.rs"
+test = false
+
+[dependencies]
+# Default-free, so no dataset or training code comes in: the two backends the
+# voice runs on (wgpu on a graphics device, flex on the CPU's rayon pool) and
+# the safetensors reader, and cubecl's configuration, to keep its cache in ours.
+burn = { version = "0.22.1", default-features = false, features = [
+  "std",
+  "cubecl",
+  "safetensors",
+  "wgpu",
+  "flex",
+  "rayon",
+  "simd",
+] }
+serde = { version = "1.0.229", default-features = false, features = [
+  "alloc",
+  "derive",
+] }
+serde_json = { version = "1.0.157", default-features = false, features = ["alloc"] }
+# `unstable_wasm` swaps the C++ `onig` regex engine for pure-Rust `fancy-regex`,
+# so the build needs no C++ toolchain; a sentence is too short for the engines'
+# speed difference to register.
+tokenizers = { version = "0.23.2", default-features = false, features = [
+  "unstable_wasm",
+] }
+# Default-free drops the embedded dictionary, which is 5MB of Simplified-only
+# entries: the lexicon is built from the dictionaries, so the segmenter and the
+# dictionary cannot disagree about what a word is. Its counts weigh the words,
+# cut down into assets/frequency/weights.tsv by scripts/weight-table.py.
+jieba-rs = { version = "0.11.0", default-features = false }
+# The hasher jieba-rs builds with, for the weight table looked up once a word as
+# the lexicon is built.
+rustc-hash = "2.1.4"
+# The version `burn-store` reads checkpoints with, so a tensor laid out here
+# and one that crate would have laid out are the same tensor.
+safetensors = "0.8.0"
+# Each platform's directories for data, cache and settings; cubecl already
+# builds it to find its own.
+etcetera = "0.11.0"
+# burn's own reader of PyTorch checkpoints, which is how Kokoro is published:
+# `langdu fetch` rewrites its `.pth` as the safetensors the library takes.
+pytorch-reader = "0.22.1"
+# Runs the OpenFst rules Kokoro ships, which write numbers and dates out as
+# the words they are read as.
+rustfst = "1.3.1"
+# The pool burn's CPU backend computes on, named so that what runs Kokoro can
+# say how many threads it gets rather than take every core.
+rayon = "1.12.0"
+# The frontend's framework: a Bevy render backend over ratatui's cell
+# model. `ui` selects its widgets - the text editor a text is pasted into,
+# the popover the dictionary hangs from, the file picker - and lays the frame
+# out as `bevy_ui` nodes; its crossterm backend draws the terminal reader.
+plurimus = { version = "1.2.0", default-features = false, features = [
+  "ui",
+  "crossterm",
+] }
+bevy_app = "0.20.1"
+bevy_derive = "0.20.1"
+bevy_ecs = "0.20.1"
+bevy_input = { version = "0.20.1", features = ["keyboard", "mouse"] }
+bevy_input_focus = { version = "0.20.1", default-features = false, features = [
+  "std",
+  "keyboard",
+] }
+bevy_ui = { version = "0.20.1", default-features = false }
+# The window: Bevy's own renderer, text and UI drawing over winit. winit opens
+# libwayland and the X11 libraries at run time, so a build needs neither's
+# headers.
+bevy_a11y = "0.20.1"
+bevy_asset = "0.20.1"
+bevy_camera = "0.20.1"
+bevy_color = "0.20.1"
+bevy_clipboard = { version = "0.20.1", features = [
+  "system_clipboard",
+  "wayland",
+] }
+bevy_core_pipeline = "0.20.1"
+bevy_diagnostic = "0.20.1"
+bevy_image = "0.20.1"
+bevy_math = "0.20.1"
+bevy_mesh = "0.20.1"
+bevy_render = "0.20.1"
+bevy_sprite_render = "0.20.1"
+bevy_text = { version = "0.20.1", default-features = false }
+bevy_time = "0.20.1"
+bevy_transform = "0.20.1"
+bevy_ui_render = "0.20.1"
+bevy_window = "0.20.1"
+bevy_winit = { version = "0.20.1", features = ["x11", "wayland"] }
+# The blob a built-in face is handed to bevy in, without copying it.
+linebender_resource_handle = "0.1.1"
+# How far a built-in face advances each glyph, at the version parley reads with.
+skrifa = "0.44.0"
+# For `wayland-dlopen` alone: the window loads Wayland's libraries when it
+# opens rather than link them, so a machine without them still starts.
+winit = { version = "0.30.13", default-features = false, features = [
+  "wayland-dlopen",
+] }
+# `string` for the help's headings, which are the catalogue's.
+clap = { version = "4.6.10", features = ["derive", "string"] }
+clap_complete = "4.6.12"
+clap_mangen = "0.3.4"
+# The message catalogue every frontend speaks through: YAML per locale under
+# `assets/locales`, compiled in, with English the base and the fallback.
+rust-i18n = "=4.2.4"
+# Which language the terminal reads in, from LANGUAGE, LC_ALL, LC_MESSAGES
+# and LANG as the platform spells them.
+sys-locale = "0.3.2"
+# Gzip: the built-in CC-CEDICT, and the dictionaries imported dictzipped.
+flate2 = "1.1.11"
+# The settings file, read a key at a time and written back the same way,
+# keeping whatever else the reader wrote in it: comments, order, spacing.
+toml_edit = "0.25.21"
+# The fuzzy matcher the command palette ranks with: pure Rust, and the one
+# the helix editor uses, so a query matches the way an editor's does. Its
+# default features carry the case folding and normalization its own defaults
+# name, so turning them off leaves those settings with no variant to be.
+nucleo-matcher = "0.3.1"
+# The wall clock in the reader's own time zone, which the terminal's message
+# drawer stamps what it was told with: pure Rust, reading the system's zone
+# database, where `time` refuses a local offset once a process has threads.
+jiff = "1.1.0"
+# The width table ratatui measures cells with, so what the layout reserves
+# for a glyph is what the presenter draws it in.
+unicode-width = "0.2.3"
+# A book's pictures, decoded for the page: the formats an EPUB carries
+# that can be drawn, and nothing else. SVG has no decoder here and keeps its
+# alt mark.
+image = { version = "0.25.10", default-features = false, features = [
+  "gif",
+  "jpeg",
+  "png",
+  "webp",
+] }
+# The two facades the dependencies write through, and the bridge between
+# them: `log` for wgpu, cubecl and burn, `tracing` for bevy and plurimus.
+# Both are already compiled in through `bevy_log`, which is why a log file
+# costs a subscriber rather than a dependency tree.
+tracing = { version = "0.1.44", default-features = false, features = ["std"] }
+tracing-log = "0.2.0"
+tracing-subscriber = { version = "0.3.23", default-features = false, features = [
+  "fmt",
+  "registry",
+  "tracing-log",
+] }
+# A web page opened as a text: `dom_smoothie`, Mozilla's readability ported,
+# finds the article, and `dom_query`, pinned to the version it parses into,
+# walks the article for its headings and paragraphs.
+dom_smoothie = "0.20.0"
+dom_query = "0.30.0"
+# What a page is fetched through. Blocking, which the thread an article is
+# opened on is already; rustls with the webpki roots, so no system TLS.
+# Without ureq's provider, whose default is aws-lc: a C build and an OpenSSL
+# licence for what `ring` already does.
+ureq = { version = "3.6.0", default-features = false, features = [
+  "rustls-no-provider",
+  "rustls-webpki-roots",
+  "gzip",
+] }
+# The TLS ureq speaks, on `ring`, handed to each agent as its provider.
+rustls = { version = "0.23.48", default-features = false, features = [
+  "ring",
+  "std",
+  "tls12",
+] }
+# A page not in UTF-8 - Big5, GBK - read in the encoding it names.
+encoding_rs = "0.8.44"
+# A followed news source read: RSS 0.9-2.0, Atom and JSON Feed alike, and
+# the address a feed's link or a page's alternate is resolved against.
+feed-rs = "3.1.0"
+url = "2.5.9"
+# The clipboard a finger opens a copied text or address from, read through
+# the compositor's data-control protocol under Wayland.
+arboard = { version = "3.7.0", default-features = false, features = [
+    "wayland-data-control",
+] }
+# The EPUB container, read and written. Default-free drops `threadsafe`,
+# since an archive is opened and dropped inside one call, and `prelude`;
+# `write` is an empty marker feature, so asking for it costs no dependency.
+# Its own are `zip` and `quick-xml`, which are the two a reader of our own
+# would have picked.
+rbook = { version = "0.7.13", default-features = false, features = ["write"] }
+# The flattener's parser, at the version `rbook` reads with. `escape-html`
+# resolves the named entities an XHTML file may carry.
+quick-xml = { version = "0.42.0", features = ["escape-html"] }
+# Audio out for the terminal frontend. Default-free drops the decoders: this
+# plays samples a model just produced, never a file.
+rodio = { version = "0.23.0", default-features = false, features = ["playback"] }
+# The codec a clip is kept in. Pure Rust and dependency-free, so making or
+# reading a clip needs no C library. Pinned exactly: it is a 0.1.x
+# under weekly repair, and a clip is kept between sessions.
+opus-rs = "=0.1.42"
+# The container a clip is kept in, Opus being carried in Ogg wherever it is
+# not inside something else. The OpusHead and OpusTags packets are ours.
+ogg = "0.9.2"
+# Decodes the card's recorded words, which are MP3s. Pure Rust, and kept
+# apart from rodio, which the client may not name.
+symphonia = { version = "0.6.1", default-features = false, features = ["mp3"] }
+# Reads the recordings' pack, the ministry's workbooks and zipped StarDicts
+# in place, the last two deflated.
+zip = { version = "9.9.0", default-features = false, features = [
+  "deflate-flate2-zlib-rs",
+] }
+# Read a StarDict tarball in place: tar is already built for pytorch-reader,
+# and bzip2's default decoder is pure Rust, so no C.
+tar = { version = "0.4.46", default-features = false }
+bzip2 = "0.6.1"
+# Checks a download against the checksum its manifest entry pins. Already in
+# the tree through rustls's dependencies.
+sha2 = "0.10.9"
+
+[dev-dependencies]
+# Builds the WAVs a test hands the cache to be refused.
+hound = "3.5.1"
+# Building EPUBs for tests, at the version `rbook` reads with.
+zip = { version = "9.9.0", default-features = false, features = [
+  "deflate-flate2-zlib-rs",
+] }
+
+[profile.dev.package."*"]
+opt-level = 3
+
+# What is released is built with it, and `cargo install` keeps the
+# faster-building release profile. Debian and Fedora reject binaries that keep
+# a symbol table, so a released build's backtrace shows addresses.
+[profile.dist]
+inherits = "release"
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+# Ends the process without libc's exit handlers, which crash inside the NVIDIA
+# driver. crossterm already builds it.
+[target.'cfg(unix)'.dependencies]
+signal-hook = { version = "0.3.18", default-features = false }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1.34"
+
+# No `use` names it; its own comment says why it is a dependency.
+[package.metadata.cargo-shear]
+ignored = ["winit"]
+
+[lints.rust]
+missing_docs = "warn"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# Only the command line writes to the terminal unasked, so a print elsewhere
+# is a bug; and a hash type iterates in no fixed order, which a frame, a ledger
+# or a snapshot must never rest on.
+print_stdout = "warn"
+print_stderr = "warn"
+dbg_macro = "warn"
+iter_over_hash_type = "warn"
+redundant_clone = "warn"
+
+# Audio code narrows f32 samples to i16 and counts to cell widths. These
+# casts are the crate's job, so whether one is clamped belongs to review.
+cast_lossless = "allow"
+cast_possible_truncation = "allow"
+cast_possible_wrap = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+
+# Bevy system parameters are values by construction.
+needless_pass_by_value = "allow"
+
+# Query types are genuinely that shape.
+type_complexity = "allow"

@@ -1,0 +1,34 @@
+name: recordings
+
+# Packs audio-cmn's recordings at the commit `scripts/pack-recordings.sh`
+# pins and attaches the zip to the release of the tag pushed, which is what
+# `langdu fetch recordings` downloads.
+on:
+  push:
+    tags: ["recordings-*"]
+
+permissions: {}
+
+concurrency: recordings
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Pack
+        run: scripts/pack-recordings.sh audio-cmn-24k.zip
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME" audio-cmn-24k.zip
+          --title "$GITHUB_REF_NAME"
+          --notes "audio-cmn's 24k-abr words and syllables, CC BY-SA; see README.md inside."

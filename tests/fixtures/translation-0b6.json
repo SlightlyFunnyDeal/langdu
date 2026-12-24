@@ -1,0 +1,17 @@
+[
+  {
+    "sentence": "他頭也不回地走了出去。",
+    "said": "He turned away and walked out.",
+    "ended": true
+  },
+  {
+    "sentence": "外面的雨還沒有停，屋簷下積了一灘水。",
+    "said": "The rain is still falling outside, and the roof is covered in water.",
+    "ended": true
+  },
+  {
+    "sentence": "那一年的冬天特別冷，冷得連話都說不出口，街上的人都把臉埋進圍巾裡，誰也不看誰一眼。",
+    "said": "That year's winter was particularly cold, making it difficult to speak, and everyone buried their faces in their coats, looking at each other one at a time.",
+    "ended": true
+  }
+]

@@ -1,0 +1,110 @@
+//! What each fetch downloads: the files kept as they are published, and the
+//! weights rewritten as they arrive.
+
+use std::path::{Path, PathBuf};
+
+use super::manifest::{
+    File, KOKORO_CHECKPOINT, KOKORO_FILES, PRIMETTS_FILES, PRIMETTS_MODEL, RECORDINGS, TRANSLATOR,
+    TRANSLATOR_1_7B, VOICE,
+};
+use super::{Fetchable, PART, convert};
+use crate::client::voice::{KOKORO_WEIGHTS, PRIMETTS_WEIGHTS};
+
+/// Everything one fetch downloads.
+pub(super) struct Contents {
+    /// What is kept as it is published, in the order it is fetched.
+    pub(super) files: [&'static [File]; 2],
+    /// What is rewritten, fetched after the rest.
+    pub(super) weights: Option<Published<'static>>,
+}
+
+/// Weights as their authors publish them, and how they are rewritten as
+/// safetensors.
+pub(super) struct Published<'a> {
+    pub(super) file: &'a File,
+    /// What the safetensors are called, beside where the file was fetched to.
+    pub(super) kept_as: &'a str,
+    pub(super) rewrite: fn(&Path, &Path) -> Result<(), String>,
+}
+
+impl Published<'_> {
+    /// Where the safetensors are kept under `root`.
+    pub(super) fn kept_under(&self, root: &Path) -> PathBuf {
+        root.join(self.file.dir).join(self.kept_as)
+    }
+}
+
+impl Contents {
+    const fn kept(files: &'static [File]) -> Self {
+        Self {
+            files: [files, &[]],
+            weights: None,
+        }
+    }
+
+    /// How long everything it downloads is.
+    pub(super) fn bytes(&self) -> u64 {
+        let weights = self.weights.as_ref().map(|weights| weights.file);
+        let files = self.files.into_iter().flatten().chain(weights);
+        files.map(|file| file.bytes).sum()
+    }
+}
+
+impl Fetchable {
+    /// What fetching it downloads.
+    pub(super) fn contents(self) -> Contents {
+        match self {
+            Self::Models => Contents {
+                files: [&VOICE, &TRANSLATOR],
+                weights: None,
+            },
+            Self::Qwen3 => Contents::kept(&VOICE),
+            Self::Translator => Contents::kept(&TRANSLATOR),
+            Self::Translator1_7b => Contents::kept(&TRANSLATOR_1_7B),
+            Self::Recordings => Contents::kept(std::slice::from_ref(&RECORDINGS)),
+            Self::Kokoro => Contents {
+                files: [&KOKORO_FILES, &[]],
+                weights: Some(Published {
+                    file: &KOKORO_CHECKPOINT,
+                    kept_as: KOKORO_WEIGHTS,
+                    rewrite: convert::write_safetensors,
+                }),
+            },
+            Self::PrimeTts => Contents {
+                files: [&PRIMETTS_FILES, &[]],
+                weights: Some(Published {
+                    file: &PRIMETTS_MODEL,
+                    kept_as: PRIMETTS_WEIGHTS,
+                    rewrite: convert::write_onnx_weights,
+                }),
+            },
+            _ => Contents::kept(self.dictionary().map_or(&[], |listed| listed.files)),
+        }
+    }
+
+    /// How much of it a fetch into `root` would still download: none where
+    /// everything is there, and what a download cut short left taken off.
+    #[must_use]
+    pub fn bytes_missing(self, root: &Path) -> u64 {
+        let contents = self.contents();
+        let files = contents.files.into_iter().flatten();
+        let weights = contents
+            .weights
+            .iter()
+            .filter(|weights| !weights.kept_under(root).is_file())
+            .map(|weights| weights.file);
+        files
+            .chain(weights)
+            .map(|file| bytes_missing_of(file, root))
+            .sum()
+    }
+}
+
+fn bytes_missing_of(file: &File, root: &Path) -> u64 {
+    let to = file.under(root);
+    if to.is_file() {
+        return 0;
+    }
+    let held = std::fs::metadata(to.with_added_extension(PART)).map_or(0, |part| part.len());
+    file.bytes.saturating_sub(held)
+}

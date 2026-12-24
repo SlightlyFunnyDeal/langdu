@@ -1,0 +1,106 @@
+# The .deb and .rpm. release.yml runs nfpm from inside a Linux leg's package
+# directory, so each `src` is a file there, with VERSION and ARCH (amd64 or
+# arm64) in the environment.
+name: langdu
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: education
+priority: optional
+maintainer: SlightlyFunnyDeal <355944652+SlightlyFunnyDeal@users.noreply.github.com>
+description: |-
+  Chinese reader for the terminal and a window
+  Opens a book, a page or a text, looks a word up in a dictionary at a tap,
+  and reads the text aloud sentence by sentence.
+homepage: https://github.com/SlightlyFunnyDeal/langdu
+license: MIT OR Apache-2.0
+
+contents:
+  - src: langdu
+    dst: /usr/bin/langdu
+  - src: langdu-desktop
+    dst: /usr/bin/langdu-desktop
+  - src: io.github.slightlyfunnydeal.langdu.desktop
+    dst: /usr/share/applications/io.github.slightlyfunnydeal.langdu.desktop
+  - src: io.github.slightlyfunnydeal.langdu.png
+    dst: /usr/share/icons/hicolor/512x512/apps/io.github.slightlyfunnydeal.langdu.png
+  - src: io.github.slightlyfunnydeal.langdu.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/io.github.slightlyfunnydeal.langdu.svg
+  # `doc` and `license` mark files %doc and %license in the .rpm. The .deb
+  # packager leaves out a file of either type, so the .deb lists its own.
+  - src: langdu.1.gz
+    dst: /usr/share/man/man1/langdu.1.gz
+    packager: deb
+  - src: langdu.1.gz
+    dst: /usr/share/man/man1/langdu.1.gz
+    type: doc
+    packager: rpm
+  - src: completions/langdu.bash
+    dst: /usr/share/bash-completion/completions/langdu
+  - src: completions/langdu.fish
+    dst: /usr/share/fish/vendor_completions.d/langdu.fish
+  # Debian's zsh reads vendor-completions; Fedora's reads site-functions.
+  - src: completions/_langdu
+    dst: /usr/share/zsh/vendor-completions/_langdu
+    packager: deb
+  - src: completions/_langdu
+    dst: /usr/share/zsh/site-functions/_langdu
+    packager: rpm
+  - src: README.md
+    dst: /usr/share/doc/langdu/README.md
+    packager: deb
+  - src: README.md
+    dst: /usr/share/doc/langdu/README.md
+    type: doc
+    packager: rpm
+  # Fedora keeps licences apart from docs; Debian states them in copyright.
+  - src: LICENSE-MIT
+    dst: /usr/share/licenses/langdu/LICENSE-MIT
+    type: license
+    packager: rpm
+  - src: LICENSE-APACHE
+    dst: /usr/share/licenses/langdu/LICENSE-APACHE
+    type: license
+    packager: rpm
+  - src: copyright
+    dst: /usr/share/doc/langdu/copyright
+    packager: deb
+  # The built-in dictionary's, fonts' and character table's licences.
+  - src: copyright
+    dst: /usr/share/licenses/langdu/copyright
+    type: license
+    packager: rpm
+
+# The command line needs glibc, libgcc and ALSA, which it speaks through. glibc
+# 2.35 is Ubuntu 22.04's, older than the build machine's: release.yml starts the
+# packages there, which fails once a program needs a newer one.
+# Synthesis on the graphics card and the window open a Vulkan loader and
+# driver, and the window libxkbcommon and, on X11, libXcursor and libXi, at run
+# time, so they are recommended.
+# nfpm reads nothing from the binaries, so the .rpm names libgcc_s and
+# libasound by soname, the form rpmbuild would generate.
+overrides:
+  deb:
+    depends:
+      - libc6 (>= 2.35)
+      - libgcc-s1
+      - libasound2t64 | libasound2
+    recommends:
+      - libvulkan1
+      - mesa-vulkan-drivers
+      - libxkbcommon0
+      - libxkbcommon-x11-0
+      - libxcursor1
+      - libxi6
+  rpm:
+    depends:
+      - glibc >= 2.35
+      - libgcc_s.so.1()(64bit)
+      - libasound.so.2()(64bit)
+    recommends:
+      - vulkan-loader
+      - mesa-vulkan-drivers
+      - libxkbcommon
+      - libxkbcommon-x11
+      - libXcursor
+      - libXi

@@ -1,0 +1,28 @@
+# Project and dependency names the dictionary mistakes for misspellings.
+[default.extend-words]
+# Crates: ratatui, flate2.
+ratatui = "ratatui"
+flate = "flate"
+# Qwen3's control token, and the tensor op the port mirrors.
+nothink = "nothink"
+arange = "arange"
+# Fixture data: a CC-CEDICT reading and a checkpoint config's field.
+nin = "nin"
+ono = "ono"
+# Fixture data: a Hakka reading of 間, as the ministry writes it.
+gien = "gien"
+# The prefix of "mis-set", a spelling in use, and a test's name.
+mis = "mis"
+unparseable = "unparseable"
+anothers = "anothers"
+# An ARPAbet phoneme, in the pronouncing dictionary's fixtures.
+IY = "IY"
+# Creative Commons' NoDerivatives, as in CC BY-ND.
+ND = "ND"
+# Fo Guang Shan (佛光山), whose dictionaries langdu fetches.
+Fo = "Fo"
+
+# The term lists' fixtures are rows of the published files, kept as written, and
+# the table of readings is pinyin.
+[files]
+extend-exclude = ["tests/fixtures/terms/", "assets/readings/common.tsv"]

@@ -1,0 +1,6 @@
+# Link the C runtime in, so the exes start without the Visual C++ Redistributable.
+[target.'cfg(all(target_os = "windows", target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[alias]
+cov = "llvm-cov --all-features --summary-only"

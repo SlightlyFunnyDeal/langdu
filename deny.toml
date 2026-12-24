@@ -1,0 +1,38 @@
+[graph]
+all-features = true
+
+[licenses]
+allow = [
+  "MIT",
+  "MIT-0",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Unicode-3.0",
+  "Zlib",
+  # `cssparser`, `selectors` and `dtoa-short`, which `dom_smoothie` finds an
+  # article with: copyleft on their own files, none of which is changed here.
+  "MPL-2.0",
+  # `webpki-roots`, the TLS root certificates `ureq` checks a page's
+  # certificate against.
+  "CDLA-Permissive-2.0",
+]
+exceptions = [
+  # `xxhash-rust`, the hash cubecl keys its kernel cache with, and the
+  # window's clipboard on Windows through arboard: the Boost licence,
+  # permissive, held to the crates that state it.
+  { allow = ["BSL-1.0"], crate = "xxhash-rust" },
+  { allow = ["BSL-1.0"], crate = "clipboard-win" },
+  { allow = ["BSL-1.0"], crate = "error-code" },
+  # `libbz2-rs-sys`, the pure-Rust bzip2 a StarDict tarball is read with:
+  # bzip2's own licence, permissive and BSD-like.
+  { allow = ["bzip2-1.0.6"], crate = "libbz2-rs-sys" },
+]
+
+[bans]
+multiple-versions = "warn"
+
+[advisories]
+yanked = "deny"
