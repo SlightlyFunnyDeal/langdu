@@ -217,6 +217,12 @@ jobs:
             ${{ env.PACKAGE }}.deb*
             ${{ env.PACKAGE }}.rpm*
 
+      # After the upload, so the files are there to try when this fails.
+      - name: Start both programs
+        if: runner.os != 'Linux'
+        shell: bash
+        run: .github/scripts/window-smoke.sh "$PACKAGE"
+
   linux-smoke:
     needs: build
     if: ${{ !cancelled() && !failure() }}
@@ -303,6 +309,6 @@ jobs:
           subject-path: dist/*
 
       - name: Publish
-        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file notes.md --verify-tag dist/*
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file notes.md --verify-tag --latest dist/*
         env:
           GH_TOKEN: ${{ github.token }}

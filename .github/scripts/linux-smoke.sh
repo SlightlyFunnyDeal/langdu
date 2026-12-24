@@ -8,8 +8,7 @@
 # Only what stands in for a desktop is added to it, so a library that neither
 # that nor the package brings is a program that does not start.
 set -euo pipefail
-
-fail() { echo "::error::$*"; exit 1; }
+source "$(dirname "$0")/starts.sh"
 
 package=$(realpath "$1")
 case $package in
@@ -33,29 +32,9 @@ in_a_terminal() {
 
 in_a_window() { xvfb-run --auto-servernum langdu-desktop; }
 
-# Runs $1 until it has drawn its first frame and gone on for five seconds. Its
-# log must hold no error, as a panic is, and no frame Bevy had no texture for,
-# which is at times a warning alone and leaves the window blank.
-starts() {
+langdu --version
+for way in in_a_terminal in_a_window; do
   HOME=$(mktemp -d)
   export HOME
-  local log=$HOME/.local/state/langdu/langdu.log
-  "$1" >"$HOME/output" 2>&1 &
-  local program=$!
-  for _ in {1..60}; do
-    if ! kill -0 "$program" 2>/dev/null || grep -qs "the first frame was drawn" "$log"; then break; fi
-    sleep 1
-  done
-  sleep 5
-  if kill -0 "$program" 2>/dev/null && grep -qs "the first frame was drawn" "$log" &&
-    ! grep -qE " ERROR |swap chain texture" "$log"; then
-    echo "langdu starts $1"
-    return
-  fi
-  cat "$log" "$HOME/output" || true
-  fail "langdu does not start $1"
-}
-
-langdu --version
-starts in_a_terminal
-starts in_a_window
+  starts "$way" "$HOME/.local/state/langdu/langdu.log"
+done
