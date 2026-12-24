@@ -51,12 +51,14 @@ impl Measured {
 /// The plain weights of `WenKai`, Sarasa and the symbols, measured once; a
 /// bold weight advances as its plain one does.
 static MEASURED: LazyLock<[Measured; 3]> = LazyLock::new(|| {
-    let text = loaded().expect(LOADED_FIRST);
+    let text = text();
     [text.wenkai[0], text.sarasa[0], SYMBOLS].map(Measured::of)
 });
 
-/// Why the text faces are there to draw in once a window is.
-const LOADED_FIRST: &str = "the faces are loaded before a window opens";
+/// The text faces, which are there once a window is.
+fn text() -> &'static text::TextFaces {
+    loaded().expect("the faces are loaded before a window opens")
+}
 
 /// A face's plain weight and the one bold text is set in.
 #[derive(Debug, Default)]
@@ -134,7 +136,7 @@ impl Faces {
                 alias: String::new(),
             })
         };
-        let text = loaded().expect(LOADED_FIRST);
+        let text = text();
         let mut weights = |[plain, bold]: [&'static [u8]; 2]| Weights {
             plain: add(plain),
             bold: add(bold),

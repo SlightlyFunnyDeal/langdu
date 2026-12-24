@@ -83,10 +83,14 @@ impl Fetchable {
         }
     }
 
-    /// How much of it a fetch into `root` would still download: none where
-    /// everything is there, and what a download cut short left taken off.
+    /// How much of it is still to be downloaded into `root`: none where
+    /// everything is there or built in, and what a download cut short left
+    /// taken off.
     #[must_use]
     pub fn bytes_missing(self, root: &Path) -> u64 {
+        if self.is_built_in() {
+            return 0;
+        }
         let contents = self.contents();
         let files = contents.files.into_iter().flatten();
         let weights = contents
@@ -107,5 +111,6 @@ fn bytes_missing_of(file: &File, root: &Path) -> u64 {
         return 0;
     }
     let held = std::fs::metadata(to.with_added_extension(PART)).map_or(0, |part| part.len());
-    file.bytes.saturating_sub(held)
+    // A part of the whole length is not the file until it is checked.
+    file.bytes.saturating_sub(held).max(1)
 }

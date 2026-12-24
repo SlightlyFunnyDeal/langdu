@@ -128,6 +128,18 @@ fn what_is_missing_leaves_out_what_is_there() {
     fs::write(dir.join("config.json.part"), [0; 1000]).expect("a part");
     assert_eq!(kokoro.bytes_missing(&root), whole - 1000);
 
+    let recordings = Fetchable::Recordings;
+    let [file] = recordings.contents().files[0] else {
+        panic!("the recordings are one file");
+    };
+    let part = file.under(&root).with_added_extension(PART);
+    fs::create_dir_all(part.parent().expect("a directory")).expect("made");
+    (fs::File::create(&part).and_then(|part| part.set_len(file.bytes))).expect("a whole part");
+    assert!(
+        recordings.bytes_missing(&root) > 0,
+        "a part is not the file"
+    );
+
     for files in kokoro.contents().files {
         for file in files {
             fs::write(file.under(&root), b"").expect("a file");

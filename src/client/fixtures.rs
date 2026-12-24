@@ -173,15 +173,25 @@ pub fn recordings_pack(name: &str) -> PathBuf {
             include_bytes!("../../tests/fixtures/recordings/cmn-qi4.mp3"),
         ),
     ];
+    pack_of(name, zip::CompressionMethod::Stored, &CLIPS)
+}
+
+/// A zip of `files`, each a name and its bytes, in a directory of the test's
+/// own.
+///
+/// # Panics
+///
+/// It cannot be written where `temp_dir(name)` says.
+#[must_use]
+pub fn pack_of(name: &str, method: zip::CompressionMethod, files: &[(&str, &[u8])]) -> PathBuf {
     let dir = temp_dir(name);
     std::fs::create_dir_all(&dir).expect("a test's own directory can be made");
     let path = dir.join("pack.zip");
     let file = std::fs::File::create(&path).expect("the pack can be written");
     let mut pack = zip::ZipWriter::new(file);
-    let stored =
-        zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
-    for (clip, bytes) in CLIPS {
-        pack.start_file(clip, stored)
+    let options = zip::write::SimpleFileOptions::default().compression_method(method);
+    for (name, bytes) in files {
+        pack.start_file(*name, options)
             .expect("an entry can be started");
         pack.write_all(bytes).expect("an entry can be written");
     }

@@ -93,6 +93,10 @@ pub fn load_faces() -> Result<(), String> {
 }
 
 /// Runs the reader in a window until it is quit.
+///
+/// # Panics
+///
+/// The faces do not read, which [`load_faces`] says ahead of this.
 pub fn run(reader: Arc<Reader>, book: Option<Book>, threads: Threads, session: Session) -> AppExit {
     let zoom = session.preferences.settings().zoom;
     let kept_in = state_dir();

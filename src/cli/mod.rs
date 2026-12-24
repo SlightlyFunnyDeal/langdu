@@ -108,13 +108,8 @@ impl ValueEnum for Fetchable {
     }
 
     fn to_possible_value(&self) -> Option<PossibleValue> {
-        // Taken but not offered where the window has its fonts built in.
-        let is_needless = *self == Self::Fonts && cfg!(built_in_faces);
-        Some(
-            PossibleValue::new(self.name())
-                .help(self.about())
-                .hide(is_needless),
-        )
+        let value = PossibleValue::new(self.name()).help(self.about());
+        Some(value.hide(self.is_built_in()))
     }
 }
 
@@ -146,6 +141,9 @@ impl Frontend {
             }),
         }
         .unwrap_or_else(|message| {
+            // Logged too, since a window opened from a desktop entry has no
+            // terminal to print it in.
+            tracing::error!("{message}");
             eprintln!("{message}");
             ExitCode::FAILURE
         })

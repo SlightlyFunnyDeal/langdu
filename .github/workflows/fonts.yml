@@ -1,7 +1,7 @@
 name: fonts
 
-# Packs the window's text faces and attaches the zip to the release of the tag
-# pushed, which is what a langdu built without them downloads.
+# Packs the window's two text faces with their licences and attaches the zip to
+# the release of the tag pushed, which is what `langdu fetch fonts` downloads.
 on:
   push:
     tags: ["fonts-*"]
@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
 
       - name: Pack
-        run: scripts/pack-fonts.sh langdu-fonts.zip
+        run: git archive --format=zip -9 -o langdu-fonts.zip HEAD:assets/fonts sarasa wenkai
 
       - name: Release
         env:

@@ -15,11 +15,6 @@ pub const DEFAULT_TRANSLATOR: &str = "models/qwen3-0.6b";
 /// card plays its word from, in the data directory.
 pub const DEFAULT_RECORDINGS: &str = "data/recordings/audio-cmn-24k.zip";
 
-/// Where the pack of the window's text faces is left, in the data directory,
-/// for a langdu with none built in. The number is the pack's own, so one that
-/// needs a later pack does not take this for it.
-pub const FONT_PACK: &str = "data/fonts/fonts-1.zip";
-
 /// Where clips are kept between sessions.
 #[must_use]
 pub fn cache_dir() -> PathBuf {

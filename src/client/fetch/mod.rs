@@ -24,6 +24,7 @@ use std::sync::atomic::AtomicBool;
 
 use rust_i18n::t;
 
+pub use self::manifest::FONTS;
 use self::manifest::TRANSLATOR_1_7B_DIR;
 use self::run::Run;
 use crate::client::paths::{DEFAULT_TRANSLATOR, in_data};
@@ -154,6 +155,13 @@ impl Fetchable {
     #[must_use]
     pub fn covers(self, other: Self) -> bool {
         self == other || self == Self::Models && matches!(other, Self::Qwen3 | Self::Translator)
+    }
+
+    /// Whether this langdu has it built in, so a download of it would be read
+    /// by nothing.
+    #[must_use]
+    pub const fn is_built_in(self) -> bool {
+        matches!(self, Self::Fonts) && cfg!(built_in_faces)
     }
 
     /// What it is, as `langdu fetch --help` says it.

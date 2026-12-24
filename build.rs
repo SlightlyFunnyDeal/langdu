@@ -4,21 +4,13 @@
 
 use std::path::Path;
 
-/// The faces of the font pack, which are too large for the package on
-/// crates.io and are left out of it.
-const TEXT_FACES: [&str; 4] = [
-    "assets/fonts/wenkai/LXGWWenKaiMonoTC-Regular.ttf",
-    "assets/fonts/wenkai/LXGWWenKaiMonoTC-Medium.ttf",
-    "assets/fonts/sarasa/SarasaMonoTC-Regular.ttf",
-    "assets/fonts/sarasa/SarasaMonoTC-Bold.ttf",
-];
-
 fn main() {
+    // The package on crates.io has neither folder, as they are over its size
+    // limit. One that lacks a face fails the build, which names the file.
+    println!("cargo:rerun-if-changed=assets/fonts");
     println!("cargo:rustc-check-cfg=cfg(built_in_faces)");
-    for face in TEXT_FACES {
-        println!("cargo:rerun-if-changed={face}");
-    }
-    if TEXT_FACES.iter().all(|face| Path::new(face).is_file()) {
+    let text_faces = ["assets/fonts/sarasa", "assets/fonts/wenkai"];
+    if text_faces.iter().any(|dir| Path::new(dir).is_dir()) {
         println!("cargo:rustc-cfg=built_in_faces");
     }
     println!("cargo:rerun-if-changed=assets/icon.ico");

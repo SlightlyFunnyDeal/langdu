@@ -11,39 +11,34 @@ use crate::client::paths::data_dir;
 use crate::ui::byte_size;
 
 /// Downloads the window's fonts where none are built in and they are not there
-/// yet, saying so on stderr and in the log.
+/// yet, saying so on stderr.
 ///
 /// # Errors
 ///
 /// The download failed, said with why; what arrived is kept, and the next one
 /// goes on from it.
 pub fn fetch_fonts() -> Result<(), String> {
-    if cfg!(built_in_faces) {
-        return Ok(());
-    }
     let root = data_dir();
     let missing = Fetchable::Fonts.bytes_missing(&root);
-    if missing == 0 {
-        return Ok(());
-    }
-    tracing::info!("downloading the window's fonts: {missing} bytes");
     let mut told = io::stderr();
     let is_terminal = told.is_terminal();
-    say_arriving(missing, &mut told, is_terminal, |say| {
+    fetch_missing(missing, &mut told, is_terminal, |say| {
         fetch(Fetchable::Fonts, &root, &AtomicBool::default(), say)
     })
-    .inspect(|()| tracing::info!("the window's fonts are there"))
-    .inspect_err(|why| tracing::error!("{why}"))
 }
 
-/// Runs `fetch` for the `missing` bytes of the fonts, saying so in one line of
-/// `out`, its percent rewritten in place where `out` is a terminal.
-fn say_arriving(
+/// Runs `fetch` for the `missing` bytes of the fonts, if any are, saying so in
+/// one line of `out`, its percent rewritten in place where `out` is a terminal.
+fn fetch_missing(
     missing: u64,
     out: &mut impl Write,
     is_terminal: bool,
     fetch: impl FnOnce(&mut dyn FnMut(Fetched)) -> Result<(), String>,
 ) -> Result<(), String> {
+    if missing == 0 {
+        return Ok(());
+    }
+    tracing::info!("downloading the window's fonts: {missing} bytes");
     let line = t!("cli.fonts.arriving", size = byte_size(missing));
     // Nowhere to say it is no reason not to open the window.
     let _ = write!(out, "{line}");
@@ -66,7 +61,7 @@ mod tests {
     /// and what comes of it.
     fn said(is_terminal: bool, ended: Result<(), String>) -> (String, Result<(), String>) {
         let mut out = Vec::new();
-        let came = say_arriving(34_000_000, &mut out, is_terminal, |say| {
+        let came = fetch_missing(34_000_000, &mut out, is_terminal, |say| {
             say(Fetched::Arriving(1));
             say(Fetched::Arriving(50));
             ended
@@ -99,10 +94,15 @@ mod tests {
         assert!(why.contains("no network"), "{why}");
     }
 
-    /// A build with its fonts in it, as a clone's is, downloads nothing.
+    /// Fonts that are there, or built in as a clone's are, are neither
+    /// downloaded nor spoken of.
     #[test]
-    fn fonts_built_in_are_not_downloaded() {
-        assert_eq!(fetch_fonts(), Ok(()));
-        assert!(Fetchable::Fonts.bytes_missing(&data_dir()) > 0);
+    fn fonts_not_missing_are_not_downloaded() {
+        assert_eq!(Fetchable::Fonts.bytes_missing(&data_dir()), 0);
+
+        let mut out = Vec::new();
+        let came = fetch_missing(0, &mut out, true, |_| panic!("it fetched"));
+
+        assert_eq!((came, out), (Ok(()), Vec::new()));
     }
 }

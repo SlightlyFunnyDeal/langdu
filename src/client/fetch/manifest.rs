@@ -378,23 +378,24 @@ pub const RECORDINGS: File = File {
     sha256: Some("86cdfead97e2fbf74807086069b812183fdccddd954edfdb792fda8b19bca9fe"),
 };
 
-/// The window's text faces, packed from `assets/fonts/` by
-/// `scripts/pack-fonts.sh` and attached to a release of langdu's own by the
-/// `fonts` workflow. A langdu built without them reads them from it.
+/// The window's text faces, packed from `assets/fonts/` and attached to a
+/// release of langdu's own by the `fonts` workflow. A langdu built without them
+/// reads them from it. It is kept under the pack's number, so one that needs a
+/// later pack does not take an earlier for it.
 //
 // shortcut: no checksum until that release is made; pin the released file's.
 pub const FONTS: File = File {
     url: "https://github.com/SlightlyFunnyDeal/langdu/releases/download/fonts-1/langdu-fonts.zip",
     dir: "data/fonts",
     name: "fonts-1.zip",
-    bytes: 33_778_381,
+    bytes: 34_002_775,
     sha256: None,
 };
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::client::paths::{DEFAULT_RECORDINGS, FONT_PACK};
+    use crate::client::paths::DEFAULT_RECORDINGS;
 
     /// A file fetched anywhere else is one the reader never finds.
     #[test]
@@ -417,7 +418,6 @@ mod tests {
             RECORDINGS.under(Path::new("")),
             Path::new(DEFAULT_RECORDINGS)
         );
-        assert_eq!(FONTS.under(Path::new("")), Path::new(FONT_PACK));
     }
 
     fn revision(url: &str) -> &str {

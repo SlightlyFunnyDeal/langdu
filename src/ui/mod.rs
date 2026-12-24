@@ -76,7 +76,7 @@ pub struct TuiSettings {
 ///
 /// # Errors
 ///
-/// Why the reader could not start, logged already.
+/// Why the reader could not start.
 pub fn run(args: &TuiSettings) -> Result<ExitCode, String> {
     read_with(args, false, terminal::run)
 }
@@ -85,11 +85,10 @@ pub fn run(args: &TuiSettings) -> Result<ExitCode, String> {
 ///
 /// # Errors
 ///
-/// Why the reader could not start, logged already: its faces would not read
-/// among them. A book or a named CC-CEDICT that will not read does not end the
+/// Why the reader could not start, its faces not reading among them. A book or a named CC-CEDICT that will not read does not end the
 /// start: the window opens without it and says why.
 pub fn run_desktop(args: &TuiSettings) -> Result<ExitCode, String> {
-    desktop::load_faces().inspect_err(|message| tracing::error!("{message}"))?;
+    desktop::load_faces()?;
     read_with(args, true, desktop::run)
 }
 
@@ -101,10 +100,7 @@ fn read_with(
     carry: bool,
     frontend: impl FnOnce(Arc<Reader>, Option<Book>, Threads, Session) -> AppExit,
 ) -> Result<ExitCode, String> {
-    // Logged, since a window opened from a desktop entry has no terminal for
-    // the command line to print it in.
-    let (checkpoints, reader, loaded, left_out) =
-        prepared(args, carry).inspect_err(|message| tracing::error!("{message}"))?;
+    let (checkpoints, reader, loaded, left_out) = prepared(args, carry)?;
     let narrator = session::narrator(&checkpoints);
     let equipment = equipment(args, &checkpoints);
     let opened = args
