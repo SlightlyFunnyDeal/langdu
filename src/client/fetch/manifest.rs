@@ -382,14 +382,12 @@ pub const RECORDINGS: File = File {
 /// release of langdu's own by the `fonts` workflow. A langdu built without them
 /// reads them from it. It is kept under the pack's number, so one that needs a
 /// later pack does not take an earlier for it.
-//
-// shortcut: no checksum until that release is made; pin the released file's.
 pub const FONTS: File = File {
     url: "https://github.com/SlightlyFunnyDeal/langdu/releases/download/fonts-1/langdu-fonts.zip",
     dir: "data/fonts",
     name: "fonts-1.zip",
-    bytes: 34_002_775,
-    sha256: None,
+    bytes: 33_795_164,
+    sha256: Some("909ff5a34c552b18c3576edbb8082c12dc7a0a8d28f1a60bad698d2f3a65da01"),
 };
 
 #[cfg(test)]
