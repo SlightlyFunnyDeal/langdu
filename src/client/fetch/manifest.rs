@@ -370,14 +370,12 @@ pub const PRIMETTS_MODEL: File = File {
 /// audio-cmn's recordings of words and syllables, packed at a pinned commit
 /// by `scripts/pack-recordings.sh` and attached to a release of langdu's own
 /// by the `recordings` workflow; the card plays its word from them.
-//
-// shortcut: no checksum until that release is made; pin the released file's.
 pub const RECORDINGS: File = File {
     url: "https://github.com/SlightlyFunnyDeal/langdu/releases/download/recordings-f759a0f/audio-cmn-24k.zip",
     dir: "data/recordings",
     name: "audio-cmn-24k.zip",
     bytes: 46_835_323,
-    sha256: None,
+    sha256: Some("86cdfead97e2fbf74807086069b812183fdccddd954edfdb792fda8b19bca9fe"),
 };
 
 #[cfg(test)]
