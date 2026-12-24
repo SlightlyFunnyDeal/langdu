@@ -1,31 +1,23 @@
 #!/usr/bin/env bash
-# Starts both programs from the folder a release packages for Windows or macOS,
-# $1, on the machine that built it. RUNNER_OS says which of the two it is.
+# Unzips a release's Windows or macOS file, $1, and starts both programs, on a
+# hosted machine of that system, which RUNNER_OS names.
 set -euo pipefail
 source "$(dirname "$0")/starts.sh"
 
-package=$1
-case $RUNNER_OS in
-  Windows)
-    window=$package/langdu-desktop.exe
-    log=$(cygpath "$LOCALAPPDATA")/langdu/state/langdu.log
-    ;;
-  macOS)
-    window=$package/LangDu.app/Contents/MacOS/langdu-desktop
-    log="$HOME/Library/Application Support/langdu/state/langdu.log"
-    ;;
-  *) fail "$RUNNER_OS has linux-smoke.sh" ;;
-esac
-
-in_a_window() { "$window"; }
-
-"$package/langdu" --version
-# A hosted Mac may have no graphics device, and then no window opens on it.
-if [[ $RUNNER_OS == macOS ]]; then
-  metal=$(swift -e 'import Metal; print(MTLCreateSystemDefaultDevice() != nil)')
-  if [[ $metal != true ]]; then
-    echo "::warning::this Mac has no Metal device, so the window was not started"
-    exit
-  fi
+unzip -q "$1" -d unzipped
+if [[ $RUNNER_OS == Windows ]]; then
+  unzipped/langdu --version
+  starts unzipped/langdu-desktop.exe "$(cygpath "$LOCALAPPDATA")/langdu/state/langdu.log"
+  exit
 fi
-starts in_a_window "$log"
+
+folder=unzipped/$(basename "$1" .zip)
+"$folder/langdu" --version
+# A hosted Mac may have no graphics device, and then no window opens on it.
+metal=$(swift -e 'import Metal; print(MTLCreateSystemDefaultDevice() != nil)')
+if [[ $metal == true ]]; then
+  starts "$folder/LangDu.app/Contents/MacOS/langdu-desktop" \
+    "$HOME/Library/Application Support/langdu/state/langdu.log"
+else
+  echo "::warning::this Mac has no Metal device, so the window was not started"
+fi

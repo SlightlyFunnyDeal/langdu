@@ -53,6 +53,8 @@ jobs:
     permissions:
       contents: read
     strategy:
+      # A target that fails leaves the others to say whether they do.
+      fail-fast: false
       matrix:
         include:
           - target: x86_64-unknown-linux-gnu
@@ -217,12 +219,6 @@ jobs:
             ${{ env.PACKAGE }}.deb*
             ${{ env.PACKAGE }}.rpm*
 
-      # After the upload, so the files are there to try when this fails.
-      - name: Start both programs
-        if: runner.os != 'Linux'
-        shell: bash
-        run: .github/scripts/window-smoke.sh "$PACKAGE"
-
   linux-smoke:
     needs: build
     if: ${{ !cancelled() && !failure() }}
@@ -279,8 +275,40 @@ jobs:
           docker run --rm --volume "$PWD:/langdu:ro" --workdir /langdu "$IMAGE" \
             .github/scripts/linux-smoke.sh "$PACKAGE.$PACKAGER"
 
+  window-smoke:
+    needs: build
+    if: ${{ !cancelled() && !failure() }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            runner: windows-latest
+          - target: universal-apple-darwin
+            runner: macos-15-intel
+
+    runs-on: ${{ matrix.runner }}
+    env:
+      PACKAGE: langdu-${{ matrix.target }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.PACKAGE }}
+
+      - name: Unzip the package and start both programs
+        shell: bash
+        run: .github/scripts/window-smoke.sh "$PACKAGE.zip"
+
   release:
-    needs: [preflight, build, linux-smoke]
+    needs: [preflight, build, linux-smoke, window-smoke]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
