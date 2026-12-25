@@ -1,8 +1,8 @@
 # Releasing
 
-A release's workflow attaches the binaries for Linux, Windows and macOS and the
-`.deb` and `.rpm` packages to a GitHub Release. A breaking change bumps the
-major version.
+A release's workflow publishes the package to crates.io and attaches the
+binaries for Linux, Windows and macOS and the `.deb` and `.rpm` packages to a
+GitHub Release. A breaking change bumps the major version.
 
 1. **Refresh what is pinned.** `scripts/check-pins.sh` says which of the sources
    pinned at a commit have moved past it; those pinned by checksum alone are
@@ -39,9 +39,12 @@ major version.
    commit on `main`, if the changelog has notes for the version, and if none of
    its dependencies has been yanked or has a RustSec advisory that `deny.toml`
    does not ignore: a vulnerability, or a crate unmaintained or unsound. It then
-   builds and starts everything as the rehearsal did, attests each file, and
-   creates the GitHub Release with the changelog's section as its notes.
+   builds and starts everything as the rehearsal did, publishes the package to
+   crates.io with a short-lived token that only the `crates-io` environment
+   gets, attests each file, and creates the GitHub Release with the changelog's
+   section as its notes.
 
    If the push started no run, run the workflow by hand from the tag ("Use
-   workflow from" the tag). A failed run is rerun whole: until `release`
-   succeeds, nothing has been published.
+   workflow from" the tag). A failed run can be rerun whole until `publish`
+   has succeeded. After that, rerun only the failed jobs: crates.io refuses the
+   same version twice.

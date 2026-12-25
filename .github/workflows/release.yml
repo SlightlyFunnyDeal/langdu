@@ -327,8 +327,36 @@ jobs:
         shell: bash
         run: .github/scripts/window-smoke.sh "$PACKAGE.zip"
 
-  release:
+  # After every target was built and tried, so crates.io never has a version
+  # without its binaries, which the release follows within a minute.
+  publish:
     needs: [preflight, build, linux-smoke, window-smoke]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    # crates.io gives a token only to this environment, which deploys v* tags.
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.preflight.outputs.commit }}
+          persist-credentials: false
+
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        id: auth
+
+      # Building it here would run every dependency's build script beside the
+      # token. CI's `package` job has built it: main takes no change without.
+      - name: Publish
+        run: cargo publish --locked --no-verify
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+
+  release:
+    needs: publish
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
