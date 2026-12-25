@@ -33,6 +33,21 @@ It is free and needs no account.
 
 ## Install
 
+- **Homebrew** (macOS):
+
+  ```sh
+  brew install SlightlyFunnyDeal/tap/langdu
+  ```
+
+  `brew info langdu` says how to put `LangDu.app` in `~/Applications`.
+
+- **Scoop** (Windows):
+
+  ```sh
+  scoop bucket add slightlyfunnydeal https://github.com/SlightlyFunnyDeal/scoop-bucket
+  scoop install langdu
+  ```
+
 - **Debian, Ubuntu, Fedora** and others: a `.deb` or `.rpm`, for x86_64 or
   aarch64, from the [releases page][Releases]. On Debian and Ubuntu:
 
@@ -78,7 +93,8 @@ the `langdu` command and the `langdu-desktop` window:
   Settings, Privacy & Security, choose "Open Anyway", then open it again.
 
 On an ARM computer running Linux, put `aarch64` where these names say `x86_64`.
-LangDu does not update itself: install a newer one the same way.
+LangDu does not update itself: `brew upgrade` or `scoop update langdu` does, and
+otherwise install a newer one the same way.
 
 ## Usage
 

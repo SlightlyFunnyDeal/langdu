@@ -6,6 +6,14 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Install LangDu, and update it, with Homebrew on macOS or Scoop on Windows.
+
+### Changed
+
+- The macOS download is half the size, about 143 MB.
+
 ## [0.1.0] - 2026-12-24
 
 The first release of LangDu, a reader for people learning Chinese, for Linux,
