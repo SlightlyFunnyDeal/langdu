@@ -9,8 +9,8 @@ Open a book, a web page or any text, and look words up where they stand, in
 Traditional or Simplified characters. CC-CEDICT is built in. You can download
 Buddhist and Classical Chinese dictionaries and the Ministry of Education's, and
 add your own, for a field of study or the technical documents you work with.
-LangDu splits a text into words by the dictionaries you use, so the terms in
-them are found whole.
+LangDu splits a text into words by the dictionaries you use, so most of the
+terms you add are found whole.
 
 It reads aloud sentence by sentence, in a mainland or a Taiwan voice, and marks
 each word as it is spoken. It can show the pinyin, colour the tones, or put a
@@ -77,7 +77,8 @@ the `langdu` command and the `langdu-desktop` window:
   unzip it and open `LangDu.app`. macOS refuses the first time; open System
   Settings, Privacy & Security, choose "Open Anyway", then open it again.
 
-LangDu does not update itself. Install a newer one the same way.
+On an ARM computer running Linux, put `aarch64` where these names say `x86_64`.
+LangDu does not update itself: install a newer one the same way.
 
 ## Usage
 
@@ -106,8 +107,8 @@ Classical Chinese, and the Ministry of Education's 3 of Mandarin and 7 of
 Taiwanese and Hakka.
 
 Press `a` in that list to add your own, from CC-CEDICT text, DSL, StarDict or
-MDict files. You can also write one, as a text file with a line like this for
-each word:
+MDict files. You can also write one, as a text file with a line for each word in
+CC-CEDICT's form:
 
 ```text
 微服務 微服务 [wei1 fu2 wu4] /microservice/
@@ -119,14 +120,14 @@ each word:
 
 ## Status
 
-LangDu follows Semantic Versioning. [CHANGELOG.md][Changelog] records every
-change, and [ARCHITECTURE.md][Architecture] describes how it fits together.
+LangDu follows Semantic Versioning. [CHANGELOG.md][Changelog] records what
+changed in each version, and [ARCHITECTURE.md][Architecture] describes how it
+fits together.
 
 ## Contributing
 
-Bug reports are welcome, and changes arrive as pull requests.
-[CONTRIBUTING.md][Contributing] lists the setup and the checks to run before
-opening one.
+Bug reports and changes are welcome. [CONTRIBUTING.md][Contributing] lists the
+setup and the checks to run before opening a pull request.
 
 ## License
 
