@@ -1,7 +1,7 @@
 [package]
 name = "langdu"
 description = "Chinese reading app with a pop-up dictionary, read-aloud voices and translation that run on your own computer."
-version = "0.1.0"
+version = "0.1.1"
 authors = ["SlightlyFunnyDeal"]
 edition = "2024"
 license = "MIT OR Apache-2.0"

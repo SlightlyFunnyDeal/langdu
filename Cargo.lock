@@ -6038,7 +6038,7 @@ dependencies = [
 
 [[package]]
 name = "langdu"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "arboard",
  "bevy_a11y",
