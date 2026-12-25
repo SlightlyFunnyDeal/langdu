@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-24
+
 ### Added
 
 - Install LangDu, and update it, with Homebrew on macOS or Scoop on Windows.
