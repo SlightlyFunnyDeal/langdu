@@ -7,11 +7,11 @@ or removed, or when one of the rules below changes.
 
 ## Purpose
 
-langdu (朗讀, "to read aloud") is a reader for people learning Chinese. A reader
-opens a book, a web page or a pasted text, moves a focus from word to word, and
-sees each word's dictionary entry beside the page. The text is read aloud
-sentence by sentence, the word being spoken marked as it goes, and each sentence
-can be shown in English.
+langdu (朗讀, "to read aloud") is an app for reading and studying Chinese. A
+reader opens a book, a web page or a pasted text, moves a focus from word to
+word, and sees each word's dictionary entry beside the page. The text is read
+aloud sentence by sentence, the word being spoken marked as it goes, and each
+sentence can be shown in English.
 
 It runs on the reader's own machine, in a terminal or in a window. The voices
 and the translator are neural models run locally, on a GPU or on the CPU.
