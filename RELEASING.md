@@ -45,6 +45,5 @@ GitHub Release. A breaking change bumps the major version.
    section as its notes.
 
    If the push started no run, run the workflow by hand from the tag ("Use
-   workflow from" the tag). A failed run can be rerun whole until `publish`
-   has succeeded. After that, rerun only the failed jobs: crates.io refuses the
-   same version twice.
+   workflow from" the tag). If a run fails, rerun only its failed jobs:
+   crates.io refuses the same version twice.
