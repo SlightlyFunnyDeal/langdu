@@ -73,6 +73,7 @@ mod tests {
     /// line alone.
     #[test]
     fn the_percent_moves_only_on_a_terminal() {
+        crate::common::i18n::set(crate::common::i18n::Locale::ZhHant);
         let line = t!("cli.fonts.arriving", size = "34 MB");
 
         let (on_terminal, came) = said(true, Ok(()));
