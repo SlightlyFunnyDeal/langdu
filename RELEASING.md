@@ -2,7 +2,8 @@
 
 A release's workflow publishes the package to crates.io and attaches the
 binaries for Linux, Windows and macOS and the `.deb` and `.rpm` packages to a
-GitHub Release. A breaking change bumps the major version.
+GitHub Release. The Homebrew tap and the Scoop bucket follow it. A breaking
+change bumps the major version.
 
 1. **Refresh what is pinned.** `scripts/check-pins.sh` says which of the sources
    pinned at a commit have moved past it; those pinned by checksum alone are
@@ -47,3 +48,16 @@ GitHub Release. A breaking change bumps the major version.
    If the push started no run, run the workflow by hand from the tag ("Use
    workflow from" the tag). If a run fails, rerun only its failed jobs:
    crates.io refuses the same version twice.
+
+5. **The package repos.** The tap and the bucket check for a release on a
+   schedule and update themselves within hours. A day later, check that
+   `SlightlyFunnyDeal/homebrew-tap` and `SlightlyFunnyDeal/scoop-bucket` each
+   have a commit for `x.y.z`. GitHub switches off a scheduled workflow after 60
+   days without activity, so for either that has none:
+
+   ```sh
+   gh workflow enable update.yml -R SlightlyFunnyDeal/homebrew-tap
+   gh workflow run update.yml -R SlightlyFunnyDeal/homebrew-tap
+   gh workflow enable excavator.yml -R SlightlyFunnyDeal/scoop-bucket
+   gh workflow run excavator.yml -R SlightlyFunnyDeal/scoop-bucket
+   ```
