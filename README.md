@@ -22,6 +22,9 @@ It is free and needs no account.
 
 ![LangDu opens a short text, looks up a word, shows pinyin and English, and marks each word as it reads aloud][Demo]
 
+[Try it in your browser][Page], with nothing to install. It has the pop-up
+dictionary and Taiwan voices; the rest needs the installed app.
+
 ## Requirements
 
 - **Linux** from Ubuntu 22.04, Debian 12 or a current Fedora on, **Windows**, or
@@ -171,6 +174,7 @@ dual licensed as above, without any additional terms or conditions.
   https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue?style=flat-square
 [Demo]:
   https://raw.githubusercontent.com/SlightlyFunnyDeal/langdu/HEAD/assets/demo.gif
+[Page]: https://slightlyfunnydeal.github.io/langdu/
 [Releases]: https://github.com/SlightlyFunnyDeal/langdu/releases/latest
 [Setup]:
   https://github.com/SlightlyFunnyDeal/langdu/blob/HEAD/CONTRIBUTING.md#setup

@@ -14,7 +14,8 @@ or test fixtures, is in Traditional characters (繁體字).
 ## Setup
 
 - Rustup installs the toolchain pinned in `rust-toolchain.toml` on your first
-  build. The minimum-Rust check also needs `rustup toolchain install 1.97.1`.
+  build. The minimum-Rust check also needs `rustup toolchain install 1.97.1`,
+  and the browser version's `rustup target add wasm32-unknown-unknown`.
 - On Linux, the audio needs ALSA's headers: `libasound2-dev` on Debian and
   Ubuntu, `alsa-lib-devel` on Fedora.
 - Optionally, run `git config core.hooksPath .githooks` to format staged
@@ -31,6 +32,7 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features
 RUSTDOCFLAGS="-D warnings" cargo doc --all-features --no-deps --document-private-items
 
+cargo check --lib --target wasm32-unknown-unknown
 cargo +1.97.1 check --all-features
 
 npx -y @biomejs/biome@2.6.9 format .
@@ -50,6 +52,21 @@ daily, and reports test coverage without failing on it; `cargo cov` prints the
 same summary (it needs `cargo-llvm-cov`).
 
 A change in behaviour needs a test that fails without it.
+
+### The browser version
+
+`cargo check` says only that it compiles. After a change to it, build it and try
+it in a browser:
+
+```sh
+scripts/build-web.sh target/site
+python3 -m http.server --directory target/site
+```
+
+The build needs `woff2_compress`, `zip` and the `wasm-bindgen` that `Cargo.lock`
+names, which the script tells you how to install. Then
+`node .github/scripts/web-smoke.mjs target/site` runs the check a release runs,
+in Chrome.
 
 ### The model-gated tests
 

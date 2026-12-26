@@ -2,8 +2,9 @@
 
 A release's workflow publishes the package to crates.io and attaches the
 binaries for Linux, Windows and macOS and the `.deb` and `.rpm` packages to a
-GitHub Release. The Homebrew tap and the Scoop bucket follow it. A breaking
-change bumps the major version.
+GitHub Release. It then puts the browser version on
+[GitHub Pages](https://slightlyfunnydeal.github.io/langdu/). The Homebrew tap
+and the Scoop bucket follow it. A breaking change bumps the major version.
 
 1. **Refresh what is pinned.** `scripts/check-pins.sh` says which of the sources
    pinned at a commit have moved past it; those pinned by checksum alone are
@@ -23,11 +24,12 @@ change bumps the major version.
    `.github/workflows/release.yml` by hand from its branch. It builds and
    packages every target, installs the `.deb` and `.rpm` (on ARM the `.deb`
    alone) and starts both programs from them, opens the window on Windows and on
-   macOS, and, without a tag, publishes nothing. CI builds on Linux alone, so
-   this is where a build that fails on Windows or macOS is caught: fix it on the
-   branch and run it again. Then merge onto a `main` that has not moved since
-   the branch left it, so that what is tagged is what was rehearsed. Nothing
-   after this step can be taken back.
+   macOS, reads in the browser version, and, without a tag, publishes nothing.
+   CI builds on Linux alone and only checks that the browser version compiles,
+   so this is where a build that fails elsewhere is caught: fix it on the branch
+   and run it again. Then merge onto a `main` that has not moved since the
+   branch left it, so that what is tagged is what was rehearsed. Nothing after
+   this step can be taken back.
 4. **Tag the merge commit and push the tag:**
 
    ```sh
@@ -42,8 +44,9 @@ change bumps the major version.
    does not ignore: a vulnerability, or a crate unmaintained or unsound. It then
    builds and starts everything as the rehearsal did, publishes the package to
    crates.io with a short-lived token that only the `crates-io` environment
-   gets, attests each file, and creates the GitHub Release with the changelog's
-   section as its notes.
+   gets, attests each file, creates the GitHub Release with the changelog's
+   section as its notes, and publishes the browser version. Its address stays
+   what it is: a browser ties a reader's books and words to it.
 
    If the push started no run, run the workflow by hand from the tag ("Use
    workflow from" the tag). If a run fails, rerun only its failed jobs:
