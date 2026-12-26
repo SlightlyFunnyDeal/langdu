@@ -1,7 +1,6 @@
 //! One key of the file, or one of its lists, written back, leaving the rest
 //! as the reader wrote it.
 
-use std::fs::File;
 use std::io::ErrorKind;
 use std::path::Path;
 
@@ -13,7 +12,7 @@ use super::{
     FETCHED, FILE, LANGUAGE, MODELS, NAME, PICTURE_PAUSE, PICTURES, PINYIN, SPEAKER, SPEED, THEME,
     TONES, TOUCH, TRANSLATOR, URL, VOICE, ZOOM,
 };
-use crate::client::files::write_whole;
+use crate::client::files::{read_writable, resolved, write_whole};
 use crate::client::news::Feed;
 use crate::client::settings::{Setting, Settings, VOICES_OWN};
 use crate::client::shelf::Shelved;
@@ -61,9 +60,8 @@ fn rewrite(path: &Path, edit: impl FnOnce(&str) -> Result<String, String>) -> Re
     let refused = |error: String| {
         t!("settings.unwritable", path = path.display(), error = error).into_owned()
     };
-    let at = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
-    let opened = File::options().read(true).write(true).open(&at);
-    let text = match opened.and_then(std::io::read_to_string) {
+    let at = resolved(path);
+    let text = match read_writable(&at) {
         Ok(text) => text,
         Err(error) if error.kind() == ErrorKind::NotFound => String::new(),
         Err(error) => return Err(refused(error.to_string())),

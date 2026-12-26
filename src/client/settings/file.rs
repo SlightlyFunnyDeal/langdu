@@ -13,6 +13,7 @@ use super::{
     CardReading, FaceName, Language, Settings, Speed, ThemeName, Unread, Zoom, unless_empty,
 };
 use crate::client::article::is_url;
+use crate::client::files::read_text;
 use crate::client::news::{Feed, default_feeds};
 use crate::client::paths::in_data;
 
@@ -76,7 +77,7 @@ const FEED_ROW: &[&str] = &[NAME, URL];
 /// TOML.
 #[must_use]
 pub fn read(path: &Path) -> (Settings, Vec<Unread>) {
-    match std::fs::read_to_string(path) {
+    match read_text(path) {
         Ok(text) => parse(&text),
         Err(error) if error.kind() == ErrorKind::NotFound => (Settings::default(), Vec::new()),
         Err(error) => (Settings::default(), vec![Unread::File(error.to_string())]),

@@ -10,6 +10,7 @@ use std::time::SystemTime;
 use bevy_ecs::prelude::Res;
 use bevy_ecs::system::SystemParam;
 
+use crate::client::files;
 use crate::client::kept::described;
 use crate::ui::book::kept::Copies;
 use crate::ui::book::position::Recent;
@@ -69,7 +70,7 @@ impl Naming<'_> {
     /// as the copy it is.
     fn row_of(&self, copy: PathBuf) -> Recent {
         let (title, url) = described(&copy);
-        let kept_at = std::fs::metadata(&copy).and_then(|copy| copy.modified());
+        let kept_at = files::modified(&copy);
         let origin = url
             .filter(|url| self.copies.find(url).as_ref() == Some(&copy))
             .map_or(copy, PathBuf::from);

@@ -22,6 +22,7 @@ use rust_i18n::t;
 use self::unlisted::Naming;
 use super::parts::stand;
 use super::{Opening, RecentOverlay};
+use crate::client::files;
 use crate::ui::book::position::{Bookmarks, Recent, Shelf};
 use crate::ui::chrome::ago::ago;
 use crate::ui::chrome::command::registry::Registry;
@@ -206,7 +207,7 @@ fn forget(
     title: &str,
 ) {
     for file in files {
-        let _ = std::fs::remove_file(file);
+        let _ = files::remove(file);
     }
     if let Some(copy) = copy {
         world.resource::<Copies>().remove(copy);

@@ -4,8 +4,6 @@
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
-use std::fs::{self, OpenOptions};
-use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -13,7 +11,7 @@ use crate::common::naming::{fingerprint, named};
 use jiff::{SignedDuration, Timestamp};
 
 use super::one_line;
-use crate::client::files::{read_bytes, write_bytes};
+use crate::client::files::{self, read_bytes, read_text, write_bytes, write_whole};
 
 /// What a feed's body is kept as, beside its name.
 const BODY_EXTENSION: &str = "feed";
@@ -52,7 +50,7 @@ impl Bodies {
     /// file is replaced each time, even by a body that reads the same.
     #[must_use]
     pub fn kept_at(&self, url: &str) -> Option<SystemTime> {
-        fs::metadata(self.path_of(url)).ok()?.modified().ok()
+        files::modified(&self.path_of(url))
     }
 
     /// Keeps `body` as the feed at `url`'s last, answering whether it was:
@@ -77,7 +75,7 @@ impl Seen {
     /// remembers nothing.
     #[must_use]
     pub fn read(path: &Path, now: Timestamp) -> Self {
-        let text = fs::read_to_string(path).unwrap_or_default();
+        let text = read_text(path).unwrap_or_default();
         let mut lines = 0;
         let opened: HashMap<String, Timestamp> = text
             .lines()
@@ -120,15 +118,8 @@ impl Seen {
         let Some(file) = &self.file else {
             return Ok(());
         };
-        if let Some(dir) = file.parent() {
-            fs::create_dir_all(dir).map_err(|error| error.to_string())?;
-        }
-        let mut appended = OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(file)
-            .map_err(|error| error.to_string())?;
-        writeln!(appended, "{id}{SEPARATOR}{}", now.as_second()).map_err(|error| error.to_string())
+        let line = format!("{id}{SEPARATOR}{}\n", now.as_second());
+        files::append(file, line.as_bytes()).map_err(|error| error.to_string())
     }
 
     fn write_all(&self) -> Result<(), String> {
@@ -142,6 +133,6 @@ impl Seen {
                 let _ = writeln!(text, "{id}{SEPARATOR}{}", at.as_second());
                 text
             });
-        fs::write(file, text).map_err(|error| error.to_string())
+        write_whole(file, text.as_bytes()).map_err(|error| error.to_string())
     }
 }

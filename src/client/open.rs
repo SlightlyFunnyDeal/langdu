@@ -1,7 +1,6 @@
 //! Opening what the command line names: the dictionary, and a book, page
 //! or text, both read before a frontend starts.
 
-use std::fs::File;
 use std::io::{Read, Seek};
 use std::path::Path;
 
@@ -9,6 +8,7 @@ use crate::reader::Book;
 use rust_i18n::t;
 
 use crate::client::article::{self, Web};
+use crate::client::files;
 use crate::client::kept::Kept;
 
 /// The page the command line names, if what it names is a page.
@@ -69,7 +69,7 @@ pub fn load_book(path: &Path, kept: Option<&Kept>) -> Result<Loaded, String> {
     let unreadable = |error: std::io::Error| {
         t!("open.book-unreadable", path = named, error = error).into_owned()
     };
-    let mut file = File::open(path).map_err(unreadable)?;
+    let mut file = files::open(path).map_err(unreadable)?;
     let mut magic = [0; ZIP_MAGIC.len()];
     let is_epub = file.read_exact(&mut magic).is_ok() && magic == ZIP_MAGIC;
     file.rewind().map_err(unreadable)?;

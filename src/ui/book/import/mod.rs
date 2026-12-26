@@ -37,6 +37,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use crate::client::device::outlived_here;
+use crate::client::files;
 use crate::client::wake::{self, Waking};
 use crate::epub::{Imported, Opened, Wanted};
 use bevy_ecs::change_detection::DetectChanges;
@@ -167,7 +168,7 @@ fn fill(
     says: &Waking<Landed>,
     stop: &AtomicBool,
 ) -> Found {
-    let Ok(file) = std::fs::File::open(from) else {
+    let Ok(file) = files::open(from) else {
         return Found::default();
     };
     let Ok(book) = Opened::read(file) else {

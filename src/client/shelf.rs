@@ -4,11 +4,13 @@
 //! An imported dictionary is kept compiled in the data directory, so the
 //! file it came from can be moved or deleted once it is in.
 
+use std::io::{Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use crate::dictionary::{CEDICT, Dictionary, Layout, Summary};
 use rust_i18n::t;
 
+use crate::client::files;
 use crate::client::paths::data_dir;
 use crate::client::settings::{Settings, write_shelf};
 
@@ -75,8 +77,9 @@ pub fn names(shelf: &[Shelved]) -> Vec<&str> {
 /// CC-CEDICT or a file that will not read.
 #[must_use]
 pub fn details(row: &Shelved, dir: &Path) -> Option<Details> {
-    let mut file = std::fs::File::open(dir.join(row.file.as_ref()?)).ok()?;
-    let bytes = file.metadata().ok()?.len();
+    let mut file = files::open(&dir.join(row.file.as_ref()?)).ok()?;
+    let bytes = file.seek(SeekFrom::End(0)).ok()?;
+    file.rewind().ok()?;
     let Summary { credit, entries } = Dictionary::summary_in(&mut file).ok()?;
     Some(Details {
         entries,
@@ -265,7 +268,7 @@ pub fn shelve(
     if staged.is_same_as(&kept) {
         return Ok(Shelving::Listed(name));
     }
-    std::fs::rename(&staged.path, &kept).map_err(|error| {
+    files::rename(&staged.path, &kept).map_err(|error| {
         t!("dict.unwritable", path = kept.display(), error = error).into_owned()
     })?;
     staged.is_kept = true;
@@ -298,7 +301,7 @@ pub fn keep(mut staged: Staged, shelf: &[Shelved]) -> Result<Added, String> {
     let dir = staged.path.parent().unwrap_or(Path::new(".")).to_owned();
     let file = free_name(&dir, &staged.name);
     let path = dir.join(&file);
-    std::fs::rename(&staged.path, &path).map_err(|error| {
+    files::rename(&staged.path, &path).map_err(|error| {
         t!("dict.unwritable", path = path.display(), error = error).into_owned()
     })?;
     staged.is_kept = true;
@@ -335,7 +338,7 @@ pub fn remove(
     if let Some(config) = config {
         write_shelf(config, &shelf)?;
         if let Some(file) = row.file {
-            let _ = std::fs::remove_file(dir.join(file));
+            let _ = files::remove(&dir.join(file));
         }
     }
     Ok(shelf)
@@ -358,7 +361,7 @@ fn free_name(dir: &Path, name: &str) -> String {
     }
     let mut candidate = format!("{stem}.{COMPILED}");
     let mut number = 2;
-    while dir.join(&candidate).exists() {
+    while files::exists(&dir.join(&candidate)) {
         candidate = format!("{stem}-{number}.{COMPILED}");
         number += 1;
     }
