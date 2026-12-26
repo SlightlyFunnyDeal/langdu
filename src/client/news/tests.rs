@@ -251,6 +251,29 @@ fn a_kept_body_reads_back_by_its_address() {
     );
 }
 
+/// Forgetting what is old puts a whole file in the list's place rather than
+/// writing into it, so one cut short cannot lose the rest: the old file is
+/// still whole under a second name.
+#[test]
+fn the_list_of_what_was_opened_is_replaced_when_it_is_shortened() {
+    let dir = temp_dir("news-seen-replaced");
+    let path = dir.join("seen");
+    let now = at("2026-12-01T12:00:00Z");
+    let long_ago = now - SignedDuration::from_hours(24 * 40);
+    let mut seen = Seen::read(&path, long_ago);
+    seen.mark("old", long_ago).expect("written");
+    seen.mark("new", now).expect("written");
+    let before = std::fs::read_to_string(&path).expect("the file");
+    let twin = dir.join("twin");
+    std::fs::hard_link(&path, &twin).expect("a second name");
+
+    let _ = Seen::read(&path, now);
+
+    let after = std::fs::read_to_string(&path).expect("the file");
+    assert_eq!(after.lines().count(), 1, "{after}");
+    assert_eq!(std::fs::read_to_string(&twin).expect("the twin"), before);
+}
+
 /// What was opened is remembered across a reading of the file, and what
 /// was opened more than thirty days ago is forgotten, out of the file too.
 #[test]
