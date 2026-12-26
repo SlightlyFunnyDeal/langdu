@@ -15,7 +15,7 @@ use crate::reader::Book;
 use rust_i18n::t;
 
 use crate::client::article::{head_of, read_kept};
-use crate::client::files::{self, read_bytes, write_bytes};
+use crate::client::files::{self, read_text, write_bytes};
 use crate::client::news::one_line;
 use crate::client::paths::data_dir;
 
@@ -120,9 +120,8 @@ impl Kept {
 ///
 /// The copy cannot be read, or holds nothing to read.
 pub fn open(path: &Path) -> Result<Book, String> {
-    let unreadable = || t!("kept.unreadable", path = path.display()).into_owned();
-    let bytes = read_bytes(path).ok_or_else(unreadable)?;
-    let text = String::from_utf8(bytes).map_err(|_| unreadable())?;
+    let text =
+        read_text(path).map_err(|_| t!("kept.unreadable", path = path.display()).into_owned())?;
     if is_page(path) {
         return read_kept(&text);
     }
@@ -134,9 +133,7 @@ pub fn open(path: &Path) -> Result<Book, String> {
 /// far as it says either: a copy that does not read says neither.
 #[must_use]
 pub fn described(path: &Path) -> (String, Option<String>) {
-    let text = read_bytes(path)
-        .and_then(|bytes| String::from_utf8(bytes).ok())
-        .unwrap_or_default();
+    let text = read_text(path).unwrap_or_default();
     if is_page(path) {
         return head_of(&text);
     }

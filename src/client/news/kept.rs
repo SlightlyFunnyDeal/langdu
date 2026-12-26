@@ -11,7 +11,7 @@ use crate::common::naming::{fingerprint, named};
 use jiff::{SignedDuration, Timestamp};
 
 use super::one_line;
-use crate::client::files::{self, read_bytes, read_text, write_bytes, write_whole};
+use crate::client::files::{self, read_text, write_bytes, write_whole};
 
 /// What a feed's body is kept as, beside its name.
 const BODY_EXTENSION: &str = "feed";
@@ -43,7 +43,7 @@ impl Bodies {
     /// The last body kept for the feed at `url`, if one was.
     #[must_use]
     pub fn read(&self, url: &str) -> Option<Vec<u8>> {
-        read_bytes(&self.path_of(url))
+        files::read(&self.path_of(url)).ok()
     }
 
     /// When a body was last kept for the feed at `url`, if one was: its

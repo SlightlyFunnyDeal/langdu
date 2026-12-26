@@ -48,8 +48,7 @@ pub fn load(file: &Path) -> io::Result<Words> {
     }
 }
 
-/// Writes the list to `file`, whole or not at all: it is written beside
-/// itself and moved over, so a write cut short leaves the list as it was.
+/// Writes the list to `file`, whole or not at all.
 ///
 /// # Errors
 ///

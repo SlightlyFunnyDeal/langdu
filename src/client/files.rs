@@ -70,10 +70,9 @@ pub(crate) fn modified(at: &Path) -> Option<SystemTime> {
 /// What is in the directory at `dir`, in no order: nothing, where there is
 /// no such directory.
 pub(crate) fn list(dir: &Path) -> Vec<PathBuf> {
-    std::fs::read_dir(dir).map_or_else(
-        |_| Vec::new(),
-        |entries| entries.flatten().map(|entry| entry.path()).collect(),
-    )
+    (std::fs::read_dir(dir).into_iter().flatten().flatten())
+        .map(|entry| entry.path())
+        .collect()
 }
 
 /// The file `at` leads to where it is a link, else `at` itself.
@@ -111,11 +110,6 @@ pub(crate) fn append(at: &Path, bytes: &[u8]) -> io::Result<()> {
     }
     let mut file = File::options().create(true).append(true).open(at)?;
     file.write_all(bytes)
-}
-
-/// Reads a file back as it was written.
-pub(crate) fn read_bytes(at: &Path) -> Option<Vec<u8>> {
-    read(at).ok()
 }
 
 /// Writes a file through [`write_whole`], answering whether it is there to
@@ -206,19 +200,13 @@ mod tests {
     use std::path::PathBuf;
 
     use super::{append, exists, list, modified, open, read, read_text, read_writable};
-
-    /// A directory of the test's own, empty and not there yet.
-    fn dir(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("langdu-files-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        dir
-    }
+    use crate::client::fixtures::temp_dir;
 
     /// The first line makes the file and its directory, and the next goes
     /// after it.
     #[test]
     fn what_is_appended_goes_after_what_was_there() {
-        let dir = dir("append");
+        let dir = temp_dir("files-append");
         let at = dir.join("news/seen");
 
         append(&at, "一\n".as_bytes()).expect("the directory is made");
@@ -232,7 +220,7 @@ mod tests {
     /// in one that is not there.
     #[test]
     fn a_directory_lists_its_files_and_a_missing_one_none() {
-        let dir = dir("list");
+        let dir = temp_dir("files-list");
         assert_eq!(list(&dir), Vec::<PathBuf>::new());
         let files = [dir.join("a"), dir.join("b")];
         for file in &files {
@@ -250,7 +238,7 @@ mod tests {
     /// first may be written over.
     #[test]
     fn a_file_that_is_not_there_says_so() {
-        let at = dir("missing").join("words.tsv");
+        let at = temp_dir("files-missing").join("words.tsv");
 
         assert!(!exists(&at) && modified(&at).is_none() && open(&at).is_err());
         for refused in [read(&at).err(), read_writable(&at).err()] {
@@ -261,7 +249,7 @@ mod tests {
     /// A file opened is read from where it is sought to.
     #[test]
     fn a_file_opened_is_read_in_part() {
-        let dir = dir("open");
+        let dir = temp_dir("files-open");
         let at = dir.join("book");
         append(&at, b"0123456789").expect("a file");
 

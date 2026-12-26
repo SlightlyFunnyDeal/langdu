@@ -78,9 +78,8 @@ pub fn names(shelf: &[Shelved]) -> Vec<&str> {
 #[must_use]
 pub fn details(row: &Shelved, dir: &Path) -> Option<Details> {
     let mut file = files::open(&dir.join(row.file.as_ref()?)).ok()?;
-    let bytes = file.seek(SeekFrom::End(0)).ok()?;
-    file.rewind().ok()?;
     let Summary { credit, entries } = Dictionary::summary_in(&mut file).ok()?;
+    let bytes = file.seek(SeekFrom::End(0)).ok()?;
     Some(Details {
         entries,
         bytes,
