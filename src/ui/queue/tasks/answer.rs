@@ -5,11 +5,10 @@
 
 use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
-use std::thread;
 use std::time::Duration;
 
 use super::{TaskId, Tasks};
-use crate::client::device::outlived_here;
+use crate::client::background;
 use crate::client::wake;
 
 /// What a thread has come to.
@@ -39,12 +38,9 @@ impl<T: Send + 'static> Owed<T> {
     /// No thread could be started.
     pub fn spawn(name: &str, work: impl FnOnce() -> T + Send + 'static) -> std::io::Result<Self> {
         let (says, done) = wake::channel();
-        thread::Builder::new()
-            .name(name.to_owned())
-            .spawn(move || {
-                outlived_here();
-                let _ = says.send(work());
-            })?;
+        background::start(name, move || {
+            let _ = says.send(work());
+        })?;
         Ok(Self {
             done: Mutex::new(done),
         })
@@ -131,6 +127,8 @@ impl<T> Answer<T> {
 
 #[cfg(test)]
 mod tests {
+    use std::thread;
+
     use super::*;
 
     /// A wait takes the answer that comes within it, and no longer than

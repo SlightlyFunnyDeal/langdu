@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::Receiver;
 
-use crate::client::device::outlived_here;
+use crate::client::background;
 use crate::client::fetch::{Fetchable, Fetched, fetch};
 use crate::client::paths::data_dir;
 use crate::client::shelf::Staged;
@@ -66,9 +66,9 @@ impl PieceReach {
         match &self.doing {
             Doing::Thread => {
                 let (root, dir) = (self.root.clone(), dir.to_owned());
-                std::thread::Builder::new()
-                    .name("langdu-fetch".to_owned())
-                    .spawn(move || fetch_saying(what, &root, &dir, &stop, &says))?;
+                background::start("langdu-fetch", move || {
+                    fetch_saying(what, &root, &dir, &stop, &says);
+                })?;
             }
             #[cfg(test)]
             Doing::Doubled(started) => started
@@ -83,7 +83,6 @@ impl PieceReach {
 /// Fetches `what` under `root` until `stop` is set, staging a dictionary in
 /// `dir`, and tells `says` how far it has got and how it ended.
 fn fetch_saying(what: Fetchable, root: &Path, dir: &Path, stop: &AtomicBool, says: &Waking<Said>) {
-    outlived_here();
     let mut say = |did| {
         if let Fetched::Arriving(percent) = did {
             let _ = says.send(Said::Arriving(percent));

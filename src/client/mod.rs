@@ -6,6 +6,7 @@
 //! on, and work with no screen at all - an export - drives them directly.
 
 pub mod article;
+pub mod background;
 pub mod cache;
 pub mod card;
 pub mod clipboard;

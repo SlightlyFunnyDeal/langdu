@@ -36,7 +36,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use crate::client::device::outlived_here;
+use crate::client::background;
 use crate::client::files;
 use crate::client::wake::{self, Waking};
 use crate::epub::{Imported, Opened, Wanted};
@@ -132,15 +132,12 @@ pub fn start_import(
     let (clips, english) = (clips.depositor(), translations.depositor());
     let (task, stop) = tasks.start_stoppable(TaskKind::Import { from: from.clone() });
     let (says, heard) = wake::channel();
-    let spawned = std::thread::Builder::new()
-        .name("langdu-import".to_owned())
-        .spawn(move || {
-            outlived_here();
-            let found = fill(&from, clips, english, &says, &stop);
-            let _ = says.send(Landed::Done(found));
-        });
-    match spawned {
-        Ok(_) => commands.insert_resource(Importing {
+    let started = background::start("langdu-import", move || {
+        let found = fill(&from, clips, english, &says, &stop);
+        let _ = says.send(Landed::Done(found));
+    });
+    match started {
+        Ok(()) => commands.insert_resource(Importing {
             heard: Mutex::new(heard),
             task,
             landed: 0,

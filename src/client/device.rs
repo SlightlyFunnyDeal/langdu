@@ -194,6 +194,12 @@ pub fn outlived_here() {
     OUTLIVED.with(|outlived| outlived.set(true));
 }
 
+/// Whether this thread has said so.
+#[cfg(test)]
+pub(in crate::client) fn is_outlived_here() -> bool {
+    OUTLIVED.with(Cell::get)
+}
+
 /// Says that the reader now holds the terminal, so a panic it reads
 /// through is kept off the screen rather than drawn over the page.
 pub fn took_the_terminal() {

@@ -5,7 +5,8 @@
 # source, comments left out, so it sees `#[cfg(test)]` code too, but not what
 # a dependency reaches on its own. Files not yet added count too. It also
 # holds the files a reader keeps to the one module that reads and writes
-# them, and every source file to the size limit.
+# them, the threads that answer later to the one that starts them, and every
+# source file to the size limit.
 set -eu
 set -f
 
@@ -92,6 +93,17 @@ only_through \
    src/client/shelf/staging.rs src/client/voice src/client/words.rs
    src/ui/desktop' \
   'a file is read and written through client::files'
+
+# Work that answers later is started in one place too. The voice and the
+# player each keep a thread for the session, a voice sample's is put down on
+# one that answers nothing, and the dictionaries are read on threads that end
+# before the call does.
+only_through \
+  '(^|[^[:alnum:]_])thread::(Builder|spawn|scope)' \
+  'src/client/background.rs src/client/shelf/loading.rs src/client/voice
+   src/ui/chrome/settings/picker/sampling.rs src/ui/desktop
+   src/ui/voice/playback.rs' \
+  'work that answers later is started by client::background'
 
 # A file of more than 500 lines is split, not let past.
 long=$(git ls-files --cached --others --exclude-standard -- '*.rs' |

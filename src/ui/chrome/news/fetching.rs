@@ -5,9 +5,8 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
-use std::thread;
 
-use crate::client::device::outlived_here;
+use crate::client::background;
 use crate::client::news::{Listing, parse};
 use crate::client::wake;
 use bevy_ecs::prelude::{Commands, ResMut, Resource};
@@ -77,14 +76,11 @@ pub fn start_fetch(
     let (says, done) = wake::channel();
     for url in &urls {
         let (says, reach, url, stop) = (says.clone(), reach.clone(), url.clone(), stop.clone());
-        let spawned = thread::Builder::new()
-            .name("langdu-news".to_owned())
-            .spawn(move || {
-                outlived_here();
-                let listing = fetched(&reach, &url, &stop);
-                let _ = says.send((url, listing));
-            });
-        if spawned.is_err() {
+        let started = background::start("langdu-news", move || {
+            let listing = fetched(&reach, &url, &stop);
+            let _ = says.send((url, listing));
+        });
+        if started.is_err() {
             tasks.end(task, TaskStatus::Failed);
             return Err(t!("news.no-thread").into_owned());
         }
