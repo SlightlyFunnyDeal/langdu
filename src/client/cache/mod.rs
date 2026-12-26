@@ -25,7 +25,7 @@ pub use crate::client::cache::depositing::{Depositor, TranslationDepositor};
 use crate::client::cache::disk::{CLIP, Store};
 pub use crate::client::cache::locating::{Located, Source, Sourced};
 pub use crate::client::cache::translation::TranslationCache;
-use crate::client::files::read_bytes;
+use crate::client::files;
 
 /// How many clips are held in memory while a disk stands behind them. The
 /// disk is what makes a small number enough: reading ahead walks a whole
@@ -138,7 +138,7 @@ impl ClipCache {
             return Some(Clip::of(kept));
         }
         let at = self.file_for(sentence)?;
-        let Some(kept) = read_bytes(&at).and_then(opus::decode) else {
+        let Some(kept) = files::read(&at).ok().and_then(opus::decode) else {
             self.forget(sentence);
             return None;
         };
@@ -159,7 +159,7 @@ impl ClipCache {
     #[must_use]
     pub fn get_as(&self, voice: &str, sentence: &str) -> Option<Spoken> {
         let at = self.store.held_file(clip_name(voice, sentence))?;
-        read_bytes(&at).and_then(opus::decode)
+        files::read(&at).ok().and_then(opus::decode)
     }
 
     /// Keeps `spoken`, `sentence` by `voice`, on disk alone.

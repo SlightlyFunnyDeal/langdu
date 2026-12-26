@@ -19,7 +19,7 @@ use std::time::Duration;
 
 use crate::client::cache::disk::duration_of;
 use crate::client::cache::{ClipCache, TranslationCache};
-use crate::client::files::read_bytes;
+use crate::client::files::read_text;
 
 /// Where a clip an export is carrying can be found.
 #[derive(Debug)]
@@ -117,7 +117,7 @@ impl Sourced {
     pub fn open(self) -> Option<String> {
         match self {
             Self::Held(english) => Some(english),
-            Self::Stored(at) => read_bytes(&at).and_then(|bytes| String::from_utf8(bytes).ok()),
+            Self::Stored(at) => read_text(&at).ok(),
         }
     }
 }

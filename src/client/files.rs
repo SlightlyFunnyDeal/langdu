@@ -1,23 +1,115 @@
-//! A file written whole or not at all, so one read later is either the new
-//! one or the old one, never half of one.
+//! The files a reader keeps: settings, places, words, copies, news and
+//! dictionaries are all read and written through here, which
+//! `scripts/check-modules.sh` holds the client and the interface to.
 //!
-//! A link at a file's path is replaced rather than followed, so a caller
-//! that must keep one resolves it first, as the settings do.
+//! A file is written whole or not at all, so one read later is either the
+//! new one or the old one, never half of one. A link at its path is
+//! replaced rather than followed, so a caller that must keep one resolves
+//! it first, as the settings do.
 //!
 //! One too large or too slow for that is written under a name of its own
 //! and held locked until it is finished, which tells it from one whose
 //! writer is gone.
 
 use std::fs::File;
-use std::io::{self, Write};
-use std::path::Path;
+use std::io::{self, Read, Seek, Write};
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 /// What a file is called before it is finished.
 pub(crate) const PARTIAL: &str = "partial";
 
-/// Reads a file back as it was written.
-pub(crate) fn read_bytes(at: &Path) -> Option<Vec<u8>> {
-    std::fs::read(at).ok()
+/// The file at `at`, whole.
+///
+/// # Errors
+///
+/// It cannot be read; one that is not there is [`io::ErrorKind::NotFound`].
+pub(crate) fn read(at: &Path) -> io::Result<Vec<u8>> {
+    std::fs::read(at)
+}
+
+/// The text the file at `at` holds.
+///
+/// # Errors
+///
+/// As [`read`], or it is not UTF-8.
+pub(crate) fn read_text(at: &Path) -> io::Result<String> {
+    std::fs::read_to_string(at)
+}
+
+/// The text the file at `at` holds, to be written back: refused where the
+/// file is read-only, which replacing it would otherwise pass over.
+///
+/// # Errors
+///
+/// As [`read_text`], or it cannot be written.
+pub(crate) fn read_writable(at: &Path) -> io::Result<String> {
+    let opened = File::options().read(true).write(true).open(at);
+    opened.and_then(io::read_to_string)
+}
+
+/// The file at `at`, to be read in part or in its own order.
+///
+/// # Errors
+///
+/// It cannot be opened.
+pub(crate) fn open(at: &Path) -> io::Result<impl Read + Seek + Send + use<>> {
+    File::open(at)
+}
+
+/// Whether anything is at `at`.
+pub(crate) fn exists(at: &Path) -> bool {
+    at.exists()
+}
+
+/// When the file at `at` was last written, where that is known.
+pub(crate) fn modified(at: &Path) -> Option<SystemTime> {
+    std::fs::metadata(at).ok()?.modified().ok()
+}
+
+/// What is in the directory at `dir`, in no order: nothing, where there is
+/// no such directory.
+pub(crate) fn list(dir: &Path) -> Vec<PathBuf> {
+    (std::fs::read_dir(dir).into_iter().flatten().flatten())
+        .map(|entry| entry.path())
+        .collect()
+}
+
+/// The file `at` leads to where it is a link, else `at` itself.
+pub(crate) fn resolved(at: &Path) -> PathBuf {
+    std::fs::canonicalize(at).unwrap_or_else(|_| at.to_owned())
+}
+
+/// Takes the file at `at` away.
+///
+/// # Errors
+///
+/// It is not there, or cannot be taken away.
+pub(crate) fn remove(at: &Path) -> io::Result<()> {
+    std::fs::remove_file(at)
+}
+
+/// Moves the file at `from` to `to`, in place of any there.
+///
+/// # Errors
+///
+/// It cannot be moved.
+pub(crate) fn rename(from: &Path, to: &Path) -> io::Result<()> {
+    std::fs::rename(from, to)
+}
+
+/// Adds `bytes` to the end of the file at `at`, making it and its directory
+/// where there is none.
+///
+/// # Errors
+///
+/// The directory cannot be made, or the file cannot be written.
+pub(crate) fn append(at: &Path, bytes: &[u8]) -> io::Result<()> {
+    if let Some(dir) = at.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let mut file = File::options().create(true).append(true).open(at)?;
+    file.write_all(bytes)
 }
 
 /// Writes a file through [`write_whole`], answering whether it is there to
@@ -99,5 +191,75 @@ pub(crate) fn remove_if_dead(at: &Path) {
     };
     if file.try_lock().is_ok() && file.metadata().is_ok_and(|about| about.len() > 0) {
         let _ = std::fs::remove_file(at);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{ErrorKind, Read, Seek, SeekFrom};
+    use std::path::PathBuf;
+
+    use super::{append, exists, list, modified, open, read, read_text, read_writable};
+    use crate::client::fixtures::temp_dir;
+
+    /// The first line makes the file and its directory, and the next goes
+    /// after it.
+    #[test]
+    fn what_is_appended_goes_after_what_was_there() {
+        let dir = temp_dir("files-append");
+        let at = dir.join("news/seen");
+
+        append(&at, "一\n".as_bytes()).expect("the directory is made");
+        append(&at, "二\n".as_bytes()).expect("the file is there");
+
+        assert_eq!(read_text(&at).expect("the file"), "一\n二\n");
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    /// Every file in a directory is listed by its whole path, and nothing
+    /// in one that is not there.
+    #[test]
+    fn a_directory_lists_its_files_and_a_missing_one_none() {
+        let dir = temp_dir("files-list");
+        assert_eq!(list(&dir), Vec::<PathBuf>::new());
+        let files = [dir.join("a"), dir.join("b")];
+        for file in &files {
+            append(file, b"x").expect("a file");
+        }
+
+        let mut listed = list(&dir);
+        listed.sort();
+
+        assert_eq!(listed, files);
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    /// A file not there is told from one that will not read, since only the
+    /// first may be written over.
+    #[test]
+    fn a_file_that_is_not_there_says_so() {
+        let at = temp_dir("files-missing").join("words.tsv");
+
+        assert!(!exists(&at) && modified(&at).is_none() && open(&at).is_err());
+        for refused in [read(&at).err(), read_writable(&at).err()] {
+            assert_eq!(refused.map(|why| why.kind()), Some(ErrorKind::NotFound));
+        }
+    }
+
+    /// A file opened is read from where it is sought to.
+    #[test]
+    fn a_file_opened_is_read_in_part() {
+        let dir = temp_dir("files-open");
+        let at = dir.join("book");
+        append(&at, b"0123456789").expect("a file");
+
+        let mut file = open(&at).expect("the file");
+        let mut end = String::new();
+        file.seek(SeekFrom::End(-3)).expect("within the file");
+        file.read_to_string(&mut end).expect("text");
+
+        assert_eq!(end, "789");
+        assert!(exists(&at) && modified(&at).is_some());
+        std::fs::remove_dir_all(dir).ok();
     }
 }

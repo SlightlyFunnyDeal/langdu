@@ -17,7 +17,7 @@ use std::path::PathBuf;
 use crate::common::naming::translation_name;
 
 use crate::client::cache::disk::{Store, TRANSLATION};
-use crate::client::files::read_bytes;
+use crate::client::files::read_text;
 
 /// The sentences translated so far, in memory and on disk.
 ///
@@ -85,11 +85,11 @@ impl TranslationCache {
         let Some(at) = self.file_for(sentence) else {
             return;
         };
-        match read_bytes(&at).and_then(|bytes| String::from_utf8(bytes).ok()) {
-            Some(english) => {
+        match read_text(&at) {
+            Ok(english) => {
                 self.held.insert(sentence.to_owned(), english);
             }
-            None => self.forget(sentence),
+            Err(_) => self.forget(sentence),
         }
     }
 

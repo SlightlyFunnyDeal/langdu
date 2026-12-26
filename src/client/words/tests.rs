@@ -47,6 +47,26 @@ fn a_list_stored_is_the_list_a_later_session_loads() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The list keeps the permissions the reader gave it: a private one stays
+/// private each time it is written.
+#[cfg(unix)]
+#[test]
+fn a_private_list_stays_private_when_it_is_written() {
+    use std::fs::Permissions;
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = temp_dir("words-mode");
+    let file = dir.join("words.tsv");
+    store(&file, &Words::default()).expect("it is written");
+    std::fs::set_permissions(&file, Permissions::from_mode(0o600)).expect("made private");
+
+    store(&file, &one_word()).expect("it is written again");
+
+    let mode = std::fs::metadata(&file).expect("the file").permissions();
+    assert_eq!(mode.mode() & 0o777, 0o600);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A list that is there and will not read must not come back empty, or the
 /// next save would write that emptiness over it.
 #[test]

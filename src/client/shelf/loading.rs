@@ -6,7 +6,7 @@ use std::sync::mpsc;
 
 use rust_i18n::t;
 
-use crate::client::files::write_bytes;
+use crate::client::files::{self, write_bytes};
 use crate::client::shelf::{COMPILED, Shelved, listed};
 use crate::dictionary::{CEDICT, Dictionary, built_in_cedict, built_in_cedict_date};
 use crate::reader::Reader;
@@ -131,23 +131,20 @@ fn keep_compiled(kept: &Path, dictionary: &Dictionary) {
         tracing::warn!(path = %kept.display(), "the built-in CC-CEDICT was not kept compiled");
         return;
     }
-    let Some(entries) = kept.parent().and_then(|dir| std::fs::read_dir(dir).ok()) else {
-        return;
-    };
-    for path in entries.flatten().map(|entry| entry.path()) {
+    for path in kept.parent().map(files::list).unwrap_or_default() {
         if path != kept
             && path
                 .extension()
                 .is_some_and(|extension| extension == COMPILED)
         {
-            let _ = std::fs::remove_file(&path);
+            let _ = files::remove(&path);
         }
     }
 }
 
 /// The CC-CEDICT file at `cedict`, named in place of the one built in.
 fn named_cedict(cedict: &Path) -> Result<Dictionary, String> {
-    let bytes = std::fs::read(cedict).map_err(|error| {
+    let bytes = files::read(cedict).map_err(|error| {
         t!(
             "open.dictionary-unreadable",
             path = cedict.display(),
@@ -160,6 +157,6 @@ fn named_cedict(cedict: &Path) -> Result<Dictionary, String> {
 }
 
 fn compiled(path: &Path) -> Result<Dictionary, String> {
-    let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
+    let bytes = files::read(path).map_err(|error| error.to_string())?;
     Dictionary::from_compiled(bytes).map_err(|error| error.to_string())
 }

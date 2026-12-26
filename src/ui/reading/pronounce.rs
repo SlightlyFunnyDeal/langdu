@@ -12,6 +12,7 @@ use bevy_ecs::system::In;
 use rust_i18n::t;
 
 use crate::client::fetch::Fetchable;
+use crate::client::files;
 use crate::client::paths::{DEFAULT_RECORDINGS, in_data};
 use crate::client::recordings::Recordings;
 use crate::common::command::{Args, Outcome};
@@ -58,7 +59,9 @@ impl Pronouncing {
 
     /// Whether the pack is not there, and is where a fetch would leave it.
     fn would_be_fetched(&self) -> bool {
-        self.recordings.is_none() && self.path == in_data(DEFAULT_RECORDINGS) && !self.path.exists()
+        self.recordings.is_none()
+            && self.path == in_data(DEFAULT_RECORDINGS)
+            && !files::exists(&self.path)
     }
 
     /// The pack, opened if it is not yet.

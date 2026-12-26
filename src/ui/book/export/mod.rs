@@ -20,7 +20,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use crate::client::device::outlived_here;
+use crate::client::background;
 use crate::client::export::{Carrying, beside, carry, done_message};
 use crate::client::wake;
 use crate::epub::{Narrator, Written};
@@ -125,17 +125,14 @@ pub fn export_book(In(args): In<Args>, mut export: Export) -> Outcome {
         .start_stoppable(TaskKind::Export { to: to.clone() });
 
     let (says, heard) = wake::channel();
-    let spawned = std::thread::Builder::new()
-        .name("langdu-export".to_owned())
-        .spawn(move || {
-            outlived_here();
-            let told = |done, of| {
-                let _ = says.send(Carried::Clips(done, of));
-            };
-            let ended = carry(carrying, &stop, told);
-            let _ = says.send(Carried::Ended(ended));
-        });
-    if spawned.is_err() {
+    let started = background::start("langdu-export", move || {
+        let told = |done, of| {
+            let _ = says.send(Carried::Clips(done, of));
+        };
+        let ended = carry(carrying, &stop, told);
+        let _ = says.send(Carried::Ended(ended));
+    });
+    if started.is_err() {
         export.tasks.end(task, TaskStatus::Failed);
         return Outcome::refused(t!("export.no-thread"));
     }

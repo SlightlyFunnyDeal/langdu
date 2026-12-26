@@ -42,11 +42,12 @@ zizmor .github
 
 Besides rustup, you need Node for `npx`, `typos-cli`, `cargo-deny`,
 `cargo-shear` and [zizmor](https://docs.zizmor.sh). `scripts/check-modules.sh`
-checks that no module names one the architecture's first rule keeps it from, and
-that no source file passes the size limit. CI also resolves the direct
-dependencies at their lowest allowed versions, runs daily, and reports test
-coverage without failing on it; `cargo cov` prints the same summary (it needs
-`cargo-llvm-cov`).
+checks that no module names one the architecture's first rule keeps it from,
+that a reader's files go through `client::files` and work that answers later is
+started by `client::background`, and that no source file passes the size limit.
+CI also resolves the direct dependencies at their lowest allowed versions, runs
+daily, and reports test coverage without failing on it; `cargo cov` prints the
+same summary (it needs `cargo-llvm-cov`).
 
 A change in behaviour needs a test that fails without it.
 

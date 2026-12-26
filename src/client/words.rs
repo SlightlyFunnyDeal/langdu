@@ -12,6 +12,7 @@ use crate::common::saved::Words;
 use crate::common::saved::anki::{self, Card};
 
 use crate::client::cache::{Located, Source};
+use crate::client::files::{read_text, write_whole};
 use crate::client::paths::data_dir;
 
 /// What the list's file is called, among what a reader brought in.
@@ -27,9 +28,6 @@ const MEDIA_SUFFIX: &str = "-media";
 /// folder shared by every deck, so a name says whose it is.
 const MEDIA_PREFIX: &str = "langdu-";
 
-/// What a file half written is called until it is whole.
-const UNFINISHED: &str = "tsv.part";
-
 /// Where the list is kept, beside the dictionaries.
 #[must_use]
 pub fn words_file() -> PathBuf {
@@ -43,26 +41,20 @@ pub fn words_file() -> PathBuf {
 /// The file is there and cannot be read. A caller must not then write an
 /// empty list over it.
 pub fn load(file: &Path) -> io::Result<Words> {
-    match std::fs::read_to_string(file) {
+    match read_text(file) {
         Ok(text) => Ok(Words::parsed(&text)),
         Err(none) if none.kind() == io::ErrorKind::NotFound => Ok(Words::default()),
         Err(why) => Err(why),
     }
 }
 
-/// Writes the list to `file`, whole or not at all: it is written beside
-/// itself and moved over, so a write cut short leaves the list as it was.
+/// Writes the list to `file`, whole or not at all.
 ///
 /// # Errors
 ///
 /// The folder cannot be made, or the file written or moved.
 pub fn store(file: &Path, words: &Words) -> io::Result<()> {
-    if let Some(dir) = file.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    let unfinished = file.with_extension(UNFINISHED);
-    std::fs::write(&unfinished, words.rendered())?;
-    std::fs::rename(unfinished, file)
+    write_whole(file, words.rendered().as_bytes())
 }
 
 /// Applies `change` to the list `file` holds now and writes it back,

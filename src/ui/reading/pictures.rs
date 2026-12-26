@@ -7,7 +7,7 @@ use std::io::Cursor;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use crate::client::device::outlived_here;
+use crate::client::background;
 use crate::client::wake;
 use crate::reader::BlockKind;
 use bevy_ecs::change_detection::DetectChanges;
@@ -173,22 +173,19 @@ impl Decoding {
     /// first it has no one left to hand to.
     fn start(pictures: Vec<(String, Vec<u8>)>) -> Self {
         let (says, heard) = wake::channel();
-        let spawned = std::thread::Builder::new()
-            .name("langdu-pictures".to_owned())
-            .spawn(move || {
-                outlived_here();
-                for (href, bytes) in pictures {
-                    let Some(pixels) = decode(&bytes) else {
-                        continue;
-                    };
-                    if says.send((href, pixels)).is_err() {
-                        return;
-                    }
+        let started = background::start("langdu-pictures", move || {
+            for (href, bytes) in pictures {
+                let Some(pixels) = decode(&bytes) else {
+                    continue;
+                };
+                if says.send((href, pixels)).is_err() {
+                    return;
                 }
-            });
+            }
+        });
         // A thread that never started hangs up at once, which withdraws
         // every picture it was handed.
-        if let Err(why) = spawned {
+        if let Err(why) = started {
             tracing::warn!(%why, "no thread to decode the chapter's pictures");
         }
         Self {

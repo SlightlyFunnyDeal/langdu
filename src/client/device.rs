@@ -175,7 +175,7 @@ pub fn watch_panics() {
         let inward = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |panicked| {
             let message = panicked.to_string();
-            let is_outlived = OUTLIVED.with(Cell::get);
+            let is_outlived = is_outlived_here();
             if is_outlived {
                 tracing::error!(%message, "a thread panicked");
             } else {
@@ -188,10 +188,15 @@ pub fn watch_panics() {
     });
 }
 
-/// Says that a panic on this thread is one the reader reads through, which
-/// is what the threads this app spawns declare of themselves.
+/// Says that a panic on this thread is one the reader reads through, before
+/// a thread this app starts does its work.
 pub fn outlived_here() {
     OUTLIVED.with(|outlived| outlived.set(true));
+}
+
+/// Whether this thread has said so.
+pub(in crate::client) fn is_outlived_here() -> bool {
+    OUTLIVED.with(Cell::get)
 }
 
 /// Says that the reader now holds the terminal, so a panic it reads

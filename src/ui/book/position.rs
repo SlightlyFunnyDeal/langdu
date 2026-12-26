@@ -12,7 +12,7 @@ use crate::reader::Book;
 use bevy_ecs::change_detection::DetectChanges;
 use bevy_ecs::prelude::{MessageReader, Res, ResMut, Resource};
 
-use crate::client::files::write_whole;
+use crate::client::files::{self, read_text, write_whole};
 use crate::common::naming::{book_name, named};
 use crate::ui::book::opened::Opened;
 use crate::ui::reading::navigate::Focused;
@@ -87,7 +87,7 @@ impl Bookmarks {
     /// Where this book was last left, if it was.
     #[must_use]
     pub fn remembered(&self) -> Option<Place> {
-        let read = std::fs::read_to_string(self.file()?).ok()?;
+        let read = read_text(&self.file()?).ok()?;
         let (chapter, offset) = read.lines().next()?.trim().split_once(' ')?;
         Some(Place {
             chapter: chapter.parse().ok()?,
@@ -175,7 +175,7 @@ impl Bookmarks {
     /// there was one.
     pub fn forget(&self, book: u64) -> bool {
         self.file_of(book)
-            .is_some_and(|file| std::fs::remove_file(file).is_ok())
+            .is_some_and(|file| files::remove(&file).is_ok())
     }
 
     fn file(&self) -> Option<PathBuf> {
@@ -285,17 +285,14 @@ fn one_per_origin(books: Vec<Recent>) -> Vec<Recent> {
 /// opened, which writes it again.
 #[must_use]
 pub fn recent_books(dir: &Path) -> Vec<Recent> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    let mut found: Vec<Recent> = entries
-        .flatten()
+    let mut found: Vec<Recent> = files::list(dir)
+        .into_iter()
         // A bookmark's name has no extension: one cut short is a `.partial`.
-        .filter(|entry| entry.path().extension().is_none())
-        .filter_map(|entry| {
-            let written = entry.metadata().ok()?.modified().ok()?;
-            let read = std::fs::read_to_string(entry.path()).ok()?;
-            recent_in(&read, written, entry.path())
+        .filter(|path| path.extension().is_none())
+        .filter_map(|path| {
+            let written = files::modified(&path)?;
+            let read = read_text(&path).ok()?;
+            recent_in(&read, written, path)
         })
         .collect();
     found.sort_by(|one, other| {

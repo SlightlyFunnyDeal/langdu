@@ -9,7 +9,7 @@ use jiff::Timestamp;
 use rust_i18n::t;
 
 use super::one_line;
-use crate::client::files::{read_bytes, write_bytes};
+use crate::client::files::{read_text, write_bytes};
 
 /// What separates a line's address, time and headline.
 const SEPARATOR: char = '\t';
@@ -41,9 +41,7 @@ impl Later {
     /// nothing, and a line that does not read is passed over.
     #[must_use]
     pub fn read(path: &Path) -> Self {
-        let text = read_bytes(path)
-            .and_then(|bytes| String::from_utf8(bytes).ok())
-            .unwrap_or_default();
+        let text = read_text(path).unwrap_or_default();
         Self {
             file: Some(path.to_owned()),
             items: text.lines().filter_map(parsed).collect(),

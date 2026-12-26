@@ -15,7 +15,7 @@ use crate::reader::Book;
 use rust_i18n::t;
 
 use crate::client::article::{head_of, read_kept};
-use crate::client::files::{read_bytes, write_bytes};
+use crate::client::files::{self, read_text, write_bytes};
 use crate::client::news::one_line;
 use crate::client::paths::data_dir;
 
@@ -54,14 +54,14 @@ impl Kept {
     /// `url`, in place of any copy of it there was. A copy that cannot be
     /// written is said in the log; the page reads all the same.
     pub fn keep_page(&self, url: &str, html: &str) {
-        let _ = std::fs::remove_file(self.named_for(url, TEXT));
+        let _ = files::remove(&self.named_for(url, TEXT));
         written(&self.named_for(url, PAGE), html);
     }
 
     /// Keeps `text`, titled `title`, as the page at `url` - one read from
     /// what its feed carried, its page being unreadable.
     pub fn keep_text(&self, url: &str, title: &str, text: &str) {
-        let _ = std::fs::remove_file(self.named_for(url, PAGE));
+        let _ = files::remove(&self.named_for(url, PAGE));
         written(&self.named_for(url, TEXT), &titled(title, text));
     }
 
@@ -83,20 +83,17 @@ impl Kept {
         [PAGE, TEXT]
             .into_iter()
             .map(|extension| self.named_for(url, extension))
-            .find(|path| path.is_file())
+            .find(|path| files::exists(path))
     }
 
     /// Every copy kept here, in no order.
     #[must_use]
     pub fn copies(&self) -> Vec<PathBuf> {
-        let Ok(entries) = std::fs::read_dir(&self.dir) else {
-            return Vec::new();
-        };
-        (entries.flatten().map(|entry| entry.path()))
-            .filter(|path| {
-                (path.extension()).is_some_and(|extension| extension == PAGE || extension == TEXT)
-            })
-            .collect()
+        let mut copies = files::list(&self.dir);
+        copies.retain(|path| {
+            (path.extension()).is_some_and(|extension| extension == PAGE || extension == TEXT)
+        });
+        copies
     }
 
     /// Whether `path` names a copy kept here, rather than a reader's file;
@@ -111,7 +108,7 @@ impl Kept {
 
     /// Takes the copy at `path` away; a reader's own file is never touched.
     pub fn remove(&self, path: &Path) {
-        if self.holds(path) && std::fs::remove_file(path).is_err() {
+        if self.holds(path) && files::remove(path).is_err() {
             tracing::warn!(path = %path.display(), "a kept copy was not removed");
         }
     }
@@ -123,9 +120,8 @@ impl Kept {
 ///
 /// The copy cannot be read, or holds nothing to read.
 pub fn open(path: &Path) -> Result<Book, String> {
-    let unreadable = || t!("kept.unreadable", path = path.display()).into_owned();
-    let bytes = read_bytes(path).ok_or_else(unreadable)?;
-    let text = String::from_utf8(bytes).map_err(|_| unreadable())?;
+    let text =
+        read_text(path).map_err(|_| t!("kept.unreadable", path = path.display()).into_owned())?;
     if is_page(path) {
         return read_kept(&text);
     }
@@ -137,9 +133,7 @@ pub fn open(path: &Path) -> Result<Book, String> {
 /// far as it says either: a copy that does not read says neither.
 #[must_use]
 pub fn described(path: &Path) -> (String, Option<String>) {
-    let text = read_bytes(path)
-        .and_then(|bytes| String::from_utf8(bytes).ok())
-        .unwrap_or_default();
+    let text = read_text(path).unwrap_or_default();
     if is_page(path) {
         return head_of(&text);
     }
