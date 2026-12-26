@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::client::fetch::Fetchable;
+use crate::client::files;
 use crate::client::paths::in_data;
 use crate::client::voice::serve::resident::MODEL_WEIGHTS;
 use crate::client::voice::{KOKORO_WEIGHTS, PRIMETTS_WEIGHTS};
@@ -134,7 +135,7 @@ impl VoiceKind {
             Self::Kokoro => KOKORO_WEIGHTS,
             Self::PrimeTts => PRIMETTS_WEIGHTS,
         };
-        models.join(weights).is_file()
+        files::exists(&models.join(weights))
     }
 
     /// Whether it speaks one sentence at a time on the CPU, beside the

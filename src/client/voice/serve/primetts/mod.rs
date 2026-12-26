@@ -7,6 +7,7 @@
 mod tests;
 
 use std::borrow::Cow;
+use std::path::Path;
 use std::sync::Arc;
 
 use crate::common::clip::{Spoken, raised};
@@ -15,7 +16,7 @@ use crate::tts::{PrimeTts, PrimeTtsFiles};
 use burn::prelude::Device;
 
 use crate::client::voice::serve::wording::{not_a_speaker, unloadable, unspeakable};
-use crate::client::voice::serve::{marks, samples, slices, unencodable, voice_file, voice_files};
+use crate::client::voice::serve::{marks, samples, slices, unencodable, voice_file};
 use crate::client::voice::{Checkpoints, MODEL_CONFIG, PRIMETTS_WEIGHTS, VoiceKind};
 
 /// How fast the voice reads, against the pace it was trained to speak at.
@@ -54,7 +55,21 @@ impl PrimeVoice {
     pub fn open(checkpoints: &Checkpoints, reader: Arc<Reader>) -> Result<Self, String> {
         Self::speaker(&checkpoints.speaker)?;
         let read = |name: &str| voice_file(checkpoints, name);
-        let rules = voice_files(checkpoints, &RULES)?;
+        Self::of(read, &checkpoints.models, reader)
+    }
+
+    /// The voice in the files `read` gives by name, which a failure says were
+    /// in `dir`.
+    ///
+    /// # Errors
+    ///
+    /// `read` gave none for a name, or they are not a voice.
+    pub fn of(
+        mut read: impl FnMut(&str) -> Result<Vec<u8>, String>,
+        dir: &Path,
+        reader: Arc<Reader>,
+    ) -> Result<Self, String> {
+        let rules = [read(RULES[0])?, read(RULES[1])?];
         let files = PrimeTtsFiles {
             config: &read(MODEL_CONFIG)?,
             weights: read(PRIMETTS_WEIGHTS)?,
@@ -63,8 +78,7 @@ impl PrimeVoice {
             english: &read(ENGLISH)?,
             rules: &slices(&rules),
         };
-        let prime = PrimeTts::load(files, &Device::flex())
-            .map_err(|why| unloadable(&checkpoints.models, &why))?;
+        let prime = PrimeTts::load(files, &Device::flex()).map_err(|why| unloadable(dir, &why))?;
         Ok(Self { prime, reader })
     }
 

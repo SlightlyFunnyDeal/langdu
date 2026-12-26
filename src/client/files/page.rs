@@ -42,6 +42,9 @@ extern "C" {
     /// [`hold`] or [`none_came`].
     #[wasm_bindgen(js_name = askForBook)]
     fn ask_for_book(path: &str);
+    /// Opens the browser's own chooser.
+    #[wasm_bindgen(js_name = chooseFile)]
+    fn choose_file();
 }
 
 thread_local! {
@@ -89,8 +92,15 @@ pub(crate) fn none_came() {
 
 /// Where the browser keeps a book called `name` with `bytes` in it.
 pub(crate) fn place_for(name: &str, bytes: &[u8]) -> PathBuf {
+    let name = Path::new(name).file_name().unwrap_or_default();
     let folder = crate::common::naming::named(crate::common::naming::fingerprint(&[bytes]));
-    [BOOKS, &folder, name].iter().collect()
+    Path::new(BOOKS).join(folder).join(name)
+}
+
+/// Has the browser's own chooser open, whose file is then handed over.
+pub(crate) fn choose() -> bool {
+    choose_file();
+    true
 }
 
 /// Asks the browser for the book at `at` where it is not held, answering

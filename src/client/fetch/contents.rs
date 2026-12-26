@@ -8,6 +8,7 @@ use super::manifest::{
     TRANSLATOR, TRANSLATOR_1_7B, VOICE,
 };
 use super::{Fetchable, PART, convert};
+use crate::client::files;
 use crate::client::voice::{KOKORO_WEIGHTS, PRIMETTS_WEIGHTS};
 
 /// Everything one fetch downloads.
@@ -96,7 +97,7 @@ impl Fetchable {
         let weights = contents
             .weights
             .iter()
-            .filter(|weights| !weights.kept_under(root).is_file())
+            .filter(|weights| !files::exists(&weights.kept_under(root)))
             .map(|weights| weights.file);
         files
             .chain(weights)
@@ -107,7 +108,7 @@ impl Fetchable {
 
 fn bytes_missing_of(file: &File, root: &Path) -> u64 {
     let to = file.under(root);
-    if to.is_file() {
+    if files::exists(&to) {
         return 0;
     }
     let held = std::fs::metadata(to.with_added_extension(PART)).map_or(0, |part| part.len());

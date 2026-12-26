@@ -1,0 +1,43 @@
+@font-face { font-family: LangDu; src: url("font.woff2") }
+/* These the font has as wide as a character, and the reader gives one cell. */
+@font-face {
+  font-family: LangDu;
+  src: url("font.woff2");
+  size-adjust: 60%;
+  unicode-range: U+2024-2026, U+2190-21FF, U+22EE-22F1, U+2303-2304, U+23F8-23FA, U+2460-24FF, U+25A0-25FC, U+2605-2606, U+2610-2612, U+2713-2718, U+2776-2793;
+}
+/* The reader's own colours are put in place of these once it runs. */
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(rgb(250 250 246), rgb(28 30 34));
+  --ink: light-dark(rgb(40 42 46), rgb(218 218 212));
+  --dim: light-dark(rgb(112 116 124), rgb(150 154 162));
+  --line: light-dark(rgb(168 172 180), rgb(90 94 102));
+  --accent: light-dark(rgb(28 98 196), rgb(120 176 250));
+  --raised: light-dark(rgb(214 226 244), rgb(52 62 80));
+}
+html, body { height: 100%; margin: 0; overscroll-behavior: none }
+body { display: flex; flex-direction: column; background: var(--ground); color: var(--ink); font: 15px system-ui, sans-serif }
+header { display: flex; align-items: center; gap: 4px; padding: 5px 12px; border-bottom: 1px solid var(--line); white-space: nowrap }
+header a, button { color: inherit; font: inherit; text-decoration: none; background: none; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer }
+header a:hover, button:not(:disabled):hover { background: var(--raised) }
+button:disabled { color: var(--dim); cursor: default }
+:focus-visible { outline: 2px solid var(--accent) }
+.name { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-inline-end: auto; padding-inline-start: 0 }
+#reader { flex: 1; min-height: 0; overflow: hidden }
+#status { margin: 0; padding: 20vh 24px 0; text-align: center }
+canvas { touch-action: none }
+dialog { box-sizing: border-box; max-width: 660px; border: 1px solid var(--line); border-radius: 10px; background: var(--ground); color: inherit; line-height: 1.5; padding: 20px 24px }
+dialog::backdrop { background: rgb(0 0 0 / 55%) }
+h2 { margin: 0 }
+table { border-collapse: collapse; width: 100% }
+th, td { text-align: start; font-weight: 400; padding: 5px 10px 5px 0; border-top: 1px solid var(--line) }
+thead th { border: 0; font-weight: 600; white-space: nowrap }
+thead td { border: 0 }
+form { display: flex; justify-content: end; gap: 8px }
+.main { background: rgb(184 50 43); color: #fff; border-radius: 6px; padding: 6px 14px; text-decoration: none }
+@media (max-width: 620px) {
+  header { padding-inline: 6px }
+  header a, button { padding-inline: 6px }
+  .name span, .source { display: none }
+}

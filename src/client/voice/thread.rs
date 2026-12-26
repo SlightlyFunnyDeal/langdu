@@ -1,5 +1,8 @@
 //! The synthesis thread itself, and the pool it computes on.
 
+#[cfg(test)]
+mod turns;
+
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::thread::{self, JoinHandle};

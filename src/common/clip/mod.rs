@@ -117,7 +117,7 @@ impl Spoken {
 
     /// The sound itself, at the scale a clip is kept at.
     #[must_use]
-    #[cfg(test)]
+    #[cfg(any(test, target_arch = "wasm32"))]
     pub fn samples(&self) -> &[i16] {
         &self.samples
     }

@@ -38,7 +38,7 @@ forbid() {
   report "$2 must not name $1" "$(named "$1" "$2")"
 }
 
-forbid "$FRONTEND|crate::(client|ui|cli)" "$LIBRARIES"
+forbid "$FRONTEND|crate::(client|ui|cli|web)" "$LIBRARIES"
 # A grouped path, `crate::{tts::X}`, would slip past the rules below.
 forbid 'crate::\{[^}]*' "$LIBRARIES"
 # Nor may a library climb by `super::super`: from most of its files that
@@ -47,7 +47,11 @@ forbid 'crate::\{[^}]*' "$LIBRARIES"
 forbid 'super::super' "$LIBRARIES"
 forbid 'super::\{[^}]*super' "$LIBRARIES"
 # The client is what a frontend shares and an export runs with no screen.
-forbid "$FRONTEND|crate::(ui|cli)" src/client
+forbid "$FRONTEND|crate::(ui|cli|web)" src/client
+# Each of the two ways in names the interface, which names neither.
+forbid 'crate::(cli|web)' src/ui
+forbid 'crate::web' src/cli
+forbid 'crate::cli' src/web
 # The parser is the command's alone: everything else takes plain settings.
 forbid clap "src :!src/cli"
 # The libraries' own order: the dictionary under the reader, the reader
@@ -58,13 +62,13 @@ forbid 'crate::(tts|common)' src/epub
 forbid 'crate::(tts|epub)' src/common
 forbid 'crate::(dictionary|reader|epub|common)' src/tts
 
-# The lines of the client and the interface that match `$1`, but for the
+# The lines of the client, the interface and the page that match `$1`, but for the
 # files under the paths in `$2`, tests, and comments. A test module written in
 # its file is its last item, so a file is read up to there.
 reached() {
   # shellcheck disable=SC2086
   git ls-files --cached --others --exclude-standard -- \
-    'src/client/*.rs' 'src/ui/*.rs' $(printf ' :!%s' $2) \
+    'src/client/*.rs' 'src/ui/*.rs' 'src/web/*.rs' $(printf ' :!%s' $2) \
     ':!*/tests/*' ':!*/tests.rs' ':!*/fixtures.rs' ':!*/round_trip.rs' \
     ':!src/ui/test_harness*' |
     xargs -r awk '

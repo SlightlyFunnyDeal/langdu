@@ -30,10 +30,11 @@ use burn::prelude::{Device, Tensor};
 
 use crate::client::device::{device_trouble, forget_device_trouble, lost_message};
 use crate::client::voice::serve::kokoro::KokoroVoice;
-use crate::client::voice::serve::primetts::PrimeVoice;
+pub use crate::client::voice::serve::primetts::PrimeVoice;
 use crate::client::voice::serve::resident::Resident;
 pub use crate::client::voice::serve::serving::Serving;
-use crate::client::voice::serve::wording::{failed_pass, not_a_speaker, unspeakable};
+pub use crate::client::voice::serve::wording::unspeakable;
+use crate::client::voice::serve::wording::{failed_pass, not_a_speaker};
 use crate::client::voice::{Checkpoints, Reply, Request, Signals, VoiceKind};
 use crate::client::wake::Waking;
 use crate::common::batch::{Batch, longest_row};

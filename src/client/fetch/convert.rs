@@ -45,8 +45,17 @@ pub fn write_safetensors(checkpoint: &Path, to: &Path) -> Result<(), String> {
 ///
 /// The model does not read, or `to` cannot be written.
 pub fn write_onnx_weights(model: &Path, to: &Path) -> Result<(), String> {
-    let bytes = std::fs::read(model).map_err(|error| error.to_string())?;
-    let tensors = onnx::tensors(&bytes)?;
+    let model = std::fs::read(model).map_err(|error| error.to_string())?;
+    std::fs::write(to, onnx_weights(&model)?).map_err(|error| error.to_string())
+}
+
+/// Every weight of the ONNX model in `model`, as safetensors.
+///
+/// # Errors
+///
+/// The model does not read.
+pub fn onnx_weights(model: &[u8]) -> Result<Vec<u8>, String> {
+    let tensors = onnx::tensors(model)?;
     let views = tensors
         .iter()
         .map(|tensor| {
@@ -55,7 +64,7 @@ pub fn write_onnx_weights(model: &Path, to: &Path) -> Result<(), String> {
                 .map_err(|error| error.to_string())
         })
         .collect::<Result<Vec<_>, String>>()?;
-    safetensors::serialize_to_file(views, None, to).map_err(|error| error.to_string())
+    safetensors::serialize(views, None).map_err(|error| error.to_string())
 }
 
 const fn dtype_of(dtype: DType) -> Dtype {

@@ -17,6 +17,8 @@ mod reader;
 mod test_process;
 mod tts;
 mod ui;
+#[cfg(target_arch = "wasm32")]
+mod web;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use cli::run;

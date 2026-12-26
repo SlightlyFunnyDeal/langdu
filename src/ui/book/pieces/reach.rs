@@ -9,6 +9,8 @@ use std::sync::mpsc::Receiver;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::client::background;
 use crate::client::fetch::Fetchable;
+#[cfg(target_arch = "wasm32")]
+use crate::client::fetch::page::{self, Heard};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::client::fetch::{Fetched, fetch};
 use crate::client::paths::data_dir;
@@ -95,15 +97,21 @@ fn begin(
     })
 }
 
-/// Fetches nothing yet.
+/// Has the page's script fetch its voice, the only piece a page has.
 #[cfg(target_arch = "wasm32")]
 fn begin(
     _: Fetchable,
     _: PathBuf,
     _: PathBuf,
-    _: Arc<AtomicBool>,
-    _: Waking<Said>,
+    stop: Arc<AtomicBool>,
+    says: Waking<Said>,
 ) -> std::io::Result<()> {
+    page::begin(stop, move |heard| {
+        let _ = says.send(match heard {
+            Heard::Arriving(percent) => Said::Arriving(percent),
+            Heard::Ended(how) => Said::Ended(how.map(|()| None)),
+        });
+    });
     Ok(())
 }
 

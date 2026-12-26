@@ -7,11 +7,7 @@ use std::sync::atomic::AtomicBool;
 use super::contents::Published;
 use super::download::{Watch, agent, download};
 use super::manifest::File;
-use super::{Fetched, PART, unpackable, unwritable};
-
-/// The most said of a fetch still going: the last of it is checked, and may
-/// be rewritten, once all of it has arrived.
-const NEARLY: u64 = 99;
+use super::{Fetched, NEARLY, PART, unpackable, unwritable};
 
 /// A fetch under way: where it writes, whether it is to stop, and how far it
 /// has got.

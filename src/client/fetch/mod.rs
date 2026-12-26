@@ -16,6 +16,8 @@ mod listed;
 mod manifest;
 mod names;
 mod onnx;
+#[cfg(target_arch = "wasm32")]
+pub mod page;
 #[cfg(not(target_arch = "wasm32"))]
 mod run;
 #[cfg(test)]
@@ -33,6 +35,10 @@ use self::run::Run;
 use crate::client::paths::{DEFAULT_TRANSLATOR, in_data};
 use crate::client::shelf::{self, Shelved, Shelving, dictionaries_dir};
 use crate::common::command::IN_A_PAGE;
+
+/// The most said of a fetch still going: the last of it is checked, and may
+/// be rewritten, once all of it has arrived.
+const NEARLY: u64 = 99;
 
 /// What a file is called while it is still arriving.
 const PART: &str = "part";

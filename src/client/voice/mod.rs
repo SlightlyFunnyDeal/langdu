@@ -25,6 +25,8 @@ mod switching;
 mod tests;
 #[cfg_attr(target_arch = "wasm32", path = "thread/page.rs")]
 pub(crate) mod thread;
+#[cfg(target_arch = "wasm32")]
+mod worker;
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -45,6 +47,8 @@ pub use crate::client::voice::double::SpeechDouble;
 pub use crate::client::voice::kind::VoiceKind;
 pub use crate::client::voice::speakers::{Accent, Sex, Speaker};
 pub use crate::client::voice::switching::HeldThread;
+#[cfg(target_arch = "wasm32")]
+pub use crate::client::voice::worker::Worker;
 
 /// Sentences one request carries on a GPU, where the models are bound by
 /// how long a step takes to dispatch rather than by the arithmetic in it,

@@ -89,6 +89,12 @@ pub(crate) fn absolute(at: &Path) -> PathBuf {
     std::path::absolute(at).unwrap_or_else(|_| at.to_owned())
 }
 
+/// Whether something else than the reader's own picker chooses a file:
+/// nothing does, where it can read directories itself.
+pub(crate) const fn choose() -> bool {
+    false
+}
+
 /// Whether the book at `at` has been asked for, to be opened once it comes:
 /// never here, where a file is read from the disk. A page of a browser asks
 /// for its own.
