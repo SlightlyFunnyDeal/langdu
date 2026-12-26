@@ -30,14 +30,14 @@ fn the_table_alone_is_the_keymap_and_has_no_conflict() {
 fn a_page_binds_no_key_to_what_it_cannot_do() {
     let lines: Vec<&str> = bound(true).map(|binding| binding.line).collect();
 
-    for gone in ["quit", "news-open", "word-speak", "dictionary-move up"] {
+    for gone in ["quit", "word-speak", "retranslate"] {
         assert!(
             bindings().iter().any(|binding| binding.line == gone),
             "{gone}"
         );
         assert!(!lines.contains(&gone), "{gone} has a key in a page");
     }
-    for kept in ["playback-toggle", "book-open", "focus-move up"] {
+    for kept in ["playback-toggle", "news-open", "focus-move up"] {
         assert!(lines.contains(&kept), "{kept} has no key in a page");
     }
     assert_eq!(bound(false).count(), bindings().len());

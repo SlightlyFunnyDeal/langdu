@@ -79,6 +79,9 @@ impl ReadLater {
     /// Holds the sentences of `book`, read from `url`, and queues what they
     /// are short of.
     fn track(&mut self, url: &str, book: &Book, preparing: &mut Preparing) {
+        if !preparing.is_of_use() {
+            return;
+        }
         let cut = sentences_in(book);
         preparing.prepare(url, &book.title, &cut);
         self.sentences.insert(url.to_owned(), cut);
@@ -128,6 +131,9 @@ pub fn load_later(
     };
     let ReadLater { list, sentences } = &mut *later;
     *list = Later::read(file);
+    if !preparing.is_of_use() {
+        return;
+    }
     for saved in list.items() {
         let Some(Ok(book)) = copies.open(&saved.url) else {
             continue;

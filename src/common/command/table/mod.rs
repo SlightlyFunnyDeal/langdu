@@ -141,25 +141,11 @@ static COMMANDS: &[CommandSpec] = &[
 pub const IN_A_PAGE: bool = cfg!(target_arch = "wasm32");
 
 /// The commands a page has no way to do: a tab is closed rather than quit,
-/// the clipboard is read only by a paste, and a page fetches nothing but its
-/// voice and has nowhere to write a file.
+/// the clipboard is read only by a paste, and there is no translator, no
+/// second dictionary and nowhere to write a file.
 const NOT_IN_A_PAGE: &[&str] = &[
     other::QUIT.name,
     book::CLIPBOARD_OPEN.name,
-    book::PAGE_OPEN.name,
-    book::URL_OPEN.name,
-    book::ARTICLE_REFRESH.name,
-    book::NEWS_OPEN.name,
-    book::NEWS_REFRESH.name,
-    book::NEWS_SOURCE.name,
-    book::FEED_ADD.name,
-    book::FEED_REMOVE.name,
-    book::NEWS_REMOVE.name,
-    book::NEWS_READ.name,
-    book::LINKS_OPEN.name,
-    book::LINKS_READ.name,
-    book::LINKS_LATER.name,
-    book::LATER_ADD.name,
     book::EXPORT.name,
     words::WORDS_EXPORT.name,
     words::WORD_SPEAK.name,
@@ -251,17 +237,17 @@ mod tests {
     }
 
     /// The palette, the sheet and the keys all read what is left, so what
-    /// needs a file, the network or a translator is gone from each at once,
+    /// needs a file or a translator is gone from each at once,
     /// and what only reads stays.
     #[test]
     fn a_page_has_no_command_it_cannot_do() {
         let left: Vec<&str> = commands_in(true).map(|spec| spec.name).collect();
 
         assert_eq!(left.len(), COMMANDS.len() - NOT_IN_A_PAGE.len());
-        for gone in ["quit", "news-open", "words-export", "translate-book"] {
+        for gone in ["quit", "export", "words-export", "translate-book"] {
             assert!(!left.contains(&gone), "{gone} is in a page");
         }
-        for kept in ["book-open", "paste-open", "playback-toggle", "fetch"] {
+        for kept in ["book-open", "news-open", "playback-toggle", "fetch"] {
             assert!(left.contains(&kept), "{kept} is not in a page");
         }
         assert_eq!(commands().count(), COMMANDS.len(), "the installed reader");

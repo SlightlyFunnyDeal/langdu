@@ -13,6 +13,7 @@ use jiff::{SignedDuration, Timestamp};
 use rust_i18n::t;
 
 use crate::client::article::collapsed;
+use crate::client::article::open_sites::{Post, posts_in};
 
 mod defaults;
 mod fetch;
@@ -66,12 +67,19 @@ pub struct Listing {
     pub items: Vec<Item>,
 }
 
-/// What the feed in `bytes` lists.
+/// What the feed in `bytes` lists, or the posts `WordPress` lists in one's
+/// place.
 ///
 /// # Errors
 ///
-/// The bytes are not a feed of any kind `feed-rs` reads.
+/// The bytes are neither those nor a feed of any kind `feed-rs` reads.
 pub fn parse(bytes: &[u8]) -> Result<Listing, String> {
+    if let Some(posts) = posts_in(bytes) {
+        return Ok(Listing {
+            title: None,
+            items: posts.into_iter().map(posted).collect(),
+        });
+    }
     let feed = feed_rs::parser::parse(Cursor::new(bytes))
         .map_err(|error| t!("news.not-a-feed", error = error).into_owned())?;
     Ok(Listing {
@@ -81,6 +89,17 @@ pub fn parse(bytes: &[u8]) -> Result<Listing, String> {
             .filter(|title| !title.is_empty()),
         items: feed.entries.into_iter().filter_map(item_of).collect(),
     })
+}
+
+/// The post as an item.
+fn posted(post: Post) -> Item {
+    Item {
+        id: one_line(&post.link),
+        title: collapsed(&Document::from(post.title.as_str()).root().text()),
+        published: post.published.parse().ok(),
+        text: Some(flattened(&post.content)).filter(|text| !text.is_empty()),
+        link: post.link,
+    }
 }
 
 /// The entry as an item, if it has a headline and a page to read.

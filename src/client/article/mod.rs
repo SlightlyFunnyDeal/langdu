@@ -9,11 +9,12 @@ mod copy;
 mod direct;
 mod edges;
 mod links;
+pub(crate) mod open_sites;
 mod pictures;
 mod teasers;
 #[cfg(test)]
 mod tests;
-mod web;
+pub(crate) mod web;
 mod wording;
 
 pub use copy::{head_of, read_kept};

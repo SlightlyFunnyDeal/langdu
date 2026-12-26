@@ -95,6 +95,30 @@ export const openFirstText = async () => {
   } catch {}
 };
 
+// The pages and the news a reader asks for, from the sites that let a page read
+// them, held to the limits the installed reader keeps.
+
+const PATIENCE = 15_000;
+const MOST = 10 * 1024 * 1024;
+
+export const fetchPage = async (number, url) => {
+  let come = 0;
+  const more = (bytes) => {
+    come += bytes;
+    if (come > MOST) throw new RangeError(`> ${MOST}`);
+  };
+  try {
+    const response = await fetch(url, { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(PATIENCE) });
+    if (!response.ok) throw new RangeError(response.status);
+    const bytes = await counted(response, more).arrayBuffer();
+    app.page_came(number, new Uint8Array(bytes), response.headers.get('content-type') ?? undefined);
+  } catch (why) {
+    // A browser says no more than TypeError of a site that lets no page read it.
+    const said = why instanceof TypeError ? undefined : String(why.message ?? why);
+    app.page_refused(number, said, !navigator.onLine);
+  }
+};
+
 // The voice: its files, downloaded by the page, whose
 // Content-Security-Policy a worker would not be held to, and the worker that
 // speaks with it.

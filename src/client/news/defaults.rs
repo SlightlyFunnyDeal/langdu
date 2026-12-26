@@ -2,6 +2,7 @@
 //! names they call themselves.
 
 use super::Feed;
+use crate::common::command::IN_A_PAGE;
 
 /// The feeds followed until a reader changes the list, each checked to list
 /// Traditional-Chinese articles a page fetch can read.
@@ -15,10 +16,23 @@ const DEFAULT_FEEDS: [(&str, &str); 7] = [
     ("科技新報", "https://technews.tw/feed/"),
 ];
 
+/// The sites followed in a page of a browser, none of whose feeds it may
+/// read: each checked to list whole articles in Traditional Chinese by the
+/// interface `WordPress` gives it.
+const PAGE_FEEDS: [(&str, &str); 2] = [
+    ("科技新報", "https://technews.tw/"),
+    ("上下游", "https://www.newsmarket.com.tw/"),
+];
+
 /// The feeds followed where the settings name none.
 #[must_use]
 pub fn default_feeds() -> Vec<Feed> {
-    DEFAULT_FEEDS
+    let feeds: &[_] = if IN_A_PAGE {
+        &PAGE_FEEDS
+    } else {
+        &DEFAULT_FEEDS
+    };
+    feeds
         .iter()
         .map(|(name, url)| Feed {
             name: (*name).to_owned(),

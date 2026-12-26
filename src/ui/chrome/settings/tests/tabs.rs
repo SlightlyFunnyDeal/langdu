@@ -273,15 +273,15 @@ fn each_screen_shows_the_rows_it_has() {
     );
 }
 
-/// A page has three tabs: the keys step through those and wrap, and the
+/// A page has four tabs: the keys step through those and wrap, and the
 /// digits count them.
 #[test]
 fn a_page_has_the_tabs_it_can_fill() {
     let mut app = opened_on(Screen::Page);
     let world = app.world_mut();
     let tabs: Vec<Tab> = world.query::<&TabOf>().iter(world).map(|of| of.0).collect();
-    assert_eq!(tabs.len(), 3, "{tabs:?}");
-    for tab in [Tab::Settings, Tab::Jobs, Tab::About] {
+    assert_eq!(tabs.len(), 4, "{tabs:?}");
+    for tab in [Tab::Settings, Tab::Jobs, Tab::Sources, Tab::About] {
         assert!(tabs.contains(&tab), "{tab:?} is not among {tabs:?}");
     }
 

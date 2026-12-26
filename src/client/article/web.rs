@@ -1,12 +1,13 @@
 //! What feeds and pages are fetched through.
 
 #[cfg_attr(target_arch = "wasm32", path = "web/page.rs")]
-mod network;
+pub(crate) mod network;
 
 use rust_i18n::t;
 
 use self::network::get_typed;
-use super::{Page, article, charset};
+use super::{Page, article, charset, open_sites};
+use crate::common::command::IN_A_PAGE;
 
 /// What an address holds, and the type its answer says that is.
 type Typed = (Vec<u8>, Option<String>);
@@ -18,7 +19,10 @@ pub enum Web {
     Network,
     /// A body for each address a test gave, and a failure for any other.
     #[cfg(test)]
-    Canned(std::sync::Arc<std::collections::HashMap<String, Vec<u8>>>),
+    Canned {
+        answers: std::sync::Arc<std::collections::HashMap<String, Vec<u8>>>,
+        is_in_a_page: bool,
+    },
 }
 
 impl Web {
@@ -29,7 +33,32 @@ impl Web {
             .iter()
             .map(|(url, body)| ((*url).to_owned(), body.as_ref().to_vec()))
             .collect();
-        Self::Canned(std::sync::Arc::new(answers))
+        Self::Canned {
+            answers: std::sync::Arc::new(answers),
+            is_in_a_page: false,
+        }
+    }
+
+    /// The same, asked as a page of a browser asks.
+    #[cfg(test)]
+    pub fn canned_in_a_page(answers: &[(&str, impl AsRef<[u8]>)]) -> Self {
+        match Self::canned(answers) {
+            Self::Canned { answers, .. } => Self::Canned {
+                answers,
+                is_in_a_page: true,
+            },
+            network @ Self::Network => network,
+        }
+    }
+
+    /// Whether this asks as a page of a browser does, which may read a site
+    /// only as the site lets any other.
+    const fn is_in_a_page(&self) -> bool {
+        match self {
+            Self::Network => IN_A_PAGE,
+            #[cfg(test)]
+            Self::Canned { is_in_a_page, .. } => *is_in_a_page,
+        }
     }
 
     /// Fetches the page at `url` and reads the article out of it.
@@ -40,23 +69,50 @@ impl Web {
     /// for too much of it unreadable in the encoding it names, or held no
     /// article.
     pub async fn page(&self, url: &str) -> Result<Page, String> {
-        let (bytes, content_type) = self
-            .typed(url)
-            .await
-            .map_err(|error| t!("article.unfetchable", url = url, error = error).into_owned())?;
+        let unfetchable =
+            |error: String| t!("article.unfetchable", url = url, error = error).into_owned();
+        if let Some(html) = self.open_page(url).await.map_err(unfetchable)? {
+            return article(&html, url);
+        }
+        let (bytes, content_type) = self.typed(url).await.map_err(unfetchable)?;
         let html = charset::decoded(&bytes, content_type.as_deref()).map_err(|encoding| {
             t!("article.undecodable", url = url, encoding = encoding).into_owned()
         })?;
         article(&html, url)
     }
 
-    /// The bytes at `url`, which is what a feed is read from.
+    /// The page at `url` as its site gives it to a page of a browser; nothing
+    /// outside of one, nor where the site has no such way.
+    async fn open_page(&self, url: &str) -> Result<Option<String>, String> {
+        if !self.is_in_a_page() {
+            return Ok(None);
+        }
+        if let Some(asked) = open_sites::wiki_address(url) {
+            let (answer, _) = self.typed(&asked).await?;
+            return open_sites::wiki_page(&answer, url).map(Some);
+        }
+        let Some(asked) = open_sites::post_address(url) else {
+            return Ok(None);
+        };
+        let answer = self.typed(&asked).await.ok();
+        Ok(answer.and_then(|(answer, _)| open_sites::post_page(&answer, url)))
+    }
+
+    /// The bytes at `url`, which is what a feed is read from: in a page of a
+    /// browser, the posts of the site it is at, where that lists them.
     ///
     /// # Errors
     ///
     /// The address could not be fetched, or answered with anything but
     /// success; the reason alone, for a caller to say where it was fetching.
     pub async fn get(&self, url: &str) -> Result<Vec<u8>, String> {
+        if self.is_in_a_page()
+            && let Some(asked) = open_sites::posts_address(url)
+            && let Ok((posts, _)) = self.typed(&asked).await
+            && open_sites::posts_in(&posts).is_some()
+        {
+            return Ok(posts);
+        }
         self.typed(url).await.map(|(bytes, _)| bytes)
     }
 
@@ -65,7 +121,7 @@ impl Web {
         match self {
             Self::Network => get_typed(url).await,
             #[cfg(test)]
-            Self::Canned(answers) => answers
+            Self::Canned { answers, .. } => answers
                 .get(url)
                 .map(|body| (body.clone(), None))
                 .ok_or_else(|| format!("{url} is not canned")),

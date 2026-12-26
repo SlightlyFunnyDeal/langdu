@@ -9,7 +9,7 @@ use crate::client::news::Saved;
 use crate::ui::queue::jobs::{Job, JobKind, Jobs};
 use crate::ui::queue::kept::Kept;
 use crate::ui::queue::queueing::is_translating;
-use crate::ui::settings::Preferences;
+use crate::ui::settings::{Preferences, Screen};
 use crate::ui::voice::speech::Speech;
 
 /// How many saved articles are worked at once that the reader did not ask
@@ -29,6 +29,13 @@ pub struct Preparing<'w> {
 }
 
 impl Preparing<'_> {
+    /// Whether anything is prepared here. A page of a browser forgets what
+    /// was spoken when it closes, and would speak every article again at
+    /// each visit.
+    pub fn is_of_use(&self) -> bool {
+        self.preferences.screen() != Screen::Page
+    }
+
     /// Whether every one of `sentences` has its `kind`.
     pub fn is_whole(&self, kind: JobKind, sentences: &[String]) -> bool {
         let kept = self.kept.kept();

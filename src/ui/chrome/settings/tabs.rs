@@ -70,10 +70,10 @@ impl Tab {
     ];
 
     /// The tabs there are on `screen`, left to right: a page has one
-    /// dictionary, and no news.
+    /// dictionary.
     const fn shown(screen: Screen) -> &'static [Self] {
         match screen {
-            Screen::Page => &[Self::Settings, Self::Jobs, Self::About],
+            Screen::Page => &[Self::Settings, Self::Jobs, Self::Sources, Self::About],
             Screen::Terminal | Screen::Window => &Self::ALL,
         }
     }
