@@ -87,6 +87,13 @@ export const askForBook = async (path) => {
 
 export const chooseFile = () => document.getElementById('file').click();
 
+/** Has the browser download what is at `url`, as from a link pressed. */
+export const openOutside = (url) => {
+  const link = document.createElement('a');
+  Object.assign(link, { href: url, target: '_blank', rel: 'noreferrer' });
+  link.click();
+};
+
 /** Downloads `lent` as a file called `name`. */
 export const saveOut = (name, lent) => {
   const link = document.createElement('a');
@@ -146,7 +153,12 @@ export const counted = (response, arrived) => {
 
 let fetching;
 
-export const fetchFile = async (url) => {
+// What the next dictionary is compiled from: the files the reader chose, and
+// the one downloaded.
+let picked = [];
+let downloaded = [];
+
+export const fetchFile = async (url, isTheVoices) => {
   fetching = new AbortController();
   try {
     const response = await fetch(url, { signal: fetching.signal });
@@ -154,7 +166,8 @@ export const fetchFile = async (url) => {
     const bytes = await counted(response, app.fetch_arrived).arrayBuffer();
     const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
     if (!app.fetch_checked(url, Array.from(sum, (byte) => byte.toString(16).padStart(2, '0')).join(''))) return;
-    await (await caches.open(VOICE)).put(url, new Response(bytes));
+    if (isTheVoices) await (await caches.open(VOICE)).put(url, new Response(bytes));
+    else downloaded = [new File([bytes], url.split('/').pop())];
     app.fetch_kept(url);
   } catch (why) {
     app.fetch_failed(url, String(why.message ?? why));
@@ -162,6 +175,33 @@ export const fetchFile = async (url) => {
 };
 
 export const stopFetching = () => fetching?.abort();
+
+export const chooseDictionary = () => document.getElementById('dictionary').click();
+
+/** Notes the files the reader chose, and names them to the program. */
+export const dictionaryChosen = (files) => {
+  picked = [...files];
+  if (picked.length) app.dictionary_chosen(picked.map(({ name }) => name));
+};
+
+// A worker of its own, so that neither the page nor the voice waits for it, and
+// what it takes of memory is given back.
+export const compileDictionary = (number, what) => {
+  const compiler = new Worker(new URL('./compiler.js', import.meta.url), { type: 'module' });
+  const refuse = (why) => {
+    compiler.terminate();
+    app.dictionary_refused(number, String(why));
+  };
+  compiler.onerror = ({ message }) => refuse(message);
+  compiler.onmessage = ({ data: { why, name, entries, skipped, bytes } }) => {
+    if (!bytes) return refuse(why);
+    compiler.terminate();
+    app.dictionary_compiled(number, name, entries, skipped, bytes);
+  };
+  const files = what ? downloaded : picked;
+  compiler.postMessage({ compiled, files, what, tag: document.documentElement.lang });
+  if (what) downloaded = [];
+};
 
 let worker;
 

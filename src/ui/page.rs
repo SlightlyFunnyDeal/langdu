@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use bevy_app::{AppExit, First, Last, Update};
 use bevy_ecs::change_detection::DetectChanges;
-use bevy_ecs::prelude::{IntoScheduleConfigs, Local, Res, ResMut};
+use bevy_ecs::prelude::{Commands, IntoScheduleConfigs, Local, Res, ResMut};
 use bevy_input::keyboard::Key;
 use bevy_window::WindowTheme;
 use plurimus::backend::web::{GridFit, WebPlugin};
@@ -28,6 +28,7 @@ use crate::client::voice::thread;
 use crate::reader::{Book, Reader};
 use crate::ui::app::{Session, Threads, build};
 use crate::ui::book::fetch::settle_fetch;
+use crate::ui::chrome::dictionaries::import_chosen;
 use crate::ui::chrome::open::{Opening, add_open_at_start};
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::chrome::words::land_on_word;
@@ -70,6 +71,8 @@ pub struct Canvas {
 pub enum Handed {
     /// A file the reader chose, and where the browser is to keep it.
     Chosen(PathBuf, Vec<u8>),
+    /// The files of a dictionary the reader chose, which the script holds.
+    Dictionary(Vec<PathBuf>),
     /// The book asked for, from where the browser keeps it.
     Kept(PathBuf, Vec<u8>),
     /// The browser no longer has the book asked for.
@@ -167,12 +170,13 @@ fn zoom_keys() -> impl Iterator<Item = (Key, KeyModifiers)> {
         .flat_map(move |key| holds.map(|held| (Key::Character(key.into()), held)))
 }
 
-/// Opens the books, adds the words, and notes what else the page's script handed over.
+/// Opens the books, adds the words and the dictionaries, and notes what else the page's script handed over.
 fn take_what_was_handed(
     mut opening: Opening,
     mut toasts: ResMut<Toasts>,
     mut preferences: ResMut<Preferences>,
     mut saved: ResMut<Saved>,
+    mut commands: Commands,
 ) {
     for handed in HANDED.take() {
         match handed {
@@ -182,6 +186,9 @@ fn take_what_was_handed(
                 if opening.open_file(&at, &mut toasts) {
                     files::keep_held();
                 }
+            }
+            Handed::Dictionary(files) => {
+                commands.run_system_cached_with(import_chosen, files);
             }
             Handed::Kept(at, bytes) => {
                 files::hold(at.clone(), bytes);

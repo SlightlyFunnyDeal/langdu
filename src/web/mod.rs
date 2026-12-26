@@ -1,6 +1,7 @@
 //! The way in to a page of a browser, as `cli` is to a shell: what the page's
 //! script starts the reader with, and hands it while it reads.
 
+mod dictionaries;
 mod voice;
 
 use wasm_bindgen::prelude::wasm_bindgen;

@@ -103,21 +103,8 @@ pub struct Answer<T> {
 }
 
 impl<T: Send + 'static> Answer<T> {
-    /// Starts a thread called `name` doing `work`, listed under `task`.
-    ///
-    /// # Errors
-    ///
-    /// No thread could be started.
-    pub fn spawn(
-        name: &str,
-        task: TaskId,
-        work: impl FnOnce() -> T + Send + 'static,
-    ) -> std::io::Result<Self> {
-        let owed = Owed::spawn(name, work)?;
-        Ok(Self { owed, task })
-    }
-
-    /// The same, of `work` that waits on the network.
+    /// Starts a thread called `name` doing `work`, which in a page of a browser
+    /// is only ever asked after, listed under `task`.
     ///
     /// # Errors
     ///

@@ -315,6 +315,19 @@ fn a_present_file_no_longer_pinned_is_fetched_again() {
     let _ = fs::remove_dir_all(dir);
 }
 
+/// A file the reader's own browser downloaded is listed as a fetch would list
+/// it, by the name it is published under.
+#[test]
+fn a_file_is_known_by_the_name_it_is_published_under() {
+    let known = Fetchable::publishing("stardict-dingfubao.ddbc.zip");
+    assert_eq!(known, Some(Fetchable::Dingfubao));
+    let called = known
+        .and_then(Fetchable::naming)
+        .and_then(|naming| naming.name);
+    assert_eq!(called, Fetchable::Dingfubao.dictionary_name());
+    assert_eq!(Fetchable::publishing("mine.zip"), None);
+}
+
 /// The five fetched `StarDict` archives, as `langdu fetch` leaves them under
 /// `data/stardict/`: each compiles whole under its name, credited.
 #[test]

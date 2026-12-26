@@ -300,12 +300,7 @@ pub fn open_settings(
         centred(OVERLAY_COLS, OVERLAY_ROWS),
     );
     if let Some(parts) = opened {
-        let area = spawn_tabs(
-            &mut commands,
-            parts,
-            (last.0, preferences.screen()),
-            queued(&tasks, &jobs),
-        );
+        let area = spawn_tabs(&mut commands, parts, last.0, queued(&tasks, &jobs));
         spawn_panel(&mut commands, area, last.0, (&preferences, &mut form));
     }
     Outcome::Done

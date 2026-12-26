@@ -1,7 +1,6 @@
 //! The list of the dictionaries holding the word, opened by a click on the
 //! name on the card's foot: picking one switches the card to it, as `d`
-//! steps to it. Its last row opens the Dictionaries tab instead, where there
-//! is one.
+//! steps to it. Its last row opens the Dictionaries tab instead.
 
 use std::borrow::Cow;
 
@@ -18,7 +17,7 @@ use plurimus::widget::{UiArea, UiWidget};
 use rust_i18n::t;
 
 use super::CORNER;
-use crate::common::command::{Args, IN_A_PAGE, Outcome, other};
+use crate::common::command::{Args, Outcome, other};
 use crate::ui::chrome::command::registry::Registry;
 use crate::ui::chrome::keys::{Holder, HoldsKeys, TakesKeys};
 use crate::ui::chrome::layout::{BodyRect, fixed};
@@ -43,10 +42,6 @@ pub struct CardList {
     shown: usize,
 }
 
-/// Whether there is a Dictionaries tab to open, which a page of a browser has
-/// not.
-const HAS_TAB: bool = !IN_A_PAGE;
-
 /// What marks the dictionary the card shows.
 const SHOWN: &str = "› ";
 
@@ -70,17 +65,13 @@ impl Opening<'_, '_> {
         names: Vec<String>,
         shown: usize,
     ) {
-        let manage = if HAS_TAB {
-            display_width(&t!("card.manage-dictionaries"))
-        } else {
-            0
-        };
+        let manage = display_width(&t!("card.manage-dictionaries"));
         let widest = (names.iter())
             .map(|name| display_width(name))
             .fold(manage, u16::max);
         let frame = 2 * (BORDER + PADDING);
         let cols = widest + display_width(SHOWN) + frame;
-        let count = names.len() + usize::from(HAS_TAB);
+        let count = names.len() + 1;
         let rows = u16::try_from(count.min(MOST_ROWS)).unwrap_or(u16::MAX) + 2 * BORDER;
         let body = self.body.0;
         let left = foot.x + CORNER + from;

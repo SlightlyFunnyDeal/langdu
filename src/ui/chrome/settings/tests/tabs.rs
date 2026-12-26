@@ -273,26 +273,6 @@ fn each_screen_shows_the_rows_it_has() {
     );
 }
 
-/// A page has four tabs: the keys step through those and wrap, and the
-/// digits count them.
-#[test]
-fn a_page_has_the_tabs_it_can_fill() {
-    let mut app = opened_on(Screen::Page);
-    let world = app.world_mut();
-    let tabs: Vec<Tab> = world.query::<&TabOf>().iter(world).map(|of| of.0).collect();
-    assert_eq!(tabs.len(), 4, "{tabs:?}");
-    for tab in [Tab::Settings, Tab::Jobs, Tab::Sources, Tab::About] {
-        assert!(tabs.contains(&tab), "{tab:?} is not among {tabs:?}");
-    }
-
-    press_key(&mut app, character('['));
-    settle(&mut app);
-    assert!(is_open_tab(&mut app, Tab::About));
-    press_key(&mut app, character('2'));
-    settle(&mut app);
-    assert!(is_open_tab(&mut app, Tab::Jobs));
-}
-
 /// A page credits its one voice and its one face, and none of the rest.
 #[test]
 fn a_page_credits_only_what_it_has() {

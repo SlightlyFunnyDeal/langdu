@@ -85,7 +85,7 @@ fn downloaded(locale: &str) -> [(bool, Credit); 9] {
         (true, (t!("about.prismvoice", locale = locale), prismvoice)),
         (false, (t!("about.recordings", locale = locale), recordings)),
         (false, (t!("about.moe", locale = locale), moe)),
-        (false, (t!("about.others", locale = locale), under(""))),
+        (true, (t!("about.others", locale = locale), under(""))),
     ]
 }
 

@@ -8,7 +8,7 @@ use plurimus::widget::UiWidget;
 use rust_i18n::t;
 
 use super::DictionariesList;
-use super::offered::{Row, Rows};
+use super::offered::{Row, Rows, is_fetched_on};
 use crate::client::fetch::Fetchable;
 use crate::client::shelf::{self, Shelved};
 use crate::ui::chrome::about::cedict_credit;
@@ -44,7 +44,13 @@ pub fn show_details(
         return;
     }
     let credit = match listed.0.get(pick.at()) {
-        Some(Row::Offered(what)) => Some(what.about()),
+        Some(Row::Offered(what)) if is_fetched_on(preferences.screen(), *what) => {
+            Some(what.about())
+        }
+        Some(Row::Offered(what)) => {
+            let how = t!("dictionaries.by-hand.how");
+            Some(format!("{}\n{how}", what.about()))
+        }
         Some(Row::Listed(at)) => (preferences.settings().dictionaries.get(*at))
             .map(|row| details_of(row, preferences.dictionaries_dir())),
         None => None,

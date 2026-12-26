@@ -113,6 +113,16 @@ pub(crate) const fn is_awaiting_book() -> bool {
     false
 }
 
+/// Whether the reader chooses a dictionary's files in a chooser of the
+/// browser's own, which this has opened: there is none here.
+pub(crate) const fn choose_dictionary() -> bool {
+    false
+}
+
+/// Has the browser itself download what is at a site: there is none here, and
+/// nothing a reader needs one for.
+pub(crate) const fn download_outside(_: &str) {}
+
 /// Whether the book at `at` is a copy kept for the reader, rather than a file
 /// of their own: never, on a disk.
 pub(crate) const fn keeps_book(_: &Path) -> bool {
@@ -131,15 +141,6 @@ pub(crate) fn called(at: &Path) -> impl std::fmt::Display {
 /// It is not there, or cannot be taken away.
 pub(crate) fn remove(at: &Path) -> io::Result<()> {
     std::fs::remove_file(at)
-}
-
-/// Moves the file at `from` to `to`, in place of any there.
-///
-/// # Errors
-///
-/// It cannot be moved.
-pub(crate) fn rename(from: &Path, to: &Path) -> io::Result<()> {
-    std::fs::rename(from, to)
 }
 
 /// Adds `bytes` to the end of the file at `at`, making it and its directory

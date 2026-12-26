@@ -11,7 +11,7 @@ fn one_part_of_a_stardict_set_compiles_the_whole_of_it() {
     stardict(&dir, "other", "別的");
 
     for part in ["bank.idx", "bank.ifo", "bank.dict"] {
-        let staged = stage(&[dir.join(part)], None, None, &dictionaries).expect("it compiles");
+        let staged = stage(&[dir.join(part)], None, &dictionaries).expect("it compiles");
         assert_eq!(staged.name(), "銀行詞典", "from {part}");
     }
 }
@@ -29,16 +29,16 @@ fn a_staged_dictionary_not_kept_leaves_nothing() {
         fetched: None,
     }];
 
-    let staged = stage(std::slice::from_ref(&source), None, None, &dictionaries).expect("staged");
+    let staged = stage(std::slice::from_ref(&source), None, &dictionaries).expect("staged");
     assert_eq!(files_in(&dictionaries), 1);
     let error = keep(staged, &listed).expect_err("the name is taken");
     assert!(error.contains("銀行詞典"), "{error}");
     assert_eq!(files_in(&dictionaries), 0, "a refusal kept its file");
 
-    drop(stage(std::slice::from_ref(&source), None, None, &dictionaries).expect("staged"));
+    drop(stage(std::slice::from_ref(&source), None, &dictionaries).expect("staged"));
     assert_eq!(files_in(&dictionaries), 0, "letting go kept its file");
 
-    let staged = stage(&[source], None, None, &dictionaries).expect("staged");
+    let staged = stage(&[source], None, &dictionaries).expect("staged");
     let added = keep(staged, &[]).expect("it is kept");
     assert!(added.path.exists());
     assert_eq!(added.row(None).file.as_deref(), Some("銀行詞典.ldict"));
@@ -52,7 +52,7 @@ fn two_dictionaries_staged_at_once_are_two_files() {
     let (dir, dictionaries, _) = scratch("shelf-two-staged");
     let staged = |file: &str, name: &str| {
         let source = dsl(&dir, file, name);
-        stage(&[source], None, None, &dictionaries).expect("staged")
+        stage(&[source], None, &dictionaries).expect("staged")
     };
 
     let bank = staged("bank.dsl", "銀行詞典");
@@ -71,7 +71,7 @@ fn two_dictionaries_staged_at_once_are_two_files() {
 fn a_staged_file_left_behind_goes_as_the_next_is_staged() {
     let (dir, dictionaries, _) = scratch("shelf-left-behind");
     let source = dsl(&dir, "bank.dsl", "銀行詞典");
-    let staged = || stage(std::slice::from_ref(&source), None, None, &dictionaries);
+    let staged = || stage(std::slice::from_ref(&source), None, &dictionaries);
     let live = staged().expect("staged");
     let left = |name: &str, bytes: &str| {
         let at = dictionaries.join(name);

@@ -156,12 +156,6 @@ const NOT_IN_A_PAGE: &[&str] = &[
     words::TRANSLATE_CHAPTER.name,
     words::TRANSLATE_BOOK.name,
     voice::AUTO_TRANSLATE.name,
-    other::DICTIONARIES_OPEN.name,
-    words::DICTIONARY_ENABLE.name,
-    words::DICTIONARY_FETCH.name,
-    words::DICTIONARY_MOVE.name,
-    words::DICTIONARY_IMPORT.name,
-    words::DICTIONARY_REMOVE.name,
 ];
 
 /// Whether the command called `name` is there `in_a_page`, or in the
@@ -240,17 +234,23 @@ mod tests {
     }
 
     /// The palette, the sheet and the keys all read what is left, so what
-    /// needs a translator or another dictionary is gone from each at once,
+    /// needs a translator is gone from each at once,
     /// and what only reads stays.
     #[test]
     fn a_page_has_no_command_it_cannot_do() {
         let left: Vec<&str> = commands_in(true).map(|spec| spec.name).collect();
 
         assert_eq!(left.len(), COMMANDS.len() - NOT_IN_A_PAGE.len());
-        for gone in ["quit", "dictionary-import", "translate-book"] {
+        for gone in ["quit", "word-speak", "translate-book"] {
             assert!(!left.contains(&gone), "{gone} is in a page");
         }
-        for kept in ["book-open", "export", "words-export", "news-open", "fetch"] {
+        for kept in [
+            "book-open",
+            "export",
+            "news-open",
+            "dictionary-import",
+            "fetch",
+        ] {
             assert!(left.contains(&kept), "{kept} is not in a page");
         }
         assert_eq!(commands().count(), COMMANDS.len(), "the installed reader");

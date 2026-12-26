@@ -1,15 +1,11 @@
 //! The network as a page of a browser has it: its script asks, and only what
 //! a site lets any other read is answered.
 
-use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
-use std::future::poll_fn;
-use std::task::Poll;
-
 use rust_i18n::t;
 use wasm_bindgen::prelude::wasm_bindgen;
 
 use super::Typed;
+use crate::client::background::{Answers, answered};
 
 #[wasm_bindgen(raw_module = "../page.js")]
 extern "C" {
@@ -20,21 +16,13 @@ extern "C" {
 }
 
 thread_local! {
-    static ASKED: Cell<u32> = const { Cell::new(0) };
-    static ANSWERS: RefCell<HashMap<u32, Result<Typed, String>>> = RefCell::default();
+    static ANSWERS: Answers<Result<Typed, String>> = Answers::default();
 }
 
 /// The bytes the network has at `url`, with the type its answer says they
 /// are, once the browser has them.
 pub(super) async fn get_typed(url: &str) -> Result<Typed, String> {
-    let number = ASKED.get();
-    ASKED.set(number.wrapping_add(1));
-    fetch_page(number, url);
-    poll_fn(|_| {
-        let answer = ANSWERS.with_borrow_mut(|answers| answers.remove(&number));
-        answer.map_or(Poll::Pending, Poll::Ready)
-    })
-    .await
+    answered(&ANSWERS, |number| fetch_page(number, url)).await
 }
 
 /// Hears what is at the address asked for under `number`.
@@ -57,5 +45,5 @@ pub fn refused(number: u32, why: Option<String>, is_offline: bool) {
 }
 
 fn answer(number: u32, answer: Result<Typed, String>) {
-    ANSWERS.with_borrow_mut(|answers| answers.insert(number, answer));
+    ANSWERS.with(|answers| answers.answer(number, answer));
 }

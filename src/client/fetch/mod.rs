@@ -159,9 +159,30 @@ impl Fetchable {
         .find_map(|(dir, what)| (in_data(dir) == folder && what.is_offered()).then_some(what))
     }
 
-    /// Whether this build fetches it: a page of a browser, only its voice.
+    /// Whether this build fetches it.
     fn is_offered(self) -> bool {
-        !IN_A_PAGE || self == Self::PrimeTts
+        !IN_A_PAGE || self.is_open_to_a_page()
+    }
+
+    /// Whether a page of a browser fetches it: its voice, and the dictionaries
+    /// whose publishers let a page read them.
+    #[must_use]
+    pub const fn is_open_to_a_page(self) -> bool {
+        matches!(
+            self,
+            Self::PrimeTts
+                | Self::Soothill
+                | Self::Nanshan
+                | Self::Dharmaraksa
+                | Self::Kangxi
+                | Self::NtiTerms
+                | Self::NtiNames
+                | Self::Huilin
+                | Self::FgsGlossary
+                | Self::CnotesClassical
+                | Self::Yupian
+                | Self::Guangyun
+        )
     }
 
     /// Whether fetching this fetches `other`.

@@ -5,7 +5,8 @@ use std::fmt::Write as _;
 use std::io::{Cursor, Write as _};
 
 use super::*;
-use crate::dictionary::{Dictionary, Imported};
+use crate::dictionary::Dictionary;
+use crate::dictionary::import::Imported;
 
 /// What a `content.xml` opens and closes with.
 const HEAD: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\

@@ -7,7 +7,6 @@
 //! is then [`hold`]'s.
 
 use std::cell::{Cell, RefCell};
-use std::fs::File;
 use std::io::{self, Cursor, Read, Seek};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -48,6 +47,12 @@ extern "C" {
     /// Opens the browser's own chooser.
     #[wasm_bindgen(js_name = chooseFile)]
     fn choose_file();
+    /// Opens it for the files of a dictionary.
+    #[wasm_bindgen(js_name = chooseDictionary)]
+    fn open_chooser();
+    /// Has the browser download what is at `url`, as from a link.
+    #[wasm_bindgen(js_name = openOutside)]
+    fn open_outside(url: &str);
     /// Has the page fetch the text a first visit starts on, and hand it over.
     #[wasm_bindgen(js_name = openFirstText)]
     fn fetch_first_text();
@@ -107,6 +112,19 @@ pub(crate) fn place_for(name: &str, bytes: &[u8]) -> PathBuf {
 pub(crate) fn choose() -> bool {
     choose_file();
     true
+}
+
+/// Has the browser's own chooser open for the files of a dictionary, whose
+/// names are then handed over.
+pub(crate) fn choose_dictionary() -> bool {
+    open_chooser();
+    true
+}
+
+/// Has the browser itself download what is at `url`, which the page may not
+/// read.
+pub(crate) fn download_outside(url: &str) {
+    open_outside(url);
 }
 
 /// Has the page's own text to start on open once it comes.
@@ -223,16 +241,6 @@ pub(crate) fn remove(at: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// Moves the file at `from` to `to`, in place of any there.
-///
-/// # Errors
-///
-/// As [`read`].
-pub(crate) fn rename(from: &Path, to: &Path) -> io::Result<()> {
-    write_whole(to, &held(from)?)?;
-    remove(from)
-}
-
 /// Adds `bytes` to the end of the file at `at`, making it where there is
 /// none.
 ///
@@ -277,15 +285,3 @@ pub(crate) fn save_out(at: &Path, bytes: &[u8]) -> io::Result<()> {
     download(&called(at).to_string(), bytes);
     Ok(())
 }
-
-/// Refused: what is written a part at a time is not kept here.
-///
-/// # Errors
-///
-/// Always.
-pub(crate) fn create_locked(_: &Path) -> io::Result<File> {
-    Err(io::ErrorKind::Unsupported.into())
-}
-
-/// Nothing: no other writer's file is ever left here.
-pub(crate) const fn remove_if_dead(_: &Path) {}
