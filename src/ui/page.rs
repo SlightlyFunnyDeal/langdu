@@ -7,13 +7,16 @@ use std::sync::Arc;
 
 use bevy_app::{AppExit, First, Last, Update};
 use bevy_ecs::change_detection::DetectChanges;
-use bevy_ecs::prelude::{IntoScheduleConfigs, Res, ResMut};
+use bevy_ecs::prelude::{IntoScheduleConfigs, Local, Res, ResMut};
 use bevy_input::keyboard::Key;
 use bevy_window::WindowTheme;
 use plurimus::backend::web::{GridFit, WebPlugin};
 use plurimus::input::KeyModifiers;
+use plurimus::ratatui_core::buffer::Buffer;
 use plurimus::ratatui_core::style::Color;
-use plurimus::render::{FrameBuffer, TerminalRenderAppExt, TerminalRenderSystems};
+use plurimus::render::{
+    CompositeSystems, FrameBuffer, TerminalRenderAppExt, TerminalRenderSystems,
+};
 use plurimus::terminal::TerminalSize;
 use rust_i18n::t;
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -28,6 +31,7 @@ use crate::ui::book::fetch::settle_fetch;
 use crate::ui::chrome::open::{Opening, add_open_at_start};
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::chrome::words::land_on_word;
+use crate::ui::halves::draw_halves_again;
 use crate::ui::settings::{Preferences, SaidIn, Screen};
 use crate::ui::voice::playback::sink;
 
@@ -113,6 +117,7 @@ pub fn run(
         .before(land_on_word);
     app.add_systems(Update, take);
     app.add_systems(Last, (say_in_the_bar, colour_the_bar, trim_the_canvas));
+    app.add_terminal_systems(CompositeSystems::PostProcess, leave_no_halves);
     app.add_terminal_systems(TerminalRenderSystems::Cleanup, note_what_is_drawn);
     app.run()
 }
@@ -123,6 +128,11 @@ pub fn run(
 pub fn drawn() -> String {
     IS_ASKED.set(true);
     DRAWN.with_borrow(Clone::clone)
+}
+
+fn leave_no_halves(mut frame: ResMut<FrameBuffer>, mut before: Local<Buffer>) {
+    draw_halves_again(&before, &mut frame.0);
+    before.clone_from(&frame.0);
 }
 
 fn note_what_is_drawn(frame: Res<FrameBuffer>) {

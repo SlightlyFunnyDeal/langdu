@@ -6,6 +6,8 @@ mod chrome;
 #[cfg(not(target_arch = "wasm32"))]
 mod desktop;
 mod frames;
+#[cfg(any(target_arch = "wasm32", test))]
+mod halves;
 #[cfg(target_arch = "wasm32")]
 mod page;
 #[cfg(any(target_arch = "wasm32", test))]
