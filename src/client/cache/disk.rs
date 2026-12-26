@@ -140,11 +140,6 @@ impl Store {
 pub(super) struct Deposits(Store);
 
 impl Deposits {
-    /// Whether there is anywhere to write.
-    pub(super) const fn has_dir(&self) -> bool {
-        self.0.dir.is_some()
-    }
-
     /// Whether nothing answers for `name` yet.
     pub(super) fn wants(&self, name: u64) -> bool {
         !self.0.holds(name)
@@ -159,7 +154,7 @@ impl Deposits {
         if !self.wants(name) {
             return None;
         }
-        if !self.has_dir() {
+        if self.0.dir.is_none() {
             self.0.claim(name);
             return Some(false);
         }

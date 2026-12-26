@@ -21,7 +21,7 @@ use std::time::Duration;
 use crate::common::clip::{Mark, Spoken, opus};
 use crate::common::naming::clip_name;
 
-pub use crate::client::cache::depositing::{Depositor, TranslationDepositor};
+pub use crate::client::cache::depositing::{Deposited, Depositor, TranslationDepositor};
 use crate::client::cache::disk::{CLIP, Store};
 pub use crate::client::cache::locating::{Located, Source, Sourced};
 pub use crate::client::cache::translation::TranslationCache;

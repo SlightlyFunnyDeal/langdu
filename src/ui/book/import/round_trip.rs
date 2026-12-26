@@ -7,7 +7,7 @@ use std::time::Duration;
 use crate::epub::{Answers, AudioSource, Credits, Narration, write_book};
 use crate::reader::{Block, Book, Chapter};
 
-use super::{fill, told};
+use super::{Landed, fill, told};
 use crate::common::clip::opus::MEDIA_TYPE;
 use crate::ui::queue::tasks::{Task, Tasks};
 use crate::ui::test_harness::{
@@ -102,37 +102,53 @@ fn narrated_book(dir: &std::path::Path) -> std::path::PathBuf {
 /// The whole of saving a book, end to end and without a voice: a
 /// book spoken into one session's cache, saved, and opened by a
 /// session that has never heard any of it, which holds every sentence
-/// the first one spoke.
+/// the first one spoke, and keeps them for the next.
 #[test]
 fn a_book_saved_with_its_audio_opens_already_spoken() {
     let dir = temp_dir("round-trip");
     let at = narrated_book(&dir);
+    let later = || crate::client::cache::ClipCache::on_disk(Some(dir.clone()), "vivian".to_owned());
 
-    let clips = ClipCache(crate::client::cache::ClipCache::on_disk(
-        Some(dir.clone()),
-        "vivian".to_owned(),
-    ));
+    opens_already_spoken(&at, &dir, later());
+
+    assert!(later().holds("第一句。"), "the next session has to ask");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// So does one that keeps no directory, as in a page of a browser, where
+/// nothing else has the audio and there may be no voice to ask.
+#[test]
+fn a_book_saved_with_its_audio_plays_with_nowhere_to_write() {
+    let dir = temp_dir("round-trip-held");
+    let at = narrated_book(&dir);
+
+    opens_already_spoken(&at, &dir, crate::client::cache::ClipCache::default());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Opens the book at `at` with `clips`, which has heard none of it, and holds
+/// it to having heard it all.
+fn opens_already_spoken(
+    at: &std::path::Path,
+    dir: &std::path::Path,
+    mut clips: crate::client::cache::ClipCache,
+) {
     assert!(!clips.holds("第一句。"), "it has not heard anything yet");
     let (says, heard) = crate::client::wake::channel();
-    let found = fill(
-        &at,
-        clips.depositor(),
-        translations(&dir).depositor(),
-        &says,
-        &GOING,
-    );
-    drop(says);
+    let (into, english) = (clips.depositor(), translations(dir).depositor());
 
+    let found = fill(at, into, english, &says, &GOING);
+
+    drop(says);
     assert_eq!((found.clips.paired, found.clips.skipped), (2, 0));
-    let mut later = ClipCache(crate::client::cache::ClipCache::on_disk(
-        Some(dir.clone()),
-        "vivian".to_owned(),
-    ));
-    assert!(later.holds("第一句。"), "the first sentence is not held");
-    assert!(later.holds("第二句。"), "the second sentence is not held");
-    assert_eq!(later.get("第一句。").expect("it plays").sample_rate, 24_000);
-    assert_eq!(heard.iter().count(), 2, "both clips were reported landing");
-    let _ = std::fs::remove_dir_all(&dir);
+    for landed in &heard {
+        if let Landed::Clip(clip) = landed {
+            clips.deposited(clip);
+        }
+    }
+    for sentence in ["第一句。", "第二句。"] {
+        assert_eq!(clips.get(sentence).expect("it plays").sample_rate, 24_000);
+    }
 }
 
 /// Opening the same book again fills nothing and says nothing: every
@@ -242,7 +258,7 @@ fn a_session_with_nowhere_to_write_still_takes_the_english() {
     );
     drop(says);
     for landed in heard {
-        let super::Landed::English {
+        let Landed::English {
             sentence,
             english,
             stored,
@@ -286,7 +302,7 @@ fn a_session_keeps_its_own_english_over_a_book_s() {
     );
     drop(says);
     for landed in heard {
-        if let super::Landed::English {
+        if let Landed::English {
             sentence,
             english,
             stored,

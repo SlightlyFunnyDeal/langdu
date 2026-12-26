@@ -7,7 +7,7 @@ use std::sync::mpsc::Sender;
 
 use crate::epub::Imported;
 
-use super::{Found, landing, told};
+use super::{Deposited, Found, landing, told};
 use crate::ui::app::Session;
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::queue::tasks::{TaskKind, Tasks};
@@ -20,7 +20,7 @@ use rust_i18n::t;
 
 /// A session reading `text`, with a clip directory of its own and the
 /// clip for it already written there, under the name answered with.
-fn deposited_app(name: &str, text: &str, audio: &[u8]) -> (bevy_app::App, PathBuf, u64) {
+fn deposited_app(name: &str, text: &str, audio: &[u8]) -> (bevy_app::App, PathBuf, Deposited) {
     let dir = temp_dir(name);
     let clips = ClipCache(crate::client::cache::ClipCache::on_disk(
         Some(dir.clone()),
@@ -28,8 +28,7 @@ fn deposited_app(name: &str, text: &str, audio: &[u8]) -> (bevy_app::App, PathBu
     ));
     let landed = clips
         .depositor()
-        .expect("a directory is kept")
-        .deposit(text, audio)
+        .deposit(text.to_owned(), audio.to_vec())
         .expect("the clip lands");
     let app = headless_session_app(
         Some(fixture_book(&[text])),
@@ -51,7 +50,7 @@ fn deposited_app(name: &str, text: &str, audio: &[u8]) -> (bevy_app::App, PathBu
 fn importing_app(name: &str, text: &str, audio: &[u8]) -> (bevy_app::App, PathBuf) {
     let (mut app, dir, landed) = deposited_app(name, text, audio);
     let landing = landing(
-        &[landed],
+        vec![landed],
         &[],
         Found {
             clips: Imported {
@@ -84,7 +83,7 @@ fn a_landed_english_is_one_the_reader_holds() {
         },
     );
     let landing = landing(
-        &[],
+        Vec::new(),
         &[("今天天氣很好。", "The weather is fine today.")],
         Found {
             clips: Imported::default(),
