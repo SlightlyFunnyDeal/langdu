@@ -100,15 +100,13 @@ impl Kept {
     /// a relative one is read from the working directory.
     #[must_use]
     pub fn holds(&self, path: &Path) -> bool {
-        let Ok(dir) = std::path::absolute(&self.dir) else {
-            return false;
-        };
-        std::path::absolute(path).is_ok_and(|path| path.parent() == Some(dir.as_path()))
+        files::absolute(path).parent() == Some(files::absolute(&self.dir).as_path())
     }
 
     /// Takes the copy at `path` away; a reader's own file is never touched.
     pub fn remove(&self, path: &Path) {
-        if self.holds(path) && files::remove(path).is_err() {
+        let is_kept = self.holds(path) || files::keeps_book(path);
+        if is_kept && files::remove(path).is_err() {
             tracing::warn!(path = %path.display(), "a kept copy was not removed");
         }
     }

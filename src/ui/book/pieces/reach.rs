@@ -6,8 +6,11 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::Receiver;
 
+#[cfg(not(target_arch = "wasm32"))]
 use crate::client::background;
-use crate::client::fetch::{Fetchable, Fetched, fetch};
+use crate::client::fetch::Fetchable;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::client::fetch::{Fetched, fetch};
 use crate::client::paths::data_dir;
 use crate::client::shelf::Staged;
 use crate::client::wake::{self, Waking};
@@ -66,9 +69,7 @@ impl PieceReach {
         match &self.doing {
             Doing::Thread => {
                 let (root, dir) = (self.root.clone(), dir.to_owned());
-                background::start("langdu-fetch", move || {
-                    fetch_saying(what, &root, &dir, &stop, &says);
-                })?;
+                begin(what, root, dir, stop, says)?;
             }
             #[cfg(test)]
             Doing::Doubled(started) => started
@@ -80,6 +81,33 @@ impl PieceReach {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+/// Fetches on a thread of its own, as [`fetch_saying`] does.
+fn begin(
+    what: Fetchable,
+    root: PathBuf,
+    dir: PathBuf,
+    stop: Arc<AtomicBool>,
+    says: Waking<Said>,
+) -> std::io::Result<()> {
+    background::start("langdu-fetch", move || {
+        fetch_saying(what, &root, &dir, &stop, &says);
+    })
+}
+
+/// Fetches nothing yet.
+#[cfg(target_arch = "wasm32")]
+fn begin(
+    _: Fetchable,
+    _: PathBuf,
+    _: PathBuf,
+    _: Arc<AtomicBool>,
+    _: Waking<Said>,
+) -> std::io::Result<()> {
+    Ok(())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 /// Fetches `what` under `root` until `stop` is set, staging a dictionary in
 /// `dir`, and tells `says` how far it has got and how it ended.
 fn fetch_saying(what: Fetchable, root: &Path, dir: &Path, stop: &AtomicBool, says: &Waking<Said>) {

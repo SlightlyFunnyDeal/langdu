@@ -68,7 +68,13 @@ fn gather(
             if at == cedict_at || (row.is_enabled && !row.is_cedict()) {
                 let send = send.clone();
                 // The receiver is read until every sender is gone: no send fails.
-                scope.spawn(move || drop(send.send((at, load(row, cedict, dir, cache)))));
+                let read = move || drop(send.send((at, load(row, cedict, dir, cache))));
+                if cfg!(target_arch = "wasm32") {
+                    // A page has no other thread to read it on.
+                    read();
+                } else {
+                    scope.spawn(read);
+                }
             }
         }
         drop(send);

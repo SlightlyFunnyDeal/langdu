@@ -22,7 +22,7 @@ mod wording;
 use std::ops::Range;
 use std::sync::Arc;
 use std::sync::mpsc::{RecvTimeoutError, SendError};
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
 use crate::reader::Reader;
 use crate::tts::{SpeechOptions, Voice};

@@ -65,9 +65,9 @@ pub fn load_book(path: &Path, kept: Option<&Kept>) -> Result<Loaded, String> {
             is_epub: false,
         });
     }
-    let named = path.display();
+    let named = files::called(path);
     let unreadable = |error: std::io::Error| {
-        t!("open.book-unreadable", path = named, error = error).into_owned()
+        t!("open.book-unreadable", path = &named, error = error).into_owned()
     };
     let mut file = files::open(path).map_err(unreadable)?;
     let mut magic = [0; ZIP_MAGIC.len()];
@@ -76,7 +76,7 @@ pub fn load_book(path: &Path, kept: Option<&Kept>) -> Result<Loaded, String> {
 
     if is_epub {
         let book = crate::epub::read_book(file)
-            .map_err(|error| t!("open.unreadable", path = named, error = error).into_owned())?;
+            .map_err(|error| t!("open.unreadable", path = &named, error = error).into_owned())?;
         return Ok(Loaded {
             book,
             is_epub: true,
@@ -84,7 +84,7 @@ pub fn load_book(path: &Path, kept: Option<&Kept>) -> Result<Loaded, String> {
     }
     let mut text = String::new();
     file.read_to_string(&mut text)
-        .map_err(|_| t!("open.not-a-book", path = named).into_owned())?;
+        .map_err(|_| t!("open.not-a-book", path = &named).into_owned())?;
     Ok(Loaded {
         book: crate::common::text::as_book(
             path.file_stem()

@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use web_time::SystemTime;
 
 use crate::common::naming::{fingerprint, named};
 use jiff::{SignedDuration, Timestamp};

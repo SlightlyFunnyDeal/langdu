@@ -64,6 +64,10 @@ impl<T> Owed<T> {
     ///
     /// Nothing by then, or nothing ever, the thread having panicked.
     pub fn heard_within(&self, patience: Duration) -> Result<T, TryRecvError> {
+        if cfg!(target_arch = "wasm32") {
+            // The work was done as it was asked for, and nothing may wait.
+            return self.heard();
+        }
         let done = self.done.lock().map_err(|_| TryRecvError::Disconnected)?;
         done.recv_timeout(patience).map_err(|error| match error {
             RecvTimeoutError::Timeout => TryRecvError::Empty,

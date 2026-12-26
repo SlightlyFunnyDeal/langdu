@@ -10,11 +10,13 @@
 
 mod contents;
 mod convert;
+#[cfg(not(target_arch = "wasm32"))]
 mod download;
 mod listed;
 mod manifest;
 mod names;
 mod onnx;
+#[cfg(not(target_arch = "wasm32"))]
 mod run;
 #[cfg(test)]
 mod tests;
@@ -26,6 +28,7 @@ use rust_i18n::t;
 
 pub use self::manifest::FONTS;
 use self::manifest::TRANSLATOR_1_7B_DIR;
+#[cfg(not(target_arch = "wasm32"))]
 use self::run::Run;
 use crate::client::paths::{DEFAULT_TRANSLATOR, in_data};
 use crate::client::shelf::{self, Shelved, Shelving, dictionaries_dir};
@@ -248,6 +251,7 @@ impl Fetched {
 /// # Errors
 ///
 /// What [`fetch`] or [`shelf::shelve`] refused.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn fetch_shelved(
     what: Fetchable,
     root: &Path,
@@ -272,6 +276,7 @@ pub fn fetch_shelved(
 ///
 /// A download, a write or an unpacking failed, said with what and why, or it
 /// was stopped.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn fetch(
     what: Fetchable,
     root: &Path,

@@ -23,20 +23,20 @@ mod stopping;
 mod switching;
 #[cfg(test)]
 mod tests;
+#[cfg_attr(target_arch = "wasm32", path = "thread/page.rs")]
+pub(crate) mod thread;
 
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 use std::sync::{Arc, Mutex};
-use std::thread;
 
 use crate::common::batch::Batch;
 use crate::common::clip::Spoken;
 use crate::reader::Reader;
 
-use crate::client::device::{outlived_here, voice_device};
-use crate::client::voice::serve::{Serving, serve};
 pub use crate::client::voice::stopping::{Signals, SynthesisThread};
+use crate::client::voice::thread::Taken;
 use crate::client::wake;
 
 pub use crate::client::voice::asking::SAMPLE;
@@ -228,22 +228,6 @@ pub struct Speech {
     sampled: Vec<(String, Spoken)>,
 }
 
-/// The threads the voice is served on, which are the ones burn's CPU
-/// backend then computes on, and each one whose panic the reader reads
-/// through. There are half as many as logical cores, as a stand-in for the
-/// physical ones, which leaves the rest to the interface and playback.
-fn computing_pool() -> rayon::ThreadPool {
-    let half_the_cores = thread::available_parallelism()
-        .map_or(1, |cores| cores.get() / 2)
-        .max(1);
-    rayon::ThreadPoolBuilder::new()
-        .num_threads(half_the_cores)
-        .thread_name(|worker| format!("synthesis-{worker}"))
-        .start_handler(|_| outlived_here())
-        .build()
-        .expect("spawning the synthesis threads")
-}
-
 impl Speech {
     /// Starts the thread that loads the voice and speaks through it.
     ///
@@ -281,27 +265,13 @@ impl Speech {
         let (requests, inbox) = channel();
         let (outbox, replies) = wake::channel();
         let signals = Arc::new(Signals::default());
-        let served = Arc::clone(&signals);
-        let pool = computing_pool();
-        let handle = thread::Builder::new()
-            .name("synthesis".into())
-            .spawn(move || {
-                pool.install(move || {
-                    let (device, moved) = match voice_device(on_cpu) {
-                        Ok(chosen) => chosen,
-                        Err(why) => {
-                            let _ = outbox.send(Reply::Loaded(Err(why)));
-                            return;
-                        }
-                    };
-                    if moved {
-                        let _ = outbox.send(Reply::OnCpu(moved_batch));
-                    }
-                    let serving = Serving::new(&checkpoints, &inbox, &outbox, &served);
-                    serve(device, reader, &serving);
-                });
-            })
-            .expect("spawning the synthesis thread");
+        let taken = Taken {
+            checkpoints,
+            inbox,
+            outbox,
+            signals: Arc::clone(&signals),
+        };
+        let handle = thread::start(taken, reader, on_cpu, moved_batch).into();
 
         (
             Self::around(requests, replies, batch, Arc::clone(&signals))

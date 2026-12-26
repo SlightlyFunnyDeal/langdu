@@ -3,6 +3,7 @@
 
 use std::path::PathBuf;
 
+use crate::client::files;
 use crate::common::command::{Args, Outcome};
 use bevy_ecs::prelude::{Commands, Query, Res, ResMut, Resource, With};
 use bevy_ecs::system::{In, SystemParam};
@@ -83,7 +84,7 @@ pub fn land_on_word(
     };
     if library.origin() == Some(place.origin.as_path()) {
         library.enter(place.chapter, place.offset);
-    } else if fetching.is_some() {
+    } else if fetching.is_some() || files::is_awaiting_book() {
         return;
     }
     commands.remove_resource::<WordPlace>();

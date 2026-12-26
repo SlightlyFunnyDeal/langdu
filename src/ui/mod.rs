@@ -3,12 +3,14 @@
 mod app;
 mod book;
 mod chrome;
+#[cfg(not(target_arch = "wasm32"))]
 mod desktop;
 mod frames;
 mod queue;
 mod quit;
 mod reading;
 mod settings;
+#[cfg(not(target_arch = "wasm32"))]
 mod terminal;
 #[cfg(test)]
 mod test_harness;
@@ -27,6 +29,7 @@ use crate::reader::{Book, Reader};
 use bevy_app::AppExit;
 
 use crate::client::fetch::Fetchable;
+use crate::client::files;
 use crate::client::kept::Kept;
 use crate::client::open::{Loaded, load_book, source_of};
 use crate::client::paths::{cache_dir, data_dir};
@@ -77,6 +80,7 @@ pub struct TuiSettings {
 /// # Errors
 ///
 /// Why the reader could not start.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn run(args: &TuiSettings) -> Result<ExitCode, String> {
     read_with(args, false, terminal::run)
 }
@@ -87,6 +91,7 @@ pub fn run(args: &TuiSettings) -> Result<ExitCode, String> {
 ///
 /// Why the reader could not start, its faces not reading among them. A book or a named CC-CEDICT that will not read does not end the
 /// start: the window opens without it and says why.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn run_desktop(args: &TuiSettings) -> Result<ExitCode, String> {
     desktop::load_faces()?;
     read_with(args, true, desktop::run)
@@ -243,7 +248,7 @@ fn saved_words(is_kept: bool) -> (Saved, Option<String>) {
 /// page by its address.
 fn origin_of(book: &Path) -> PathBuf {
     match source_of(book, None) {
-        Some(file) => std::path::absolute(file).unwrap_or_else(|_| file.to_owned()),
+        Some(file) => files::absolute(file),
         None => book.to_owned(),
     }
 }

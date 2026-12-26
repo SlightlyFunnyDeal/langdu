@@ -14,6 +14,7 @@ mod tests;
 use crate::common::command::{Args, Outcome, book};
 use std::path::{Path, PathBuf};
 
+use crate::client::files;
 use crate::client::open::{load_book, page_named};
 use crate::reader::Book;
 use bevy_app::{App, Update};
@@ -240,9 +241,13 @@ impl<'w> Opening<'w, '_> {
     /// has what it carries of its own read in, the way a book opened at the
     /// start does.
     pub fn open_file(&mut self, path: &Path, toasts: &mut Toasts) -> bool {
+        if files::asked_for(path) {
+            self.close_ways();
+            return true;
+        }
         match load_book(path, self.library.copies().as_kept()) {
             Ok(loaded) => {
-                let origin = std::path::absolute(path).unwrap_or_else(|_| PathBuf::from(path));
+                let origin = files::absolute(path);
                 self.open(loaded.book, Some(origin.clone()));
                 if loaded.is_epub {
                     self.narration.from = Some(origin);

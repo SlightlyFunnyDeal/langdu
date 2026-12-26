@@ -86,8 +86,8 @@ only_through() {
 # what is fetched, too large to hold; the clips; what is written for others,
 # the export and an import being staged; and the machine itself.
 only_through \
-  '(^|[^[:alnum:]_])(std::fs|fs::|File::|OpenOptions)|\.(exists|try_exists|is_file|is_dir|metadata|symlink_metadata|canonicalize|read_dir)\(\)' \
-  'src/client/files.rs src/client/cache/disk.rs src/client/card.rs src/client/export
+  '(^|[^[:alnum:]_])(std::fs|fs::|File::|OpenOptions)|std::path::absolute|\.(exists|try_exists|is_file|is_dir|metadata|symlink_metadata|canonicalize|read_dir)\(\)' \
+  'src/client/files.rs src/client/files src/client/cache/disk.rs src/client/card.rs src/client/export
    src/client/fetch src/client/log.rs src/client/recordings
    src/client/shelf/staging.rs src/client/voice src/client/words.rs
    src/ui/desktop' \
@@ -101,8 +101,14 @@ only_through \
   '(^|[^[:alnum:]_])thread::(\{[^}]*)?(Builder|spawn|scope)' \
   'src/client/background.rs src/client/shelf/loading.rs src/client/voice
    src/ui/chrome/settings/picker/sampling.rs src/ui/desktop
-   src/ui/voice/playback.rs' \
+   src/ui/voice/playback' \
   'work that answers later is started by client::background'
+
+# std's clocks compile for a page of a browser and panic when they are read.
+only_through \
+  'std::time::(\{[^}]*)?(Instant|SystemTime)' \
+  'src/client/voice/bench' \
+  'the clock is read through web_time'
 
 # A file of more than 500 lines is split, not let past.
 long=$(git ls-files --cached --others --exclude-standard -- '*.rs' |

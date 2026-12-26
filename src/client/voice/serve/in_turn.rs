@@ -1,6 +1,6 @@
 //! A batch answered by a voice that reads one sentence at a time.
 
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
 use crate::common::clip::Spoken;
 

@@ -2,7 +2,7 @@
 //! were opened, and what the list shows.
 
 use std::collections::HashSet;
-use std::time::SystemTime;
+use web_time::SystemTime;
 
 use crate::client::news::{Feed, Item, Listing, Seen, listed, parse};
 use bevy_ecs::prelude::Resource;
