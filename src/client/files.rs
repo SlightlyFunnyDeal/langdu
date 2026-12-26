@@ -119,8 +119,8 @@ pub(crate) const fn choose_dictionary() -> bool {
     false
 }
 
-/// Has the browser itself download what is at a site: there is none here, and
-/// nothing a reader needs one for.
+/// Has the browser itself download what is at a site: there is none here,
+/// where every dictionary is fetched.
 pub(crate) const fn download_outside(_: &str) {}
 
 /// Whether the book at `at` is a copy kept for the reader, rather than a file

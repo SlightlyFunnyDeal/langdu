@@ -1,8 +1,9 @@
 //! The sites that let a page of a browser read them, which few do and only
 //! through an interface of their own: Wikimedia's wikis, and any site run by
 //! `WordPress` that leaves its own on. Which address asks for what a reader
-//! would open, and what the answer holds, as the HTML every article is read
-//! from. An address is always asked for over TLS, as a page may no other way.
+//! would open, and what the answer holds, as the HTML every article or the
+//! feed all news is read from. An address is always asked for over TLS, as a
+//! page may no other way.
 
 use dom_query::Document;
 use serde_json::{Value, json};
