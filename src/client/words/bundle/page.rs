@@ -2,6 +2,7 @@
 //! download, laid out as the installed reader writes its files, with the list
 //! itself beside them.
 
+use std::borrow::Cow;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -17,12 +18,21 @@ pub(super) struct Bundle {
 }
 
 impl Bundle {
-    pub(super) fn new(to: PathBuf, media: PathBuf) -> Self {
-        Self {
+    /// Starts one called as `to` is, its clips in the folder `media`.
+    ///
+    /// # Errors
+    ///
+    /// None here.
+    #[cfg_attr(
+        test,
+        expect(clippy::unnecessary_wraps, reason = "a disk may refuse it")
+    )]
+    pub(super) fn start(to: PathBuf, media: PathBuf, _: bool) -> io::Result<Self> {
+        Ok(Self {
             to,
             media,
             archive: Archive::default(),
-        }
+        })
     }
 
     /// Adds `clip` to the folder as `name`.
@@ -31,8 +41,8 @@ impl Bundle {
     ///
     /// The archive takes no more.
     pub(super) fn add(&mut self, name: &str, clip: &[u8]) -> io::Result<()> {
-        let folder = Path::new(self.media.file_name().unwrap_or_default());
-        (self.archive).add(&folder.join(name).to_string_lossy(), clip)
+        let folder = named(&self.media);
+        self.archive.add(&format!("{folder}/{name}"), clip)
     }
 
     /// Adds `notes`, which Anki reads, and the list of `words`, and downloads
@@ -42,10 +52,14 @@ impl Bundle {
     ///
     /// The archive takes no more.
     pub(super) fn finish(mut self, notes: &str, words: &Words) -> io::Result<PathBuf> {
-        let name = files::called(&self.to).to_string();
-        self.archive.add(&name, notes.as_bytes())?;
+        self.archive.add(&named(&self.to), notes.as_bytes())?;
         let to = self.to.with_extension("zip");
         files::save_out(&to, &self.archive.finish(words)?)?;
         Ok(to)
     }
+}
+
+/// What `at` is called, without the folder it is in.
+fn named(at: &Path) -> Cow<'_, str> {
+    at.file_name().unwrap_or_default().to_string_lossy()
 }

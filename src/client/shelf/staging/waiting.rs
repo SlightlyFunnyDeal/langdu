@@ -123,8 +123,13 @@ mod tests {
                 let again = Waiting::start(b"new".to_vec(), &dir).expect("it waits");
                 assert!(again.is_same_as(&kept));
                 assert!(!again.is_same_as(&dir.join("none.ldict")));
-                drop(again);
-                assert_eq!(files(), 1, "one let go of left its file");
+                let taken = dir.join("taken.ldict");
+                std::fs::create_dir_all(taken.join("full")).expect("a folder in its place");
+                assert!(again.keep_as(&taken).is_err());
+                assert_eq!(files(), 2, "one refused left its file");
+
+                drop(Waiting::start(b"new".to_vec(), &dir).expect("it waits"));
+                assert_eq!(files(), 2, "one let go of left its file");
                 let _ = std::fs::remove_dir_all(&dir);
             }
         };

@@ -98,14 +98,15 @@ pub struct Exported {
 ///
 /// # Errors
 ///
-/// The text file cannot be written.
+/// The text file or the folder cannot be written.
 pub fn export(
     cards: Vec<(Card, Option<Located>)>,
     words: &Words,
     to: &Path,
 ) -> io::Result<Exported> {
     let media = media_beside(to);
-    let mut bundle = Bundle::new(to.to_owned(), media.clone());
+    let has_clips = cards.iter().any(|(_, clip)| clip.is_some());
+    let mut bundle = Bundle::start(to.to_owned(), media.clone(), has_clips)?;
     let cards: Vec<Card> = cards
         .into_iter()
         .map(|(card, clip)| Card {

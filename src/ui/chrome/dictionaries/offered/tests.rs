@@ -216,6 +216,33 @@ fn enter_on_a_listed_one_downloads_nothing() {
     assert_eq!(taigi, Some(Underway::Arriving(0)));
 }
 
+/// What a page fetches is its voice, and the dictionaries whose sites were
+/// asked and let any page read them.
+#[test]
+fn a_page_fetches_what_was_found_to_be_open() {
+    let open: Vec<&str> = (Fetchable::ALL.into_iter())
+        .filter(|what| what.is_offered(true))
+        .map(Fetchable::name)
+        .collect();
+    assert_eq!(
+        open,
+        [
+            "primetts",
+            "soothill",
+            "nanshan",
+            "dharmaraksa",
+            "kangxi",
+            "nti-terms",
+            "nti-names",
+            "huilin",
+            "fgs-glossary",
+            "cnotes-classical",
+            "yupian",
+            "guangyun",
+        ]
+    );
+}
+
 /// A page downloads what its publisher lets it, and says of the rest that the
 /// reader's browser does, and that the file is then theirs to add.
 #[test]
@@ -237,9 +264,6 @@ fn in_a_page_the_rest_are_added_by_hand() {
     assert!(fetch_started(&app).is_none());
     assert!(said(&app).is_some_and(|said| said.contains("請按 a")));
 
-    let open = (Fetchable::ALL.into_iter())
-        .filter(|what| what.dictionary_name().is_some() && what.is_offered(true));
-    assert_eq!(open.count(), 11);
     let rows = Rows::of(&shelf(&app)).0;
     let at = rows
         .iter()

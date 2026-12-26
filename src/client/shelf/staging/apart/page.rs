@@ -24,6 +24,10 @@ thread_local! {
 
 /// Stages the dictionary the files the reader chose last hold, called as they
 /// call it: the script has them, and here they are only named.
+///
+/// # Errors
+///
+/// They do not compile.
 pub async fn stage_picked(_: &[PathBuf], _: Option<&str>, dir: &Path) -> Result<Staged, String> {
     stage(true, dir).await
 }

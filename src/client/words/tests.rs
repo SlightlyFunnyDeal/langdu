@@ -142,6 +142,26 @@ fn an_export_copies_the_clips_it_found_and_names_them_in_the_cards() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// An export whose clips have nowhere to go is refused, rather than written
+/// without them.
+#[test]
+fn an_export_that_cannot_make_its_folder_is_refused() {
+    let dir = temp_dir("words-export-refused");
+    let mut clips = ClipCache::on_disk(Some(dir.join("cache")), "vivian".to_owned());
+    clips.insert(
+        SENTENCE.to_owned(),
+        fixture_spoken(&fixture_tone(2400, 0.25)),
+    );
+    std::fs::write(dir.join("langdu-words-media"), "").expect("a file in its place");
+    let to = dir.join("langdu-words.tsv");
+
+    let cards = vec![(card("一起"), clips.locate(SENTENCE))];
+
+    assert!(export(cards, &one_word(), &to).is_err());
+    assert!(!to.exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn an_export_with_no_audio_makes_no_folder() {
     let dir = temp_dir("words-export-bare");

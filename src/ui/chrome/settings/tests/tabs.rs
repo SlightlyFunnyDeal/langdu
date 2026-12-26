@@ -246,6 +246,20 @@ fn opened_on(screen: Screen) -> App {
     app
 }
 
+/// Every screen has every tab, a page the dictionaries and the news too.
+#[test]
+fn each_screen_has_every_tab() {
+    for screen in [Screen::Terminal, Screen::Window, Screen::Page] {
+        let mut app = opened_on(screen);
+        for (key, tab) in ('1'..).zip(Tab::ALL) {
+            press_key(&mut app, character(key));
+            settle(&mut app);
+            settle(&mut app);
+            assert!(is_tinted(&mut app, tab), "{key} on {screen:?}");
+        }
+    }
+}
+
 /// Each screen has the rows that set something on it: a face to pick only in
 /// a window, and in a page no processor, translator or folder.
 #[test]
