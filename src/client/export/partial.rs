@@ -4,7 +4,7 @@
 
 use std::ffi::OsStr;
 use std::fs::File;
-use std::io;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -14,17 +14,57 @@ use crate::client::files::{create_locked, remove_if_dead};
 /// and whose it is.
 const PARTIAL: &str = ".part";
 
-/// Starts the file an export to `to` writes, removing what earlier ones
-/// left beside it. Other exports leave it be for as long as the file
-/// answered is open.
-///
-/// # Errors
-///
-/// The file could not be made.
-pub(super) fn start_partial(to: &Path) -> io::Result<(File, PathBuf)> {
-    reap_stale(to);
-    let partial = partial_of(to);
-    Ok((create_locked(&partial)?, partial))
+/// An export's file before it is finished, which other exports leave be for
+/// as long as this is held.
+pub(super) struct Partial {
+    file: File,
+    at: PathBuf,
+}
+
+impl Partial {
+    /// Starts the file an export to `to` writes, making its directory where
+    /// there is none and removing what earlier exports left there.
+    ///
+    /// # Errors
+    ///
+    /// The directory or the file could not be made.
+    pub(super) fn start(to: &Path) -> io::Result<Self> {
+        if let Some(dir) = to.parent().filter(|dir| !dir.as_os_str().is_empty()) {
+            std::fs::create_dir_all(dir)?;
+        }
+        reap_stale(to);
+        let at = partial_of(to);
+        let file = create_locked(&at)?;
+        Ok(Self { file, at })
+    }
+
+    /// Moves the file onto `to`, all of it written.
+    ///
+    /// # Errors
+    ///
+    /// It could not be moved, and is gone.
+    pub(super) fn finish(self, to: &Path) -> io::Result<()> {
+        let moved = std::fs::rename(&self.at, to);
+        if moved.is_err() {
+            self.abandon();
+        }
+        moved
+    }
+
+    /// Takes the file away, the export having come to nothing.
+    pub(super) fn abandon(self) {
+        let _ = std::fs::remove_file(&self.at);
+    }
+}
+
+impl Write for Partial {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.file.write(bytes)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.file.flush()
+    }
 }
 
 /// A name beside `to` for one export's file, which no other export gets:

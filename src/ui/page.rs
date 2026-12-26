@@ -32,6 +32,7 @@ use crate::ui::chrome::open::{Opening, add_open_at_start};
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::chrome::words::land_on_word;
 use crate::ui::halves::draw_halves_again;
+use crate::ui::reading::saved::{Saved, take_in};
 use crate::ui::settings::{Preferences, SaidIn, Screen};
 use crate::ui::voice::playback::sink;
 
@@ -166,14 +167,16 @@ fn zoom_keys() -> impl Iterator<Item = (Key, KeyModifiers)> {
         .flat_map(move |key| holds.map(|held| (Key::Character(key.into()), held)))
 }
 
-/// Opens the books, and notes what else the page's script handed over.
+/// Opens the books, adds the words, and notes what else the page's script handed over.
 fn take_what_was_handed(
     mut opening: Opening,
     mut toasts: ResMut<Toasts>,
     mut preferences: ResMut<Preferences>,
+    mut saved: ResMut<Saved>,
 ) {
     for handed in HANDED.take() {
         match handed {
+            Handed::Chosen(at, bytes) if take_in(&at, &bytes, &mut saved, &mut toasts) => {}
             Handed::Chosen(at, bytes) => {
                 files::hold(at.clone(), bytes);
                 if opening.open_file(&at, &mut toasts) {

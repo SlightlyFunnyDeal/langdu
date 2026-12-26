@@ -87,6 +87,16 @@ export const askForBook = async (path) => {
 
 export const chooseFile = () => document.getElementById('file').click();
 
+/** Downloads `lent` as a file called `name`. */
+export const saveOut = (name, lent) => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([lent]));
+  link.download = name;
+  link.click();
+  // A browser starts reading it only once this call is over.
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+};
+
 /** Opens the text a first visit starts on, which a reader can do without. */
 export const openFirstText = async () => {
   try {

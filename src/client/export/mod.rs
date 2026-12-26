@@ -8,6 +8,7 @@
 //! the next to the same place.
 
 pub mod headless;
+#[cfg_attr(target_arch = "wasm32", path = "partial/page.rs")]
 mod partial;
 #[cfg(test)]
 mod tests;
@@ -24,7 +25,8 @@ use crate::reader::{Book, split_sentences};
 use rust_i18n::t;
 
 use crate::client::cache::{ClipCache, Located, Source, Sourced, TranslationCache};
-use partial::start_partial;
+use crate::client::files;
+use partial::Partial;
 
 /// What an export is called when it is derived from the book's own file.
 const SUFFIX: &str = "audio.epub";
@@ -135,41 +137,44 @@ pub fn carry(
     let failed = |why: std::io::Error| why.to_string();
     let stopped = || t!("export.stopped").into_owned();
 
-    if let Some(dir) = to.parent().filter(|dir| !dir.as_os_str().is_empty()) {
-        std::fs::create_dir_all(dir).map_err(failed)?;
-    }
     let ready = opened(located, englished, stop, told).ok_or_else(stopped)?;
-    let (file, partial) = start_partial(&to).map_err(failed)?;
+    let mut partial = Partial::start(&to).map_err(failed)?;
     let written = write_book(
         book,
         &credits,
         ready,
         // The container copies a clip through in small blocks, each its own
         // write against a bare file, and a book of them is gigabytes.
-        std::io::BufWriter::with_capacity(WRITE_BUFFER, Stoppable { into: &file, stop }),
+        std::io::BufWriter::with_capacity(
+            WRITE_BUFFER,
+            Stoppable {
+                into: &mut partial,
+                stop,
+            },
+        ),
     );
-    let ended = if stop.load(Ordering::Relaxed) {
+    let whole = if stop.load(Ordering::Relaxed) {
         Err(stopped())
     } else {
-        written.map_err(|why| why.to_string()).and_then(|written| {
-            std::fs::rename(&partial, &to).map_err(failed)?;
-            Ok(written)
-        })
+        written.map_err(|why| why.to_string())
     };
-    if ended.is_err() {
-        let _ = std::fs::remove_file(&partial);
+    match whole {
+        Ok(written) => partial.finish(&to).map(|()| written).map_err(failed),
+        Err(why) => {
+            partial.abandon();
+            Err(why)
+        }
     }
-    ended
 }
 
-/// A file that refuses every write once the export is stopped, which is
+/// A writer that refuses every write once the export is stopped, which is
 /// what ends a copy of gigabytes part way.
-struct Stoppable<'a> {
-    into: &'a std::fs::File,
+struct Stoppable<'a, W> {
+    into: &'a mut W,
     stop: &'a AtomicBool,
 }
 
-impl Write for Stoppable<'_> {
+impl<W: Write> Write for Stoppable<'_, W> {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
         if self.stop.load(Ordering::Relaxed) {
             return Err(std::io::Error::other(t!("export.stopped").into_owned()));
@@ -283,7 +288,7 @@ pub fn beside(source: Option<&Path>, book: &Book) -> PathBuf {
 /// What an export written to `to` says it carried.
 #[must_use]
 pub fn done_message(to: &Path, written: &Written) -> String {
-    let path = to.display();
+    let path = files::called(to);
     let (narrated, sentences, translated) =
         (written.narrated, written.sentences, written.translated);
     if sentences == 1 {

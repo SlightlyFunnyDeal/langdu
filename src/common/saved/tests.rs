@@ -49,6 +49,27 @@ fn saving_a_word_again_takes_it_off() {
     assert_eq!(words.saved(), []);
 }
 
+/// Words taken in twice are there once, and one saved already keeps the
+/// sentence it was saved from.
+#[test]
+fn words_taken_in_leave_out_those_already_there() {
+    let mut words = Words::default();
+    words.toggle(saved("一起", "我們一起去公園。"));
+    let mut others = Words::default();
+    others.toggle(saved("天氣", "今天天氣很好。"));
+    others.toggle(saved("一起", "他們一起回家。"));
+
+    assert_eq!(words.take_in(others.clone()), 1);
+    assert_eq!(words.take_in(others), 0);
+
+    let read: Vec<&str> = words
+        .saved()
+        .iter()
+        .map(|saved| saved.sentence.as_str())
+        .collect();
+    assert_eq!(read, ["我們一起去公園。", "今天天氣很好。"]);
+}
+
 /// A list another version wrote, or a reader edited, must survive being
 /// saved to: what is not read is written back as it was.
 #[test]

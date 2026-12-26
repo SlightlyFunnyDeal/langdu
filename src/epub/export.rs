@@ -14,6 +14,7 @@
 use std::io::Write;
 use std::path::PathBuf;
 use std::time::Duration;
+use web_time::{SystemTime, UNIX_EPOCH};
 
 use crate::reader::{Book, PageDirection};
 
@@ -236,11 +237,18 @@ fn opening<'a>(
     translator: Option<&str>,
     lasting: Duration,
 ) -> rbook::epub::EpubEditor<'a> {
+    use rbook::ebook::metadata::datetime::DateTime;
     use rbook::epub::Epub;
     use rbook::epub::metadata::{DetachedEpubMetaEntry as Meta, EpubVersion};
 
+    // Given, since rbook has no clock in a page and leaves out what an EPUB
+    // must say.
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
     let editor = Epub::builder()
         .version(EpubVersion::EPUB3)
+        .modified_date(DateTime::from_unix(now.as_secs() as i64))
         .identifier(identifier(book))
         .title(titled(book))
         .toc_title(titled(book).to_owned())

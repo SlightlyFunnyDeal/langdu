@@ -68,14 +68,14 @@ pub fn export_words(In(args): In<Args>, mut exporting: Exporting) -> Outcome {
             (card, exporting.clips.locate(&word.sentence))
         })
         .collect();
-    let exported = match export(cards, &to) {
+    let exported = match export(cards, exporting.saved.words(), &to) {
         Ok(exported) => exported,
         Err(why) => {
             let path = to.display();
             return Outcome::refused(t!("words.not-exported", path = path, why = why));
         }
     };
-    let whole = files::absolute(&to);
+    let whole = files::absolute(&exported.to);
     let (count, path) = (saved.len(), whole.display());
     exporting
         .toasts

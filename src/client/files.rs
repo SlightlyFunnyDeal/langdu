@@ -209,6 +209,19 @@ fn write_as(partial: &Path, bytes: &[u8], replacing: &Path) -> io::Result<()> {
     file.write_all(bytes)
 }
 
+/// Writes `bytes` at `at`, which the reader named, making its directory where
+/// there is none.
+///
+/// # Errors
+///
+/// The directory cannot be made, or the file cannot be written.
+pub(crate) fn save_out(at: &Path, bytes: &[u8]) -> io::Result<()> {
+    if let Some(dir) = at.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    std::fs::write(at, bytes)
+}
+
 /// Makes the file at `at`, empty and locked for as long as it is open, so
 /// that [`remove_if_dead`] leaves it be. A file system with no locks still
 /// gives the file, and nothing is ever removed from it.

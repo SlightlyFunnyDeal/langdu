@@ -86,6 +86,19 @@ impl Words {
         at.map(|at| self.saved.remove(at)).is_some()
     }
 
+    /// Adds the words of `others` that are not on the list, after those that
+    /// are, answering how many.
+    #[cfg(any(target_arch = "wasm32", test))]
+    pub fn take_in(&mut self, others: Self) -> usize {
+        let had = self.saved.len();
+        for word in others.saved {
+            if !self.holds(&word.word) {
+                self.saved.push(word);
+            }
+        }
+        self.saved.len() - had
+    }
+
     /// The words, oldest first.
     #[must_use]
     pub fn saved(&self) -> &[SavedWord] {

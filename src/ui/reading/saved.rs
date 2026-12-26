@@ -75,6 +75,27 @@ impl Saved {
     }
 }
 
+/// Adds to `saved` the words of the file called `name` with `bytes` in it, if
+/// that is a list or an export of one, and says how many were not there yet;
+/// answers whether it was.
+#[cfg(any(target_arch = "wasm32", test))]
+pub fn take_in(
+    name: &std::path::Path,
+    bytes: &[u8],
+    saved: &mut Saved,
+    toasts: &mut Toasts,
+) -> bool {
+    let Some(others) = crate::client::words::archive::list_in(name, bytes) else {
+        return false;
+    };
+    let of = others.saved().len();
+    match saved.change(|words| words.take_in(others)) {
+        Ok(added) => toasts.say(t!("words.taken-in", added = added, of = of)),
+        Err(why) => toasts.warn(why),
+    }
+    true
+}
+
 /// What saving a word reaches: the word, where it is, and the list.
 #[derive(SystemParam)]
 pub struct Saving<'w> {

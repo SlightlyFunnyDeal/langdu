@@ -42,6 +42,9 @@ extern "C" {
     /// [`hold`] or [`none_came`].
     #[wasm_bindgen(js_name = askForBook)]
     fn ask_for_book(path: &str);
+    /// Has it download `bytes` as a file called `name`.
+    #[wasm_bindgen(js_name = saveOut)]
+    fn download(name: &str, bytes: &[u8]);
     /// Opens the browser's own chooser.
     #[wasm_bindgen(js_name = chooseFile)]
     fn choose_file();
@@ -261,6 +264,17 @@ pub(crate) fn write_whole(at: &Path, bytes: &[u8]) -> io::Result<()> {
         .duration_since(SystemTime::UNIX_EPOCH)
         .unwrap_or_default();
     store(&at.to_string_lossy(), bytes, since.as_millis() as f64);
+    Ok(())
+}
+
+/// Downloads `bytes` as a file called as `at` is, wherever the browser puts
+/// what it downloads.
+///
+/// # Errors
+///
+/// None here.
+pub(crate) fn save_out(at: &Path, bytes: &[u8]) -> io::Result<()> {
+    download(&called(at).to_string(), bytes);
     Ok(())
 }
 

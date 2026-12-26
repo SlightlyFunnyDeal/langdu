@@ -8,7 +8,7 @@ use crate::client::fixtures::{fixture_spoken, fixture_tone, temp_dir};
 
 const SENTENCE: &str = "我們一起去公園。";
 
-fn one_word() -> Words {
+pub(super) fn one_word() -> Words {
     let mut words = Words::default();
     words.toggle(SavedWord {
         word: "一起".to_owned(),
@@ -106,8 +106,12 @@ fn an_export_copies_the_clips_it_found_and_names_them_in_the_cards() {
     assert!(spoken.is_some(), "the fixture's clip was not found");
     let to = dir.join("out").join("langdu-words.tsv");
 
-    let exported =
-        export(vec![(card("一起"), spoken), (card("公園"), None)], &to).expect("it is written");
+    let exported = export(
+        vec![(card("一起"), spoken), (card("公園"), None)],
+        &one_word(),
+        &to,
+    )
+    .expect("it is written");
 
     assert_eq!(exported.with_audio, 1);
     let media = dir.join("out").join("langdu-words-media");
@@ -143,9 +147,9 @@ fn an_export_with_no_audio_makes_no_folder() {
     let dir = temp_dir("words-export-bare");
     let to = dir.join("langdu-words.tsv");
 
-    let exported = export(vec![(card("一起"), None)], &to).expect("it is written");
+    let exported = export(vec![(card("一起"), None)], &one_word(), &to).expect("it is written");
 
-    assert_eq!(exported.media, None);
+    assert_eq!((exported.to, exported.media), (to, None));
     assert!(!dir.join("langdu-words-media").exists());
     let _ = std::fs::remove_dir_all(&dir);
 }

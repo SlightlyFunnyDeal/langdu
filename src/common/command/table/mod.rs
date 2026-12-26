@@ -14,11 +14,16 @@ pub mod words;
 use crate::common::command::{CommandSpec, Param, Source};
 
 /// Where an export is written. Typed rather than picked, and optional: a
-/// reader who names nothing gets the file named after the book's own.
-const PATH_PARAM: &[Param] = &[Param {
-    name: "path",
-    source: Source::Free,
-}];
+/// reader who names nothing gets the file named after the book's own. A
+/// browser puts what it downloads where it likes, so a page asks for none.
+const PATH_PARAM: &[Param] = if IN_A_PAGE {
+    &[]
+} else {
+    &[Param {
+        name: "path",
+        source: Source::Free,
+    }]
+};
 
 const SHIFT_PARAM: &[Param] = &[Param {
     name: "shift",
@@ -146,8 +151,6 @@ pub const IN_A_PAGE: bool = cfg!(target_arch = "wasm32");
 const NOT_IN_A_PAGE: &[&str] = &[
     other::QUIT.name,
     book::CLIPBOARD_OPEN.name,
-    book::EXPORT.name,
-    words::WORDS_EXPORT.name,
     words::WORD_SPEAK.name,
     words::RETRANSLATE.name,
     words::TRANSLATE_CHAPTER.name,
@@ -237,17 +240,17 @@ mod tests {
     }
 
     /// The palette, the sheet and the keys all read what is left, so what
-    /// needs a file or a translator is gone from each at once,
+    /// needs a translator or another dictionary is gone from each at once,
     /// and what only reads stays.
     #[test]
     fn a_page_has_no_command_it_cannot_do() {
         let left: Vec<&str> = commands_in(true).map(|spec| spec.name).collect();
 
         assert_eq!(left.len(), COMMANDS.len() - NOT_IN_A_PAGE.len());
-        for gone in ["quit", "export", "words-export", "translate-book"] {
+        for gone in ["quit", "dictionary-import", "translate-book"] {
             assert!(!left.contains(&gone), "{gone} is in a page");
         }
-        for kept in ["book-open", "news-open", "playback-toggle", "fetch"] {
+        for kept in ["book-open", "export", "words-export", "news-open", "fetch"] {
             assert!(left.contains(&kept), "{kept} is not in a page");
         }
         assert_eq!(commands().count(), COMMANDS.len(), "the installed reader");
