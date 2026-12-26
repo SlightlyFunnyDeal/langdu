@@ -12,7 +12,7 @@
 //! kept in [`Picked`] rather than read off the rows, which go as the
 //! overlay closes.
 
-use crate::common::command::{other, voice};
+use crate::common::command::{IN_A_PAGE, other, voice};
 use bevy_ecs::change_detection::DetectChanges;
 use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::prelude::{
@@ -95,12 +95,13 @@ impl TerminalWidget for Nothing {
 
 /// What the empty state says: how to queue something, by the keys bound.
 fn nothing_queued(keys: &Keys) -> String {
-    t!(
-        "jobs.empty",
-        play = keys.key_for(PLAYBACK).unwrap_or_default(),
-        palette = keys.key_for(other::PALETTE_OPEN.name).unwrap_or_default()
-    )
-    .into_owned()
+    let play = keys.key_for(PLAYBACK).unwrap_or_default();
+    let palette = keys.key_for(other::PALETTE_OPEN.name).unwrap_or_default();
+    if IN_A_PAGE {
+        t!("jobs.empty-in-a-page", play = play, palette = palette).into_owned()
+    } else {
+        t!("jobs.empty", play = play, palette = palette).into_owned()
+    }
 }
 
 /// The command whose key reads aloud, which queues the chapter read.

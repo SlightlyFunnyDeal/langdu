@@ -7,7 +7,7 @@
 //! allocation is words rather than silence, which is worse: nothing about
 //! it says it was never computed.
 
-use std::time::Instant;
+use web_time::Instant;
 
 use crate::common::batch::{Batch, longest_row};
 use crate::tts::{Filters, TranslateOptions, Translator};

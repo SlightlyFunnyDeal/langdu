@@ -134,6 +134,12 @@ impl Spoken {
         &self.encoded
     }
 
+    /// The encoded sound alone, the rest let go of.
+    #[must_use]
+    pub fn into_encoded(self) -> Vec<u8> {
+        self.encoded
+    }
+
     /// How long it sounds for.
     #[must_use]
     pub fn lasting(&self) -> Duration {

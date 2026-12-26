@@ -4,9 +4,10 @@
 
 use std::path::Path;
 
-use crate::client::fetch::onnx;
+use crate::client::fetch::onnx::{self, Tensor};
 
 use pytorch_reader::{DType, PytorchReader};
+use safetensors::SafeTensorError;
 use safetensors::tensor::{Dtype, TensorView};
 
 /// Writes every tensor of `checkpoint` to `to`.
@@ -45,17 +46,32 @@ pub fn write_safetensors(checkpoint: &Path, to: &Path) -> Result<(), String> {
 ///
 /// The model does not read, or `to` cannot be written.
 pub fn write_onnx_weights(model: &Path, to: &Path) -> Result<(), String> {
-    let bytes = std::fs::read(model).map_err(|error| error.to_string())?;
-    let tensors = onnx::tensors(&bytes)?;
-    let views = tensors
-        .iter()
-        .map(|tensor| {
-            TensorView::new(Dtype::F32, tensor.shape.clone(), tensor.raw)
-                .map(|view| (tensor.name.as_str(), view))
-                .map_err(|error| error.to_string())
-        })
-        .collect::<Result<Vec<_>, String>>()?;
+    let model = std::fs::read(model).map_err(|error| error.to_string())?;
+    let tensors = onnx::tensors(&model)?;
+    let views = views(&tensors).map_err(|error| error.to_string())?;
     safetensors::serialize_to_file(views, None, to).map_err(|error| error.to_string())
+}
+
+/// Every weight of the ONNX model in `model`, as safetensors.
+///
+/// # Errors
+///
+/// The model does not read.
+#[cfg(target_arch = "wasm32")]
+pub fn onnx_weights(model: &[u8]) -> Result<Vec<u8>, String> {
+    let tensors = onnx::tensors(model)?;
+    let views = views(&tensors).map_err(|error| error.to_string())?;
+    safetensors::serialize(views, None).map_err(|error| error.to_string())
+}
+
+/// Each of `tensors` as safetensors takes it, by its name.
+fn views<'a>(tensors: &'a [Tensor<'a>]) -> Result<Vec<(&'a str, TensorView<'a>)>, SafeTensorError> {
+    (tensors.iter())
+        .map(|tensor| {
+            let view = TensorView::new(Dtype::F32, tensor.shape.clone(), tensor.raw)?;
+            Ok((tensor.name.as_str(), view))
+        })
+        .collect()
 }
 
 const fn dtype_of(dtype: DType) -> Dtype {

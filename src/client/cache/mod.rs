@@ -27,12 +27,11 @@ pub use crate::client::cache::locating::{Located, Source, Sourced};
 pub use crate::client::cache::translation::TranslationCache;
 use crate::client::files;
 
-/// How many clips are held in memory while a disk stands behind them. The
-/// disk is what makes a small number enough: reading ahead walks a whole
-/// text, and a book of clips kept in full would be a book of megabytes.
-/// With no disk, memory is the only record of what was spoken, so nothing
-/// is let go: a clip forgotten there would be asked for again, and a
-/// chapter longer than this would never be finished.
+/// How many clips are held in memory ready to be played: reading ahead walks
+/// a whole text, and each second of a clip is 48 kB so held. The disk has the
+/// others, or, where there is none to have them, memory does as they are
+/// encoded, a twelfth as large: a clip let go for good would be asked for
+/// again, and a chapter longer than this would never be finished.
 const IN_MEMORY: usize = 64;
 
 /// One sentence's audio, as a sink plays it.
@@ -81,6 +80,9 @@ pub struct ClipCache {
     clips: HashMap<String, Spoken>,
     /// What is in `clips`, oldest first, so the map stays bounded.
     order: VecDeque<String>,
+    /// The clips let out of `clips` that the disk does not have, encoded,
+    /// and how long each sounds.
+    packed: HashMap<String, (Vec<u8>, Duration)>,
     store: Store,
     /// Everything besides the words that decides how a sentence sounds.
     voice: String,
@@ -104,6 +106,7 @@ impl ClipCache {
         Self {
             clips: HashMap::new(),
             order: VecDeque::new(),
+            packed: HashMap::new(),
             store: Store::open(dir, CLIP),
             voice,
         }
@@ -114,20 +117,21 @@ impl ClipCache {
     /// directory holds is not read again, since every voice shares it.
     pub fn voice_as(&mut self, voice: String) {
         self.voice = voice;
-        self.clips.clear();
-        self.order.clear();
+        self.let_go();
     }
 
     /// Whether `sentence` has been spoken already, here or in a session
     /// before this one.
     #[must_use]
     pub fn holds(&self, sentence: &str) -> bool {
-        self.clips.contains_key(sentence) || self.store.holds(self.fingerprint(sentence))
+        self.clips.contains_key(sentence)
+            || self.packed.contains_key(sentence)
+            || self.store.holds(self.fingerprint(sentence))
     }
 
     /// The clip that reads `sentence`, ready for the sink.
     ///
-    /// Memory first, then disk, which is then kept in memory. A file that
+    /// Memory first, then disk, which is then held in memory. A file that
     /// cannot be read is forgotten rather than reported: the sentence goes
     /// back to being one nobody has spoken, so the next look asks the voice
     /// for it. Saying it is held while refusing to give it back would stop
@@ -137,8 +141,11 @@ impl ClipCache {
         if let Some(kept) = self.clips.get(sentence) {
             return Some(Clip::of(kept));
         }
-        let at = self.file_for(sentence)?;
-        let Some(kept) = files::read(&at).ok().and_then(opus::decode) else {
+        let encoded = match self.packed.remove(sentence) {
+            Some((encoded, _)) => Some(encoded),
+            None => files::read(&self.file_for(sentence)?).ok(),
+        };
+        let Some(kept) = encoded.and_then(opus::decode) else {
             self.forget(sentence);
             return None;
         };
@@ -177,6 +184,7 @@ impl ClipCache {
         if self.clips.remove(sentence).is_some() {
             self.order.retain(|kept| kept != sentence);
         }
+        self.packed.remove(sentence);
         let name = self.fingerprint(sentence);
         self.store.remove(name);
     }
@@ -188,29 +196,35 @@ impl ClipCache {
     /// clearing the cache is clearing the directory. Files it did not name
     /// are left where they are.
     pub fn forget_all(&mut self) {
-        self.clips.clear();
-        self.order.clear();
+        self.let_go();
         self.store.clear();
     }
 
-    /// Holds a clip in memory, letting the oldest the disk has go once
-    /// there are enough. One that never reached the disk is kept, since
-    /// memory is then the only record of it.
+    /// Lets go of every clip memory holds.
+    fn let_go(&mut self) {
+        self.clips.clear();
+        self.order.clear();
+        self.packed.clear();
+    }
+
+    /// Holds a clip in memory, letting the oldest go once there are enough:
+    /// packed where it never reached the disk, memory then being the only
+    /// record of it.
     fn keep(&mut self, sentence: String, kept: Spoken) {
         if self.clips.insert(sentence.clone(), kept).is_none() {
             self.order.push_back(sentence);
         }
-        while self.order.len() > IN_MEMORY {
-            let Some(at) = self
-                .order
-                .iter()
-                .position(|held| self.store.holds(self.fingerprint(held)))
-            else {
-                return;
-            };
-            if let Some(oldest) = self.order.remove(at) {
-                self.clips.remove(&oldest);
-            }
+        if self.order.len() <= IN_MEMORY {
+            return;
+        }
+        let Some(oldest) = self.order.pop_front() else {
+            return;
+        };
+        if let Some(clip) = self.clips.remove(&oldest)
+            && !self.store.holds(self.fingerprint(&oldest))
+        {
+            let lasting = clip.lasting();
+            self.packed.insert(oldest, (clip.into_encoded(), lasting));
         }
     }
 

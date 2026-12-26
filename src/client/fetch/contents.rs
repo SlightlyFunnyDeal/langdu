@@ -8,6 +8,7 @@ use super::manifest::{
     TRANSLATOR, TRANSLATOR_1_7B, VOICE,
 };
 use super::{Fetchable, PART, convert};
+use crate::client::files;
 use crate::client::voice::{KOKORO_WEIGHTS, PRIMETTS_WEIGHTS};
 
 /// Everything one fetch downloads.
@@ -47,6 +48,14 @@ impl Contents {
         let weights = self.weights.as_ref().map(|weights| weights.file);
         let files = self.files.into_iter().flatten().chain(weights);
         files.map(|file| file.bytes).sum()
+    }
+
+    /// Each file it downloads, the weights last, with where what is read of
+    /// it is kept under `root`.
+    pub(super) fn published(&self, root: &Path) -> impl Iterator<Item = (&'static File, PathBuf)> {
+        let files = self.files.into_iter().flatten();
+        let files = files.map(|file| (file, file.under(root)));
+        files.chain((self.weights.iter()).map(|weights| (weights.file, weights.kept_under(root))))
     }
 }
 
@@ -91,23 +100,16 @@ impl Fetchable {
         if self.is_built_in() {
             return 0;
         }
-        let contents = self.contents();
-        let files = contents.files.into_iter().flatten();
-        let weights = contents
-            .weights
-            .iter()
-            .filter(|weights| !weights.kept_under(root).is_file())
-            .map(|weights| weights.file);
-        files
-            .chain(weights)
-            .map(|file| bytes_missing_of(file, root))
+        (self.contents().published(root))
+            .filter(|(_, at)| !files::exists(at))
+            .map(|(file, _)| bytes_missing_of(file, root))
             .sum()
     }
 }
 
 fn bytes_missing_of(file: &File, root: &Path) -> u64 {
     let to = file.under(root);
-    if to.is_file() {
+    if files::exists(&to) {
         return 0;
     }
     let held = std::fs::metadata(to.with_added_extension(PART)).map_or(0, |part| part.len());

@@ -4,7 +4,7 @@
 //! to a crash is one the reader believes they still have.
 
 use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
+use web_time::{SystemTime, UNIX_EPOCH};
 
 use crate::client::words::rewrite;
 use crate::common::command::{Args, Outcome};

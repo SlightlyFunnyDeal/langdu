@@ -5,7 +5,7 @@
 mod unlisted;
 
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use web_time::SystemTime;
 
 use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::prelude::{
@@ -179,6 +179,10 @@ pub fn remove_recent(_: In<Args>, mut forgetting: Forgetting) -> Outcome {
     let naming = &forgetting.naming;
     let others = (forgetting.shelf.books().iter()).filter(|book| !book.is_from(&row.origin));
     let (message, copy) = match naming.copies.copy_of(&row.origin) {
+        None if files::keeps_book(&row.origin) => (
+            t!("confirm.remove-recent.message", title = row.title),
+            Some(row.origin.clone()),
+        ),
         None => (t!("confirm.remove-recent.forget", title = row.title), None),
         Some(copy) if naming.named(others).contains(&copy) => {
             (t!("confirm.remove-recent.kept", title = row.title), None)

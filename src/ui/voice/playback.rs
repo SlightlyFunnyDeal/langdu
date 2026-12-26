@@ -12,17 +12,17 @@ use std::ops::Range;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{Sender, channel};
-use std::thread;
 use std::time::Duration;
 
 pub use crate::client::cache::Clip;
 
-use crate::client::device::outlived_here;
 use crate::common::clip::Mark;
 use crate::ui::voice::resting::{Rests, Shown};
 use bevy_ecs::prelude::{Local, Message, MessageWriter, Res, ResMut, Resource};
 
-mod sink;
+#[cfg_attr(target_arch = "wasm32", path = "playback/sink/page.rs")]
+pub(crate) mod sink;
+mod sounding;
 
 /// How long a clip is silent before it sounds, and after.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -85,14 +85,7 @@ impl Player {
     pub fn spawn() -> Self {
         let (commands, inbox) = channel();
         let shared = Arc::new(Shared::default());
-        let reported = Arc::clone(&shared);
-        thread::Builder::new()
-            .name("playback".into())
-            .spawn(move || {
-                outlived_here();
-                sink::run(&inbox, &reported);
-            })
-            .expect("spawning the playback thread");
+        sink::start(inbox, Arc::clone(&shared));
         Self { commands, shared }
     }
 

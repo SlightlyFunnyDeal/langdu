@@ -6,21 +6,9 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::Receiver;
 
-use crate::client::background;
-use crate::client::fetch::{Fetchable, Fetched, fetch};
+use crate::client::fetch::{Fetchable, Said, begin};
 use crate::client::paths::data_dir;
-use crate::client::shelf::Staged;
-use crate::client::wake::{self, Waking};
-
-/// What the thread says as it goes.
-#[derive(Debug)]
-pub enum Said {
-    /// This much of it is there, as a whole percent.
-    Arriving(u8),
-    /// The fetch is over and nothing more is written: what it staged, for a
-    /// dictionary, or why it failed.
-    Ended(Result<Option<Staged>, String>),
-}
+use crate::client::wake;
 
 /// What fetches a piece.
 #[derive(Debug)]
@@ -66,9 +54,7 @@ impl PieceReach {
         match &self.doing {
             Doing::Thread => {
                 let (root, dir) = (self.root.clone(), dir.to_owned());
-                background::start("langdu-fetch", move || {
-                    fetch_saying(what, &root, &dir, &stop, &says);
-                })?;
+                begin(what, root, dir, stop, says)?;
             }
             #[cfg(test)]
             Doing::Doubled(started) => started
@@ -80,18 +66,6 @@ impl PieceReach {
     }
 }
 
-/// Fetches `what` under `root` until `stop` is set, staging a dictionary in
-/// `dir`, and tells `says` how far it has got and how it ended.
-fn fetch_saying(what: Fetchable, root: &Path, dir: &Path, stop: &AtomicBool, says: &Waking<Said>) {
-    let mut say = |did| {
-        if let Fetched::Arriving(percent) = did {
-            let _ = says.send(Said::Arriving(percent));
-        }
-    };
-    let ended = fetch(what, root, stop, &mut say).and_then(|()| what.staged_from(root, dir));
-    let _ = says.send(Said::Ended(ended));
-}
-
 /// A fetch started under test, answered by whatever its `says` is sent.
 #[cfg(test)]
 #[derive(Debug)]
@@ -101,7 +75,7 @@ pub struct PieceDouble {
     /// The stop its thread would look at.
     pub stop: Arc<AtomicBool>,
     /// What its thread would say.
-    pub says: Waking<Said>,
+    pub says: wake::Waking<Said>,
 }
 
 #[cfg(test)]

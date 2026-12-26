@@ -339,3 +339,25 @@ fn a_book_left_with_the_reading_held_reopens_on_the_focus() {
     assert_eq!(focused_span(&resumed), left_on);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// A page writes a place down as it is read, but no more often than it is
+/// told; the installed reader waits until the chapter or the book is left.
+#[test]
+fn a_place_is_due_once_it_has_moved_and_the_time_has_gone_by() {
+    let every = Some(Duration::from_secs(2));
+    let start = Instant::now();
+    let after = |millis| start + Duration::from_millis(millis);
+    let place = |offset| Some(Place { chapter: 0, offset });
+    let mut bookmarks = Bookmarks::default();
+    assert!(!bookmarks.is_due(start, every), "there is no place yet");
+
+    bookmarks.at = place(3);
+    assert!(bookmarks.is_due(start, every), "the first is due at once");
+    assert!(!bookmarks.is_due(start, None), "the installed reader waits");
+
+    (bookmarks.written, bookmarks.written_at) = (bookmarks.at, Some(start));
+    assert!(!bookmarks.is_due(after(5000), every), "it has not moved");
+    bookmarks.at = place(6);
+    assert!(!bookmarks.is_due(after(1999), every), "it is too soon");
+    assert!(bookmarks.is_due(after(2000), every));
+}

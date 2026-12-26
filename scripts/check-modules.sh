@@ -5,8 +5,9 @@
 # source, comments left out, so it sees `#[cfg(test)]` code too, but not what
 # a dependency reaches on its own. Files not yet added count too. It also
 # holds the files a reader keeps to the one module that reads and writes
-# them and the threads that answer later to the one that starts them, tests
-# left out, and every source file to the size limit.
+# them, the threads that answer later to the one that starts them and the
+# clock to the one a browser has, tests left out, and every source file to
+# the size limit.
 set -eu
 set -f
 
@@ -38,7 +39,7 @@ forbid() {
   report "$2 must not name $1" "$(named "$1" "$2")"
 }
 
-forbid "$FRONTEND|crate::(client|ui|cli)" "$LIBRARIES"
+forbid "$FRONTEND|crate::(client|ui|cli|web)" "$LIBRARIES"
 # A grouped path, `crate::{tts::X}`, would slip past the rules below.
 forbid 'crate::\{[^}]*' "$LIBRARIES"
 # Nor may a library climb by `super::super`: from most of its files that
@@ -47,7 +48,11 @@ forbid 'crate::\{[^}]*' "$LIBRARIES"
 forbid 'super::super' "$LIBRARIES"
 forbid 'super::\{[^}]*super' "$LIBRARIES"
 # The client is what a frontend shares and an export runs with no screen.
-forbid "$FRONTEND|crate::(ui|cli)" src/client
+forbid "$FRONTEND|crate::(ui|cli|web)" src/client
+# Each of the two ways in names the interface, which names neither.
+forbid 'crate::(cli|web)' src/ui
+forbid 'crate::web' src/cli
+forbid 'crate::cli' src/web
 # The parser is the command's alone: everything else takes plain settings.
 forbid clap "src :!src/cli"
 # The libraries' own order: the dictionary under the reader, the reader
@@ -58,13 +63,13 @@ forbid 'crate::(tts|common)' src/epub
 forbid 'crate::(tts|epub)' src/common
 forbid 'crate::(dictionary|reader|epub|common)' src/tts
 
-# The lines of the client and the interface that match `$1`, but for the
+# The lines of the client, the interface and the page that match `$1`, but for the
 # files under the paths in `$2`, tests, and comments. A test module written in
 # its file is its last item, so a file is read up to there.
 reached() {
   # shellcheck disable=SC2086
   git ls-files --cached --others --exclude-standard -- \
-    'src/client/*.rs' 'src/ui/*.rs' $(printf ' :!%s' $2) \
+    'src/client/*.rs' 'src/ui/*.rs' 'src/web/*.rs' $(printf ' :!%s' $2) \
     ':!*/tests/*' ':!*/tests.rs' ':!*/fixtures.rs' ':!*/round_trip.rs' \
     ':!src/ui/test_harness*' |
     xargs -r awk '
@@ -86,8 +91,8 @@ only_through() {
 # what is fetched, too large to hold; the clips; what is written for others,
 # the export and an import being staged; and the machine itself.
 only_through \
-  '(^|[^[:alnum:]_])(std::fs|fs::|File::|OpenOptions)|\.(exists|try_exists|is_file|is_dir|metadata|symlink_metadata|canonicalize|read_dir)\(\)' \
-  'src/client/files.rs src/client/cache/disk.rs src/client/card.rs src/client/export
+  '(^|[^[:alnum:]_])(std::fs|fs::|File::|OpenOptions)|std::path::absolute|\.(exists|try_exists|is_file|is_dir|metadata|symlink_metadata|canonicalize|read_dir)\(\)' \
+  'src/client/files.rs src/client/files src/client/cache/disk.rs src/client/card.rs src/client/export
    src/client/fetch src/client/log.rs src/client/recordings
    src/client/shelf/staging.rs src/client/voice src/client/words.rs
    src/ui/desktop' \
@@ -101,8 +106,14 @@ only_through \
   '(^|[^[:alnum:]_])thread::(\{[^}]*)?(Builder|spawn|scope)' \
   'src/client/background.rs src/client/shelf/loading.rs src/client/voice
    src/ui/chrome/settings/picker/sampling.rs src/ui/desktop
-   src/ui/voice/playback.rs' \
+   src/ui/voice/playback' \
   'work that answers later is started by client::background'
+
+# std's clocks compile for a page of a browser and panic when they are read.
+only_through \
+  'std::time::(\{[^}]*)?(Instant|SystemTime)' \
+  'src/client/voice/bench' \
+  'the clock is read through web_time'
 
 # A file of more than 500 lines is split, not let past.
 long=$(git ls-files --cached --others --exclude-standard -- '*.rs' |

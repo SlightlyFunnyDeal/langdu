@@ -5,7 +5,7 @@
 //! beside the reading: a card holds one.
 
 use std::collections::HashMap;
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
 use crate::client::cache::{Clip, ClipCache as Scratch, TranslationCache};
 use crate::client::voice::{SAMPLE, Speech as ClientSpeech, SynthesisThread, VoiceKind};

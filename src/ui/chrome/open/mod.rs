@@ -14,6 +14,7 @@ mod tests;
 use crate::common::command::{Args, Outcome, book};
 use std::path::{Path, PathBuf};
 
+use crate::client::files;
 use crate::client::open::{load_book, page_named};
 use crate::reader::Book;
 use bevy_app::{App, Update};
@@ -100,8 +101,8 @@ pub fn open_url(registry: &Registry, commands: &mut Commands, url: &str) {
 }
 
 /// Opens the books read before over the welcome where the session was
-/// started with no book, or the picker where none has been read: there is
-/// nothing else to do until one is opened.
+/// started with no book, or where none has been read a page's first text,
+/// or else the picker: there is nothing else to do until one is opened.
 fn open_at_start(
     opened: Res<Opened>,
     (mut shelf, bookmarks): (ResMut<Shelf>, Res<Bookmarks>),
@@ -112,12 +113,11 @@ fn open_at_start(
         return;
     }
     shelf.refresh(&bookmarks);
-    let way = if shelf.books().is_empty() {
-        BOOK_OPEN
-    } else {
-        RECENT_OPEN
-    };
-    registry.run_line(&mut commands, way);
+    if !shelf.books().is_empty() {
+        registry.run_line(&mut commands, RECENT_OPEN);
+    } else if !files::open_first_text() {
+        registry.run_line(&mut commands, BOOK_OPEN);
+    }
 }
 
 /// The commands a session given no book starts on.
@@ -240,9 +240,13 @@ impl<'w> Opening<'w, '_> {
     /// has what it carries of its own read in, the way a book opened at the
     /// start does.
     pub fn open_file(&mut self, path: &Path, toasts: &mut Toasts) -> bool {
+        if files::asked_for(path) {
+            self.close_ways();
+            return true;
+        }
         match load_book(path, self.library.copies().as_kept()) {
             Ok(loaded) => {
-                let origin = std::path::absolute(path).unwrap_or_else(|_| PathBuf::from(path));
+                let origin = files::absolute(path);
                 self.open(loaded.book, Some(origin.clone()));
                 if loaded.is_epub {
                     self.narration.from = Some(origin);

@@ -60,7 +60,7 @@ use crate::ui::chrome::command::registry::Registry;
 use crate::ui::chrome::open::add_open_at_start;
 use crate::ui::chrome::settings::Sampling;
 use crate::ui::chrome::theme::Theme;
-use crate::ui::settings::Preferences;
+use crate::ui::settings::{Preferences, Screen};
 use crate::ui::voice::playback::Playing;
 use crate::ui::voice::transport::Transport;
 
@@ -219,7 +219,7 @@ fn dress(app: &mut App) {
 fn dress_headless(app: &mut App) {
     app.world_mut()
         .resource_mut::<Preferences>()
-        .draw_in_window();
+        .draw_on(Screen::Window);
     cells::plugin(app);
     faces::plugin(app);
     keys::plugin(app);

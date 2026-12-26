@@ -14,7 +14,10 @@
 use std::fs::File;
 use std::io::{self, Read, Seek, Write};
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use web_time::SystemTime;
+
+#[cfg(test)]
+mod shelf;
 
 /// What a file is called before it is finished.
 pub(crate) const PARTIAL: &str = "partial";
@@ -78,6 +81,47 @@ pub(crate) fn list(dir: &Path) -> Vec<PathBuf> {
 /// The file `at` leads to where it is a link, else `at` itself.
 pub(crate) fn resolved(at: &Path) -> PathBuf {
     std::fs::canonicalize(at).unwrap_or_else(|_| at.to_owned())
+}
+
+/// The whole path of `at`, read from the working directory, or `at` itself
+/// where that is not to be had.
+pub(crate) fn absolute(at: &Path) -> PathBuf {
+    std::path::absolute(at).unwrap_or_else(|_| at.to_owned())
+}
+
+/// Whether something else than the reader's own picker chooses a file:
+/// nothing does, where it can read directories itself.
+pub(crate) const fn choose() -> bool {
+    false
+}
+
+/// Whether a text to start on is on its way to a reader who has read none:
+/// only a page of a browser has one.
+pub(crate) const fn open_first_text() -> bool {
+    false
+}
+
+/// Whether the book at `at` has been asked for, to be opened once it comes:
+/// never here, where a file is read from the disk. A page of a browser asks
+/// for its own.
+pub(crate) const fn asked_for(_: &Path) -> bool {
+    false
+}
+
+/// Whether a book asked for has yet to come, which none has.
+pub(crate) const fn is_awaiting_book() -> bool {
+    false
+}
+
+/// Whether the book at `at` is a copy kept for the reader, rather than a file
+/// of their own: never, on a disk.
+pub(crate) const fn keeps_book(_: &Path) -> bool {
+    false
+}
+
+/// What the file at `at` is called to the reader: by its path.
+pub(crate) fn called(at: &Path) -> impl std::fmt::Display {
+    at.display()
 }
 
 /// Takes the file at `at` away.

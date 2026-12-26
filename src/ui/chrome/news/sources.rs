@@ -4,7 +4,7 @@
 //! is here too.
 
 use std::borrow::Cow;
-use std::time::SystemTime;
+use web_time::SystemTime;
 
 use crate::client::news::Saved;
 use crate::common::command::{Args, Outcome};

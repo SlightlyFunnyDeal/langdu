@@ -6,13 +6,16 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::time::Duration;
+
+use web_time::{Instant, SystemTime};
 
 use crate::reader::Book;
 use bevy_ecs::change_detection::DetectChanges;
 use bevy_ecs::prelude::{MessageReader, Res, ResMut, Resource};
 
 use crate::client::files::{self, read_text, write_whole};
+use crate::common::command::IN_A_PAGE;
 use crate::common::naming::{book_name, named};
 use crate::ui::book::opened::Opened;
 use crate::ui::reading::navigate::Focused;
@@ -40,6 +43,8 @@ pub struct Bookmarks {
     at: Option<Place>,
     /// The last place written down, so the same one is not written twice.
     written: Option<Place>,
+    /// When it was.
+    written_at: Option<Instant>,
     /// Which byte each chapter left this session was left at, which is not
     /// written down: a book reopens at its one place.
     left: HashMap<usize, usize>,
@@ -63,6 +68,7 @@ impl Bookmarks {
             origin,
             at: None,
             written: None,
+            written_at: None,
             left: HashMap::new(),
             jumped_from: Vec::new(),
         };
@@ -135,6 +141,15 @@ impl Bookmarks {
         self.at
             .filter(|at| self.written != Some(*at))
             .is_some_and(|place| self.remember(place, opened))
+    }
+
+    /// Whether where the reader is has yet to be written down and `every`
+    /// has gone by since a place last was. Never without one.
+    fn is_due(&self, now: Instant, every: Option<Duration>) -> bool {
+        let is_unwritten = self.at.is_some() && self.at != self.written;
+        every.is_some_and(|every| {
+            is_unwritten && (self.written_at).is_none_or(|at| now.duration_since(at) >= every)
+        })
     }
 
     /// Notes where the reader is in `chapter`, the one open, as where it was
@@ -319,8 +334,16 @@ fn recent_in(read: &str, read_at: SystemTime, file: PathBuf) -> Option<Recent> {
     })
 }
 
+/// How often a place that changed is written down as it is read: in a page
+/// of a browser, whose tab may be closed without a word.
+const WRITTEN_EVERY: Option<Duration> = if IN_A_PAGE {
+    Some(Duration::from_secs(2))
+} else {
+    None
+};
+
 /// Follows where the reader is, writing it down whenever they leave a
-/// chapter or the reader itself.
+/// chapter or the reader itself, and in a page as they read.
 ///
 /// Written on those two rather than every keypress: a bookmark is only read
 /// once a session, so writing one per word would be a file write a frame
@@ -338,7 +361,8 @@ pub fn remember_place(
 ) {
     let is_leaving = leaving.read().count() > 0;
     let has_moved = opened.is_changed() || focused.is_changed() || transport.is_changed();
-    if !has_moved && !is_leaving {
+    let now = Instant::now();
+    if !has_moved && !is_leaving && !bookmarks.is_due(now, WRITTEN_EVERY) {
         return;
     }
     let sounding = transport
@@ -355,10 +379,13 @@ pub fn remember_place(
     }
     // A newly inserted resource counts as changed, so the first frame of
     // every session would otherwise write back the place it just read.
-    if (!opened.is_changed() && !is_leaving) || bookmarks.written == Some(place) {
+    let is_put_down = opened.is_changed() || is_leaving;
+    let is_due = is_put_down || bookmarks.is_due(now, WRITTEN_EVERY);
+    if !is_due || bookmarks.written == Some(place) {
         return;
     }
     bookmarks.written = Some(place);
+    bookmarks.written_at = Some(now);
     if bookmarks.remember(place, &opened) {
         shelf.mark_stale();
     }

@@ -2,5 +2,15 @@
 [target.'cfg(all(target_os = "windows", target_env = "msvc"))']
 rustflags = ["-C", "target-feature=+crt-static"]
 
+# A page of a browser: SIMD for the voice, which any browser that draws the page
+# has, and random numbers asked of the browser.
+[target.wasm32-unknown-unknown]
+rustflags = [
+  "-C",
+  "target-feature=+simd128",
+  "--cfg",
+  'getrandom_backend="wasm_js"',
+]
+
 [alias]
 cov = "llvm-cov --all-features --summary-only"

@@ -4,6 +4,7 @@
 use std::path::PathBuf;
 
 use crate::client::cache::Sourced;
+use crate::client::files;
 use crate::client::shelf::names;
 use crate::client::words::{EXPORT_NAME, export};
 use crate::common::command::{Args, Outcome};
@@ -74,7 +75,7 @@ pub fn export_words(In(args): In<Args>, mut exporting: Exporting) -> Outcome {
             return Outcome::refused(t!("words.not-exported", path = path, why = why));
         }
     };
-    let whole = std::path::absolute(&to).unwrap_or(to);
+    let whole = files::absolute(&to);
     let (count, path) = (saved.len(), whole.display());
     exporting
         .toasts

@@ -128,17 +128,24 @@ fn only_so_many_clips_are_held_in_memory() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-/// With no disk, memory is all there is, so nothing spoken is let go.
+/// With no disk, memory is all there is, so nothing spoken is let go: the
+/// oldest is packed away, and unpacked when it is asked for.
 #[test]
 fn every_clip_is_held_with_no_disk_behind_them() {
     let mut cache = ClipCache::default();
 
     for sentence in 0..IN_MEMORY + 8 {
-        cache.insert(format!("第{sentence}句"), fixture_spoken(&[0.25]));
+        cache.insert(format!("第{sentence}句"), fixture_spoken(&[0.25; 4]));
     }
 
-    assert_eq!(cache.clips.len(), IN_MEMORY + 8);
+    assert_eq!((cache.clips.len(), cache.packed.len()), (IN_MEMORY, 8));
     assert!(cache.holds("第0句"), "the oldest was let go");
+    assert!(cache.locate("第0句").is_some(), "no export finds it");
+    let clip = cache.get("第0句").expect("it is unpacked");
+    assert_eq!(clip.samples.len(), 4);
+    assert_eq!((cache.clips.len(), cache.packed.len()), (IN_MEMORY, 8));
+    cache.forget("第1句");
+    assert!(!cache.holds("第1句"), "a packed clip was not forgotten");
 }
 
 /// A directory that refuses the clips is no disk behind them: a clip let go
@@ -157,7 +164,7 @@ fn every_clip_is_held_when_the_disk_refuses_them() {
         cache.holds("第0句"),
         "a clip that reached no disk was let go"
     );
-    assert_eq!(cache.clips.len(), IN_MEMORY + 8);
+    assert_eq!((cache.clips.len(), cache.packed.len()), (IN_MEMORY, 8));
     let _ = std::fs::remove_file(dir);
 }
 

@@ -4,14 +4,17 @@ use std::sync::mpsc::Sender;
 
 use crate::common::text::as_book;
 use crate::reader::Book;
-use bevy_app::App;
+use bevy_app::{App, Update};
+use bevy_ecs::prelude::{IntoScheduleConfigs, run_once};
 use bevy_input::keyboard::Key;
 
-use super::{Fallback, Fetching, already, failed, interrupted, not_a_url, opened};
+use super::{Fallback, Fetching, already, failed, interrupted, not_a_url, opened, settle_fetch};
 use crate::ui::book::opened::Opened;
 use crate::ui::chrome::confirm::Confirm;
 use crate::ui::chrome::help::HelpRoot;
-use crate::ui::chrome::settings::SettingsRoot;
+use crate::ui::chrome::open::Opening;
+use crate::ui::chrome::settings::{SettingsRoot, show_settings};
+use crate::ui::chrome::words::land_on_word;
 use crate::ui::queue::tasks::Tasks;
 use crate::ui::test_harness::{
     fetching, has_quit, headless_app, is_open, is_opening, opened_title, press_key, read_text,
@@ -162,6 +165,28 @@ fn a_page_landing_closes_the_settings_and_leaves_the_help() {
     assert_eq!(opened_title(&app), "颱風來襲");
     assert!(!is_open::<SettingsRoot>(&mut app), "the settings stayed");
     assert!(is_open::<HelpRoot>(&mut app), "the help was closed");
+}
+
+/// A book that opens in the frame the settings are first shown closes them
+/// before their rows are ticked, not between the two, which ends the app.
+#[test]
+fn a_book_opening_as_the_settings_do_closes_them() {
+    let mut app = headless_app();
+    let open_page = |mut opening: Opening| opening.open(page(), None);
+    app.add_systems(
+        Update,
+        open_page
+            .run_if(run_once)
+            .after(settle_fetch)
+            .before(land_on_word)
+            .before_ignore_deferred(show_settings),
+    );
+
+    run_command(&mut app, "settings-open");
+    settle(&mut app);
+
+    assert_eq!(opened_title(&app), "颱風來襲");
+    assert!(!is_open::<SettingsRoot>(&mut app), "the settings stayed");
 }
 
 /// A fetch standing in flight that reads its feed's text should the page

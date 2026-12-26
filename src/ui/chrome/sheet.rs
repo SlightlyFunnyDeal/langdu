@@ -4,7 +4,7 @@
 
 use crate::common::command::argument::Cleared;
 use crate::common::command::{
-    Args, COMMANDS, CommandContext, CommandSpec, Group, Outcome, Source, other,
+    Args, CommandContext, CommandSpec, Group, Outcome, Source, commands, other,
 };
 use bevy_ecs::change_detection::{DetectChanges, DetectChangesMut};
 use bevy_ecs::hierarchy::ChildOf;
@@ -139,8 +139,7 @@ pub fn show_sheet(
 /// Every command the reader can run now, as buttons under its group.
 fn every_command(drawn: &mut Drawn, available: &CommandContext, heading: Style) {
     for group in Group::ALL {
-        let mut listed = COMMANDS
-            .iter()
+        let mut listed = commands()
             .filter(|spec| spec.group == Some(group) && available.unmet(spec.requires).is_none())
             .peekable();
         if listed.peek().is_none() {

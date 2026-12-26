@@ -13,14 +13,13 @@ word, and sees each word's dictionary entry beside the page. The text is read
 aloud sentence by sentence, the word being spoken marked as it goes, and each
 sentence can be shown in English.
 
-It runs on the reader's own machine, in a terminal or in a window. The voices
-and the translator are neural models run locally, on a GPU or on the CPU.
+It runs on the reader's own machine, in a terminal, in a window or in a page of
+a browser. The voices and the translator are neural models run locally, on a GPU
+or on the CPU.
 
 ### Non-goals
 
 - A service. There are no accounts and no sync.
-- A browser frontend. It took half the work of nearly every feature, and its
-  voice ran far slower than native.
 - Exact per-word timing from attention or a forced aligner. A word is marked
   where the voice's own timing puts it, or else by a proportional estimate.
 - Quantized weights. The models ship at the precision they were published in.
@@ -45,11 +44,14 @@ and the translator are neural models run locally, on a GPU or on the CPU.
   brings both back.
 - **Words.** Heard on the card from recordings, saved with their sentences, and
   exported for Anki.
-- **Two frontends.** The terminal and a window, one interface behind both, in
-  English or Traditional Chinese, with a layout for touch.
+- **Three frontends.** The terminal, a window and a page of a browser, one
+  interface behind them all, in English or Traditional Chinese, with a layout
+  for touch. The page has CC-CEDICT and PrimeTTS, and keeps a reader's books,
+  places and words in their browser.
 - **Distribution.** An installed binary that fetches its first voice from inside
   the app, released for Linux, Windows and macOS. crates.io has the source,
-  without the window's fonts, which that build downloads.
+  without the window's fonts, which that build downloads. Each release also puts
+  the page on GitHub Pages.
 
 ## Modules
 
@@ -70,8 +72,10 @@ is private, so the compiler reports any item nothing uses.
 | `client`     | what a frontend shares besides UI: opening a book, news,      |
 |              | settings, caches, the voice and its queue, export, fetch      |
 | `ui`         | the reader: the book, the page, the voice's player, the       |
-|              | overlays around them, and the window                          |
+|              | overlays around them, the window and the browser's page       |
 | `cli`        | the command line: its parser and its subcommands              |
+| `web`        | the way in from a browser: what the scripts in `web/` start   |
+|              | the reader with and hand it, and the voice's worker           |
 
 The first five are the libraries, which know no frontend.
 
@@ -90,8 +94,8 @@ which the terminal draws as characters and the window with Bevy's renderer.
 
 **Reading.** `reader` reads a chapter into a document of sentences and words,
 each a byte span of the chapter's text, and answers what a word means. Where a
-focus may rest and what a key or a command does are `common`'s, so the two
-frontends cannot disagree about them.
+focus may rest and what a key or a command does are `common`'s, so no two
+frontends can disagree about them.
 
 **Speaking.** `ui` asks for the sentences ahead of the reader. One thread in
 `client::voice` owns the device and the models: it is handed sentences, a batch
@@ -118,8 +122,10 @@ Taiwanese dictionary has none, as its site writes it again each night.
 1. **Modules depend one way, and the libraries touch no platform.**
    - The libraries (`dictionary`, `reader`, `tts`, `epub`, `common`) name no
      frontend crate (Bevy, plurimus, crossterm, ratatui, winit, clap, rodio),
-     and none of `client`, `ui` and `cli`. `client` names no frontend crate, nor
-     `ui` or `cli`. Only `cli` names clap.
+     and none of `client`, `ui`, `cli` and `web`. `client` names no frontend
+     crate, nor `ui`, `cli` or `web`. `web` is to a browser what `cli` is to a
+     shell: each names what is below it, and nothing names either. Only `cli`
+     names clap.
    - Among the libraries, `dictionary` names none of the others, `reader` names
      only `dictionary`, `epub` and `common` build on `reader` without naming
      each other, and `tts` names none.
@@ -145,6 +151,17 @@ Taiwanese dictionary has none, as its site writes it again each night.
    reaching it while editing is a prompt to ask whether the thing has taken on a
    second job. Past the hard limit is a failure, split by responsibility:
    `scripts/check-modules.sh` fails a file, and `clippy.toml` the rest.
+
+3. **The page is the terminal's interface.** What cannot work in a browser is
+   left out by one list, beside the table of commands. No feature waits for the
+   page, and none is built for it alone but its way in, its files and its
+   voice's worker.
+   - Files, threads and std's clocks compile for a browser and fail when they
+     run there. A reader's files go through `client::files`, and work that
+     answers later through `client::background`; `scripts/check-modules.sh`
+     checks that nothing goes round them. These two, and any other module a
+     browser cannot run, have a second body for the page, in a file called
+     `page.rs`.
 
 ## Testing
 

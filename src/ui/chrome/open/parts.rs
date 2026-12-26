@@ -1,6 +1,7 @@
 //! The overlays a book is opened from, one for each way in: a file chosen
 //! in the picker, a page named by its address, and a pasted text.
 
+use crate::client::files;
 use crate::common::command::{Args, Outcome, book};
 use std::borrow::Cow;
 
@@ -60,6 +61,9 @@ pub struct Picking<'w, 's> {
 /// Opens the file picker over the page, unless it stands already: the
 /// bookmarks read again only where one was written since they last were.
 pub fn open_file_box(_: In<Args>, mut picking: Picking) -> Outcome {
+    if files::choose() {
+        return Outcome::Done;
+    }
     let size = (FORM_COLS, FORM_ROWS);
     let title = t!("open.title");
     let commands = &mut picking.commands;

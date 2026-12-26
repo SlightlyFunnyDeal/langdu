@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Read and study Chinese in your browser, with a pop-up dictionary, pinyin and a voice that reads aloud.">
+<title>LangDu 朗讀</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<header>
+  <a class="name" href="https://github.com/SlightlyFunnyDeal/langdu"><img src="icon.svg" alt="" width="24" height="24">LangDu <span lang="zh-Hant">朗讀</span></a>
+  <button id="open" data-say="open" disabled>Open a file</button>
+  <button id="about" data-say="about">About</button>
+  <a href="https://github.com/SlightlyFunnyDeal/langdu#install" data-say="install">Install</a>
+  <a class="source" href="https://github.com/SlightlyFunnyDeal/langdu">GitHub</a>
+  <input id="file" type="file" accept=".epub,.txt" aria-hidden="true" tabindex="-1" hidden>
+</header>
+<main id="reader"><p id="status" role="status"></p><noscript>LangDu needs JavaScript.</noscript></main>
+<dialog id="info" aria-labelledby="info-title">
+  <h2 id="info-title" data-say="about-title">LangDu in your browser</h2>
+  <p data-say="about-page">This page is LangDu, an app for reading and studying Chinese, with nothing to install. Open an EPUB or a text file, drop one on the page, or press P to paste a text.</p>
+  <p data-say="about-kept">Your texts, your place, your words and your settings stay in this browser. Safari may clear them after a week without a visit.</p>
+  <table>
+    <thead><tr><td></td><th scope="col" data-say="here">This page</th><th scope="col" data-say="installed">Installed</th></tr></thead>
+    <tr><th scope="row" data-say="has-dictionary">Pop-up dictionary, pinyin, tone colours</th><td data-say="yes">Yes</td><td data-say="yes">Yes</td></tr>
+    <tr><th scope="row" data-say="has-voices">Voices</th><td>PrimeTTS</td><td>PrimeTTS, Kokoro, Qwen3</td></tr>
+    <tr><th scope="row" data-say="has-dictionaries">More dictionaries, and your own</th><td data-say="no">No</td><td data-say="yes">Yes</td></tr>
+    <tr><th scope="row" data-say="has-english">English translation</th><td data-say="no">No</td><td data-say="yes">Yes</td></tr>
+    <tr><th scope="row" data-say="has-news">News and web pages</th><td data-say="no">No</td><td data-say="yes">Yes</td></tr>
+    <tr><th scope="row" data-say="has-saving">Saving words for Anki, and books with their audio</th><td data-say="no">No</td><td data-say="yes">Yes</td></tr>
+  </table>
+  <p data-say="about-install">For all of it, install LangDu on Linux, Windows or macOS. It is free and needs no account.</p>
+  <form method="dialog"><a class="main" href="https://github.com/SlightlyFunnyDeal/langdu#install" data-say="install-langdu">Install LangDu</a><button data-say="close">Close</button></form>
+</dialog>
+<script type="module" src="main.js"></script>
+</html>

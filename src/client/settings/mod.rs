@@ -263,7 +263,7 @@ impl Default for Settings {
             language: Language::default(),
             theme: ThemeName::default(),
             face: FaceName::default(),
-            voice: VoiceKind::Kokoro,
+            voice: VoiceKind::DEFAULT,
             speaker: None,
             cpu: false,
             auto_queue: true,

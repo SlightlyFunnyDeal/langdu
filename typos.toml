@@ -19,6 +19,8 @@ anothers = "anothers"
 IY = "IY"
 # Creative Commons' NoDerivatives, as in CC BY-ND.
 ND = "ND"
+# An EPUB's package file, named by scripts/pack-text.sh.
+opf = "opf"
 # Fo Guang Shan (佛光山), whose dictionaries langdu fetches.
 Fo = "Fo"
 

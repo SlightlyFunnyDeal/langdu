@@ -6,6 +6,7 @@
 use std::ops::Range;
 
 use crate::client::settings::CardReading;
+use crate::common::command::IN_A_PAGE;
 use crate::dictionary::RunKind;
 use crate::reader::Found;
 use bevy_ecs::prelude::Resource;
@@ -127,8 +128,9 @@ pub struct Head<'a> {
     pub reading: CardReading,
 }
 
-/// What the card's heading ends with, which a click says the word with.
-pub const SPEAK_MARK: &str = "🔊";
+/// What the card's heading ends with, which a click says the word with:
+/// nothing in a page, which has no recordings to say it by.
+pub const SPEAK_MARK: &str = if IN_A_PAGE { "" } else { "🔊" };
 
 /// The card's heading, `width` cells across: ★ where the word is saved,
 /// the word in bold, the shown dictionary's readings joined by ` · `, and

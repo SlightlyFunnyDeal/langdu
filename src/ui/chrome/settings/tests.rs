@@ -18,7 +18,7 @@ use crate::ui::chrome::keys::Holder;
 use crate::ui::chrome::settings::SettingsRoot;
 use crate::ui::chrome::theme::{Palette, Theme};
 use crate::ui::queue::queueing::AutoQueue;
-use crate::ui::settings::Preferences;
+use crate::ui::settings::{Preferences, Screen};
 use crate::ui::test_harness::{
     character, click_at, composed_frame, fixture_book, fixture_session, fixture_settings,
     harness_dictionaries, headless_session_app, holder, is_open, is_opening, press_at, press_key,

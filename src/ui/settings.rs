@@ -15,6 +15,17 @@ use bevy_window::WindowTheme;
 
 use crate::ui::chrome::theme::Palette;
 
+/// What the reader is drawn on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Screen {
+    /// A terminal, in its own face and colours.
+    Terminal,
+    /// A window of its own.
+    Window,
+    /// A page of a browser.
+    Page,
+}
+
 /// The settings in force, the file a change to one is kept in, and the
 /// directory imported dictionaries are kept in.
 #[derive(Debug, Resource)]
@@ -24,7 +35,7 @@ pub struct Preferences {
     dictionaries: PathBuf,
     system: Locale,
     terminal_ground: Option<String>,
-    is_windowed: bool,
+    screen: Screen,
     desktop: WindowTheme,
 }
 
@@ -47,21 +58,27 @@ impl Preferences {
             dictionaries,
             system,
             terminal_ground,
-            is_windowed: false,
+            screen: Screen::Terminal,
             desktop: WindowTheme::Dark,
         }
     }
 
-    /// Takes the themes as a window draws them: `auto` follows what the
-    /// desktop prefers there, not a terminal's ground.
-    pub const fn draw_in_window(&mut self) {
-        self.is_windowed = true;
+    /// Takes the rows and the themes as `screen` has them: but in a terminal,
+    /// `auto` follows what the desktop prefers, not a terminal's ground.
+    pub const fn draw_on(&mut self, screen: Screen) {
+        self.screen = screen;
     }
 
-    /// Whether the reader is drawn in a window rather than a terminal.
+    /// What the reader is drawn on.
+    #[must_use]
+    pub const fn screen(&self) -> Screen {
+        self.screen
+    }
+
+    /// Whether the reader is drawn in a window of its own.
     #[must_use]
     pub const fn is_windowed(&self) -> bool {
-        self.is_windowed
+        matches!(self.screen, Screen::Window)
     }
 
     /// Takes what the desktop `prefers`. The settings are marked changed
@@ -88,10 +105,10 @@ impl Preferences {
     /// The palette the theme setting comes to.
     #[must_use]
     pub fn palette(&self) -> Palette {
-        let name = match (self.is_windowed, self.theme_in_window()) {
-            (false, _) => self.settings.theme,
-            (true, WindowTheme::Light) => ThemeName::Light,
-            (true, WindowTheme::Dark) => ThemeName::Dark,
+        let name = match (self.screen, self.theme_in_window()) {
+            (Screen::Terminal, _) => self.settings.theme,
+            (_, WindowTheme::Light) => ThemeName::Light,
+            (_, WindowTheme::Dark) => ThemeName::Dark,
         };
         Palette::named(name, self.terminal_ground.as_deref())
     }

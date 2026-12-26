@@ -1,14 +1,20 @@
-//! The reader `langdu` opens, in a terminal or a window.
+//! The reader `langdu` opens, in a terminal, a window or a page of a browser.
 
 mod app;
 mod book;
 mod chrome;
+#[cfg(not(target_arch = "wasm32"))]
 mod desktop;
 mod frames;
+#[cfg(target_arch = "wasm32")]
+mod page;
+#[cfg(any(target_arch = "wasm32", test))]
+mod page_words;
 mod queue;
 mod quit;
 mod reading;
 mod settings;
+#[cfg(not(target_arch = "wasm32"))]
 mod terminal;
 #[cfg(test)]
 mod test_harness;
@@ -21,12 +27,15 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
+#[cfg(target_arch = "wasm32")]
+pub(crate) use self::page::{Canvas, Handed, drawn, hand_over};
 pub use self::text::byte_size;
 use crate::epub::Narrator;
 use crate::reader::{Book, Reader};
 use bevy_app::AppExit;
 
 use crate::client::fetch::Fetchable;
+use crate::client::files;
 use crate::client::kept::Kept;
 use crate::client::open::{Loaded, load_book, source_of};
 use crate::client::paths::{cache_dir, data_dir};
@@ -35,6 +44,7 @@ use crate::client::settings::Settings;
 use crate::client::shelf::{dictionaries_dir, load_reader};
 use crate::client::voice::HeldThread;
 use crate::client::words::{load, words_file};
+use crate::common::command::IN_A_PAGE;
 use crate::common::i18n::Locale;
 use crate::ui::app::{Session, Threads};
 use crate::ui::book::reread::RereadFrom;
@@ -77,6 +87,7 @@ pub struct TuiSettings {
 /// # Errors
 ///
 /// Why the reader could not start.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn run(args: &TuiSettings) -> Result<ExitCode, String> {
     read_with(args, false, terminal::run)
 }
@@ -87,9 +98,24 @@ pub fn run(args: &TuiSettings) -> Result<ExitCode, String> {
 ///
 /// Why the reader could not start, its faces not reading among them. A book or a named CC-CEDICT that will not read does not end the
 /// start: the window opens without it and says why.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn run_desktop(args: &TuiSettings) -> Result<ExitCode, String> {
     desktop::load_faces()?;
     read_with(args, true, desktop::run)
+}
+
+/// Starts the reader in a page of a browser, drawn on `canvas`, and answers
+/// at once: the browser's frames carry it on.
+///
+/// # Errors
+///
+/// Why the reader could not start.
+#[cfg(target_arch = "wasm32")]
+pub fn run_page(args: &TuiSettings, canvas: Canvas) -> Result<(), String> {
+    read_with(args, true, |reader, book, threads, session| {
+        page::run(canvas, reader, book, threads, session)
+    })
+    .map(drop)
 }
 
 /// Reads the files, starts the voice and runs `frontend` over them until
@@ -129,8 +155,11 @@ fn read_with(
         },
         session(args, narrator, opened, equipment, left_out),
     );
-    // Whichever thread the reader left running, picking voices.
-    held.stop();
+    // Whichever thread the reader left running, picking voices. In a page
+    // the reader has only started.
+    if !IN_A_PAGE {
+        held.stop();
+    }
 
     Ok(match exit {
         AppExit::Success => ExitCode::SUCCESS,
@@ -168,8 +197,9 @@ fn session(
     left_out: Vec<String>,
 ) -> Session {
     let cached = (!args.no_cache).then(cache_dir);
+    let large = large_cache(args);
     let (clips, translations) = session::caches(
-        cached.clone(),
+        large.clone(),
         args.settings.voice,
         &narrator,
         &args.settings.translator,
@@ -205,7 +235,7 @@ fn session(
         kept: Copies::new(kept(args)),
         reread: RereadFrom {
             cedict: args.settings.dictionary.clone(),
-            cache: cached.clone(),
+            cache: large,
         },
         pieces: PieceReach::online(),
         news: NewsReach::online(
@@ -213,6 +243,12 @@ fn session(
             (!args.no_cache).then(data_dir).as_deref(),
         ),
     }
+}
+
+/// Where the clips and the compiled dictionary are kept: nowhere in a page
+/// either, whose browser is given only what is small.
+fn large_cache(args: &TuiSettings) -> Option<PathBuf> {
+    (!args.no_cache && !IN_A_PAGE).then(cache_dir)
 }
 
 /// Where copies of articles and pastes are kept: nowhere under `--no-cache`.
@@ -243,7 +279,7 @@ fn saved_words(is_kept: bool) -> (Saved, Option<String>) {
 /// page by its address.
 fn origin_of(book: &Path) -> PathBuf {
     match source_of(book, None) {
-        Some(file) => std::path::absolute(file).unwrap_or_else(|_| file.to_owned()),
+        Some(file) => files::absolute(file),
         None => book.to_owned(),
     }
 }
@@ -304,7 +340,7 @@ fn read_files(
             cedict,
             &args.settings.dictionaries,
             &dictionaries_dir(),
-            (!args.no_cache).then(cache_dir).as_deref(),
+            large_cache(args).as_deref(),
         )
     };
     let (reader, mut left_out) = match load(cedict) {

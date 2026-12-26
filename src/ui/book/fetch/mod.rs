@@ -20,6 +20,7 @@ use crate::ui::chrome::open::Opening;
 use crate::ui::queue::tasks::{Heard, TaskStatus};
 
 use crate::client::article::is_url;
+use crate::client::files;
 use crate::client::open::page_named;
 use crate::common::naming::book_name;
 use crate::ui::chrome::toast::{Kind, Toasts};
@@ -63,6 +64,12 @@ pub struct Fetching {
     /// The book the page was, where it is being fetched again in place of
     /// its copy, which says whether it changed.
     was: Option<Book>,
+}
+
+/// Whether a book is on its way to be opened: the page in `fetching`, or one
+/// a browser keeps.
+pub fn is_book_coming(fetching: Option<&Fetching>) -> bool {
+    fetching.is_some() || files::is_awaiting_book()
 }
 
 #[cfg(test)]

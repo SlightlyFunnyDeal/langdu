@@ -59,11 +59,12 @@ impl Signals {
 #[derive(Debug)]
 pub struct SynthesisThread {
     signals: Arc<Signals>,
-    handle: JoinHandle<()>,
+    /// None in a page, which has a worker for the thread.
+    handle: Option<JoinHandle<()>>,
 }
 
 impl SynthesisThread {
-    pub(super) const fn new(signals: Arc<Signals>, handle: JoinHandle<()>) -> Self {
+    pub(super) const fn new(signals: Arc<Signals>, handle: Option<JoinHandle<()>>) -> Self {
         Self { signals, handle }
     }
 
@@ -76,6 +77,6 @@ impl SynthesisThread {
     /// waited for here: on Unix the `langdu` command skips the handlers.
     pub fn stop(self) {
         self.signals.hang_up.store(true, Ordering::Relaxed);
-        drop(self.handle.join());
+        drop(self.handle.map(JoinHandle::join));
     }
 }

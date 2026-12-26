@@ -185,9 +185,8 @@ impl Asking<'_, '_> {
     /// ↑↓, and the form itself is handed nothing.
     fn go(&mut self, by: isize) -> Outcome {
         if let Some(field) = self.field() {
-            let is_windowed = self.changing.preferences.is_windowed();
-            self.moving
-                .go(field.moved(by, is_windowed), &mut self.changing);
+            let screen = self.changing.preferences.screen();
+            self.moving.go(field.moved(by, screen), &mut self.changing);
         }
         Outcome::Done
     }
