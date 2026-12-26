@@ -6,6 +6,13 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Try LangDu in the browser of a computer or a tablet, with nothing to install,
+  at <https://slightlyfunnydeal.github.io/langdu/>. It opens your EPUBs and text
+  files, looks up words in CC-CEDICT, reads aloud with the Taiwan voices, and
+  keeps your books, your place and your saved words in that browser.
+
 ## [0.1.1] - 2026-12-24
 
 ### Added

@@ -5,7 +5,7 @@ This page lists what a change needs before it can be merged.
 ## Before you start
 
 [ARCHITECTURE.md](ARCHITECTURE.md) describes what langdu is meant to be: its
-purpose, feature tiers, modules, and the two rules every change keeps. If your
+purpose, feature tiers, modules, and the three rules every change keeps. If your
 change breaks one of those rules, or adds or removes a module or a feature tier,
 open an issue or a draft pull request to discuss it before you build it. Any
 Chinese you write into the project, in documentation, comments, interface text
@@ -45,11 +45,12 @@ zizmor .github
 Besides rustup, you need Node for `npx`, `typos-cli`, `cargo-deny`,
 `cargo-shear` and [zizmor](https://docs.zizmor.sh). `scripts/check-modules.sh`
 checks that no module names one the architecture's first rule keeps it from,
-that a reader's files go through `client::files` and work that answers later is
-started by `client::background`, and that no source file passes the size limit.
-CI also resolves the direct dependencies at their lowest allowed versions, runs
-daily, and reports test coverage without failing on it; `cargo cov` prints the
-same summary (it needs `cargo-llvm-cov`).
+that a reader's files go through `client::files`, that work that answers later
+is started by `client::background`, that the time comes from `web_time`, and
+that no source file passes the size limit. CI also resolves the direct
+dependencies at their lowest allowed versions, runs daily, and reports test
+coverage without failing on it; `cargo cov` prints the same summary (it needs
+`cargo-llvm-cov`).
 
 A change in behaviour needs a test that fails without it.
 
@@ -63,10 +64,10 @@ scripts/build-web.sh target/site
 python3 -m http.server --directory target/site
 ```
 
-The build needs `woff2_compress`, `zip` and the `wasm-bindgen` that `Cargo.lock`
-names, which the script tells you how to install. Then
-`node .github/scripts/web-smoke.mjs target/site` runs the check a release runs,
-in Chrome.
+The build needs Linux's own `sed` and `realpath`, `woff2_compress`, `zip` and
+the `wasm-bindgen` that `Cargo.lock` names, which the script tells you how to
+install. Then `node .github/scripts/web-smoke.mjs target/site` runs the check a
+release runs, in Chrome.
 
 ### The model-gated tests
 
