@@ -33,7 +33,6 @@ thread_local! {
 }
 
 /// Has the worker read the voice, and answers for it at each [`pump`].
-///
 // shortcut: the worker reads through a reader of its own, over CC-CEDICT, until a page has more dictionaries.
 pub(super) fn start(
     taken: Taken,

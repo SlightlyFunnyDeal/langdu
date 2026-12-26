@@ -148,8 +148,8 @@ fn strip_node() -> Node {
 }
 
 /// Spawns the strip of folder tabs on the root, standing on the box's top
-/// border with `shown` of those on `screen` open onto it, moves the box down under it, and
-/// spawns the area the panel stands in, which it answers with.
+/// border with `shown` of those on `screen` open onto it, moves the box down
+/// under it, and spawns the area the panel stands in, which it answers with.
 pub(super) fn spawn_tabs(
     commands: &mut Commands,
     (root, inside): (Entity, Entity),

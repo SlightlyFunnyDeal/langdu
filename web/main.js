@@ -72,7 +72,7 @@ const program = async () => {
     const percent = Math.min(99, Math.floor((100 * arrived) / PROGRAM_BYTES));
     tell(`${words.loading} ${percent}%`);
   });
-  // Compiled as it comes, which is refused where a server calls it anything else.
+  // It is compiled as it comes, which a browser does for this type alone.
   counting.headers.set('Content-Type', 'application/wasm');
   return WebAssembly.compileStreaming(counting);
 };

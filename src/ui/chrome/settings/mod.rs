@@ -276,8 +276,9 @@ pub fn add_settings(app: &mut App, preferences: Preferences, unread: &[String]) 
                 follow_pick,
                 sound_samples,
             )
-                // The last of the frame's own: a book that opens in one of
-                // them closes these, which must be gone rather than going.
+                // The last of the frame's own systems: a book opened by one
+                // of them closes the overlay, whose rows are then gone before
+                // anything is put on them.
                 .after(dock_contents),
         )
             .chain(),
