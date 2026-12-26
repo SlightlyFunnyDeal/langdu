@@ -35,6 +35,7 @@ use crate::ui::chrome::toast::Toasts;
 use crate::ui::queue::board::queued;
 use crate::ui::queue::jobs::Jobs;
 use crate::ui::queue::tasks::Tasks;
+use crate::ui::reading::toc::dock::dock_contents;
 use crate::ui::reading::toc::reword_contents;
 use crate::ui::settings::{Preferences, SaidIn, Screen, speak};
 
@@ -274,7 +275,10 @@ pub fn add_settings(app: &mut App, preferences: Preferences, unread: &[String]) 
                 show_voices,
                 follow_pick,
                 sound_samples,
-            ),
+            )
+                // The last of the frame's own: a book that opens in one of
+                // them closes these, which must be gone rather than going.
+                .after(dock_contents),
         )
             .chain(),
     );
