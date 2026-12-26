@@ -237,6 +237,81 @@ fn the_about_tab_credits_what_langdu_is_made_of() {
     assert!(!is_open::<SettingsRoot>(&mut app));
 }
 
+/// The settings opened where the reader is drawn on `screen`.
+fn opened_on(screen: Screen) -> App {
+    let mut app = book_app(None, None);
+    (app.world_mut().resource_mut::<Preferences>()).draw_on(screen);
+    press_key(&mut app, character(','));
+    settle(&mut app);
+    app
+}
+
+/// Each screen has the rows that set something on it: a face to pick only in
+/// a window, and in a page no processor, translator or folder.
+#[test]
+fn each_screen_shows_the_rows_it_has() {
+    let shown = |screen| {
+        let mut app = opened_on(screen);
+        let world = app.world_mut();
+        let rows: Vec<Field> = world.query::<&Field>().iter(world).copied().collect();
+        Field::ALL.map(|field| rows.contains(&field))
+    };
+    let without = |gone: &[Field]| Field::ALL.map(|field| !gone.contains(&field));
+
+    assert_eq!(shown(Screen::Window), without(&[]));
+    assert_eq!(shown(Screen::Terminal), without(&[Field::Face]));
+    assert_eq!(
+        shown(Screen::Page),
+        without(&[
+            Field::Face,
+            Field::Cpu,
+            Field::AutoTranslate,
+            Field::Models,
+            Field::Translator,
+            Field::Dictionary,
+        ])
+    );
+}
+
+/// A page has three tabs: the keys step through those and wrap, and the
+/// digits count them.
+#[test]
+fn a_page_has_the_tabs_it_can_fill() {
+    let mut app = opened_on(Screen::Page);
+    let world = app.world_mut();
+    let tabs: Vec<Tab> = world.query::<&TabOf>().iter(world).map(|of| of.0).collect();
+    assert_eq!(tabs.len(), 3, "{tabs:?}");
+    for tab in [Tab::Settings, Tab::Jobs, Tab::About] {
+        assert!(tabs.contains(&tab), "{tab:?} is not among {tabs:?}");
+    }
+
+    press_key(&mut app, character('['));
+    settle(&mut app);
+    assert!(is_open_tab(&mut app, Tab::About));
+    press_key(&mut app, character('2'));
+    settle(&mut app);
+    assert!(is_open_tab(&mut app, Tab::Jobs));
+}
+
+/// A page credits its one voice and its one face, and none of the rest.
+#[test]
+fn a_page_credits_only_what_it_has() {
+    let of = |screen| crate::ui::chrome::about::credits("en", screen);
+    let page = of(Screen::Page);
+    let credits: Vec<&str> = page.iter().map(|(credit, _)| credit.as_ref()).collect();
+    let said = credits.join("\n");
+
+    assert!(
+        said.contains("PrimeTTS") && said.contains("CC-CEDICT"),
+        "{said}"
+    );
+    assert!(
+        !said.contains("Qwen3") && !said.contains("Kokoro"),
+        "{said}"
+    );
+    assert!(page.len() < of(Screen::Terminal).len());
+}
+
 /// No credit is so long that its licence is cut off, in either language.
 #[test]
 fn every_credit_fits_its_row_with_its_licence() {
@@ -244,7 +319,7 @@ fn every_credit_fits_its_row_with_its_licence() {
     const AROUND: usize = 2 + 2 + 2 + 1 + 1;
     let room = usize::from(crate::ui::chrome::settings::OVERLAY_COLS) - AROUND;
     for locale in ["en", "zh-Hant"] {
-        for (credit, licence) in crate::ui::chrome::about::credits(locale) {
+        for (credit, licence) in crate::ui::chrome::about::credits(locale, Screen::Window) {
             let taken = credit.width() + licence.width();
             assert!(taken <= room, "{taken} of {room}: {credit} {licence}");
         }

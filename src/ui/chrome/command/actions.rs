@@ -327,7 +327,7 @@ pub fn action_for(name: &str) -> Option<Action> {
 
 #[cfg(test)]
 mod tests {
-    use crate::common::command::COMMANDS;
+    use crate::common::command::commands;
 
     use super::{ACTIONS, action_for};
 
@@ -336,7 +336,7 @@ mod tests {
     /// palette offers and a key that does nothing.
     #[test]
     fn every_command_has_something_here_that_runs_it() {
-        for spec in COMMANDS {
+        for spec in commands() {
             assert!(
                 action_for(spec.name).is_some(),
                 "{} is a command nothing here runs",
@@ -351,10 +351,10 @@ mod tests {
     fn every_action_here_is_a_command_the_table_names() {
         for (name, _) in ACTIONS {
             assert!(
-                COMMANDS.iter().any(|spec| spec.name == *name),
+                commands().any(|spec| spec.name == *name),
                 "{name} runs something no command names"
             );
         }
-        assert_eq!(ACTIONS.len(), COMMANDS.len());
+        assert_eq!(ACTIONS.len(), commands().count());
     }
 }

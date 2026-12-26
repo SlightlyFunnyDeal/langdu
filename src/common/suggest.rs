@@ -4,7 +4,7 @@
 //! first token names a command that takes an argument, the rest of the line
 //! filters that argument's values instead of the command table.
 
-use crate::common::command::{COMMANDS, CommandContext, CommandSpec, Param, candidates, find};
+use crate::common::command::{self, CommandContext, CommandSpec, Param, candidates, find};
 use crate::common::matching::Fuzzy;
 
 /// One row the palette offers.
@@ -54,11 +54,9 @@ fn argument_being_written(
 /// The commands themselves, ranked by name and by alias alike so that
 /// either script finds a command.
 fn commands(fuzzy: &mut Fuzzy, context: &CommandContext, query: &str) -> Vec<Suggestion> {
-    let spelled: Vec<(&'static str, usize)> = COMMANDS
-        .iter()
-        .enumerate()
-        .filter(|(_, spec)| spec.is_offered)
-        .flat_map(|(at, spec)| spec.tokens().map(move |token| (token, at)))
+    let spelled: Vec<(&'static str, &'static CommandSpec)> = command::commands()
+        .filter(|spec| spec.is_offered)
+        .flat_map(|spec| spec.tokens().map(move |token| (token, spec)))
         .collect();
     let tokens: Vec<&str> = spelled.iter().map(|(token, _)| *token).collect();
 
@@ -67,14 +65,14 @@ fn commands(fuzzy: &mut Fuzzy, context: &CommandContext, query: &str) -> Vec<Sug
         .rank(query, &tokens)
         .into_iter()
         .filter_map(|ranked| {
-            let (token, at) = spelled[ranked];
+            let (token, spec) = spelled[ranked];
             // A command found by its alias is still the one command, so
             // whichever spelling ranked first is the row it gets.
-            if offered.contains(&at) {
+            if offered.contains(&spec.name) {
                 return None;
             }
-            offered.push(at);
-            Some(row(token, &COMMANDS[at], context))
+            offered.push(spec.name);
+            Some(row(token, spec, context))
         })
         .collect()
 }
@@ -148,7 +146,7 @@ mod tests {
     fn an_empty_line_offers_every_command_but_the_one_that_opened_it() {
         let offered = labels("");
 
-        let offerable = COMMANDS.iter().filter(|spec| spec.is_offered).count();
+        let offerable = command::commands().filter(|spec| spec.is_offered).count();
         assert_eq!(offered.len(), offerable);
         assert!(
             !offered

@@ -10,7 +10,7 @@ use std::borrow::Cow;
 
 use rust_i18n::t;
 
-use crate::common::command::other;
+use crate::common::command::{IN_A_PAGE, is_there, other};
 use crate::common::keys::{Binding, Held, Holder, Key, When, bindings, spelled};
 
 /// Every printable ASCII character, so a key a reader names is a slice of
@@ -77,7 +77,7 @@ pub struct Keymap(Vec<Binding>);
 
 impl Default for Keymap {
     fn default() -> Self {
-        Self(bindings().to_vec())
+        Self(bound(IN_A_PAGE).copied().collect())
     }
 }
 
@@ -125,6 +125,15 @@ impl Keymap {
     pub fn named_for(&self, line: &str) -> String {
         self.key_for(line).unwrap_or_else(|| line.to_owned())
     }
+}
+
+/// The table's bindings of the commands there are `in_a_page`, or in the
+/// installed reader.
+fn bound(in_a_page: bool) -> impl Iterator<Item = &'static Binding> {
+    bindings().iter().filter(move |binding| {
+        let command = binding.line.split(' ').next().unwrap_or_default();
+        is_there(command, in_a_page)
+    })
 }
 
 /// An entry as the line it replaces, borrowed from the table, and its
@@ -194,7 +203,7 @@ fn printable(character: &str) -> Option<&'static str> {
 /// was given.
 fn rewritten(replaced: &[(&'static str, Vec<(Key, Held)>)]) -> Vec<Binding> {
     let mut written = Vec::new();
-    for binding in bindings() {
+    for binding in bound(IN_A_PAGE) {
         let Some((line, keys)) = replaced.iter().find(|(line, _)| *line == binding.line) else {
             written.push(*binding);
             continue;

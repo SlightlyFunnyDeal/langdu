@@ -1,4 +1,4 @@
-use super::{Keymap, Remark, key_named};
+use super::{Keymap, Remark, bound, key_named};
 use crate::common::keys::{Held, Holder, Key, bindings};
 
 fn entry(line: &str, keys: &[&str]) -> (String, Vec<String>) {
@@ -22,6 +22,25 @@ fn the_table_alone_is_the_keymap_and_has_no_conflict() {
     let (keymap, remarks) = Keymap::with_overrides(&[]);
     assert_eq!(remarks, []);
     assert_eq!(keymap.bindings().len(), bindings().len());
+}
+
+/// The help, the hints and a press all read the keymap, so a command a page
+/// cannot do has no key there, and the rest keep theirs.
+#[test]
+fn a_page_binds_no_key_to_what_it_cannot_do() {
+    let lines: Vec<&str> = bound(true).map(|binding| binding.line).collect();
+
+    for gone in ["quit", "news-open", "word-speak", "dictionary-move up"] {
+        assert!(
+            bindings().iter().any(|binding| binding.line == gone),
+            "{gone}"
+        );
+        assert!(!lines.contains(&gone), "{gone} has a key in a page");
+    }
+    for kept in ["playback-toggle", "book-open", "focus-move up"] {
+        assert!(lines.contains(&kept), "{kept} has no key in a page");
+    }
+    assert_eq!(bound(false).count(), bindings().len());
 }
 
 #[test]

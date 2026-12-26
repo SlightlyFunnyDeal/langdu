@@ -14,7 +14,9 @@ use std::borrow::Cow;
 use rust_i18n::t;
 
 pub use crate::common::command::context::{CommandContext, candidates, no_translator};
-pub use crate::common::command::table::{COMMANDS, book, find, other, reading, voice, words};
+pub use crate::common::command::table::{
+    IN_A_PAGE, book, commands, find, is_there, other, reading, voice, words,
+};
 
 /// One thing the reader can be asked to do.
 ///

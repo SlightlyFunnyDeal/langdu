@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use crate::common::command::{Args, COMMANDS, CommandSpec, Outcome, parsed};
+use crate::common::command::{Args, CommandSpec, Outcome, commands, parsed};
 use bevy_ecs::prelude::{Commands, Resource, World};
 use bevy_ecs::system::{In, SystemId};
 
@@ -76,8 +76,7 @@ fn refusal_before_running(
 /// If a command in the shared table has nothing here to run it, which the
 /// test beside the action table is what keeps from happening.
 pub fn register_commands(world: &mut World) {
-    let systems = COMMANDS
-        .iter()
+    let systems = commands()
         .map(|spec| {
             let action = action_for(spec.name)
                 .unwrap_or_else(|| panic!("{} is a command nothing here runs", spec.name));

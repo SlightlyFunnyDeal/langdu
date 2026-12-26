@@ -26,7 +26,7 @@ use crate::ui::chrome::keys::{Holder, HoldsKeys, TakesKeys};
 use crate::ui::chrome::layout::{CURSOR, cols, filling, growing, placed, rows};
 use crate::ui::chrome::theme::Look;
 use crate::ui::queue::queueing::AutoQueue;
-use crate::ui::settings::Preferences;
+use crate::ui::settings::{Preferences, Screen};
 use crate::ui::text::{clipped_middle, display_width, padded};
 
 /// The cells a row's label takes, its mark and the gap after it included:
@@ -105,7 +105,7 @@ pub(super) fn spawn_settings(commands: &mut Commands, inside: Entity, preference
             ChildOf(inside),
         ))
         .id();
-    for (at, line) in lines(preferences.is_windowed()).into_iter().enumerate() {
+    for (at, line) in lines(preferences.screen()).into_iter().enumerate() {
         let field = match line {
             FormPart::Field(field) => Some(field),
             FormPart::Note(_) => None,
@@ -128,17 +128,19 @@ enum FormPart {
 
 /// The form's lines, top to bottom: each group's heading before its rows,
 /// then the keys' note.
-fn lines(is_windowed: bool) -> Vec<FormPart> {
+fn lines(screen: Screen) -> Vec<FormPart> {
     let mut lines = Vec::new();
     let mut group = None;
-    for field in Field::shown(is_windowed) {
+    for field in Field::shown(screen) {
         if group != Some(field.group()) {
             group = Some(field.group());
             lines.push(FormPart::Note(Note::Heading(field.group())));
         }
         lines.push(FormPart::Field(field));
     }
-    lines.push(FormPart::Note(Note::Keys));
+    if screen != Screen::Page {
+        lines.push(FormPart::Note(Note::Keys));
+    }
     lines
 }
 

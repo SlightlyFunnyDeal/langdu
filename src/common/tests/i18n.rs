@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::common::command::COMMANDS;
+use crate::common::command::commands;
 use crate::common::keys::{Holder, bindings};
 
 /// The locales the catalogue has; English is the base the others answer to.
@@ -222,7 +222,7 @@ fn every_key_the_code_asks_for_is_in_the_base() {
 #[test]
 fn every_command_has_its_doc() {
     let base = catalogue(BASE);
-    for command in COMMANDS {
+    for command in commands() {
         let key = format!("command.{}.doc", command.name);
         assert!(base.contains_key(&key), "{key} is missing");
     }

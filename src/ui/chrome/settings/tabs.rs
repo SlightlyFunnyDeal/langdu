@@ -41,7 +41,7 @@ use crate::ui::chrome::overlay::{BORDER, boxed};
 use crate::ui::queue::board::{JobsRoot, queued, spawn_board};
 use crate::ui::queue::jobs::Jobs;
 use crate::ui::queue::tasks::Tasks;
-use crate::ui::settings::{Preferences, SaidIn};
+use crate::ui::settings::{Preferences, SaidIn, Screen};
 
 /// One of the overlay's tabs, in the order the strip shows them.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -69,6 +69,15 @@ impl Tab {
         Self::About,
     ];
 
+    /// The tabs there are on `screen`, left to right: a page has one
+    /// dictionary, and no news.
+    const fn shown(screen: Screen) -> &'static [Self] {
+        match screen {
+            Screen::Page => &[Self::Settings, Self::Jobs, Self::About],
+            Screen::Terminal | Screen::Window => &Self::ALL,
+        }
+    }
+
     /// What its tab says, `jobs` counting the work queued.
     fn label(self, jobs: usize) -> Cow<'static, str> {
         match self {
@@ -81,12 +90,13 @@ impl Tab {
         }
     }
 
-    /// The tab `by` places along, wrapping at either end.
-    fn stepped(self, by: isize) -> Self {
-        let count = Self::ALL.len();
-        let at = Self::ALL.iter().position(|tab| *tab == self).unwrap_or(0);
-        let next = (at as isize + by).rem_euclid(count as isize) as usize;
-        Self::ALL[next]
+    /// The tab `by` places along of those on `screen`, wrapping at either
+    /// end.
+    fn stepped(self, by: isize, screen: Screen) -> Self {
+        let shown = Self::shown(screen);
+        let at = shown.iter().position(|tab| *tab == self).unwrap_or(0);
+        let next = (at as isize + by).rem_euclid(shown.len() as isize) as usize;
+        shown[next]
     }
 }
 
@@ -138,12 +148,12 @@ fn strip_node() -> Node {
 }
 
 /// Spawns the strip of folder tabs on the root, standing on the box's top
-/// border with `shown` open onto it, moves the box down under it, and
+/// border with `shown` of those on `screen` open onto it, moves the box down under it, and
 /// spawns the area the panel stands in, which it answers with.
 pub(super) fn spawn_tabs(
     commands: &mut Commands,
     (root, inside): (Entity, Entity),
-    shown: Tab,
+    (shown, screen): (Tab, Screen),
     jobs: usize,
 ) -> Entity {
     commands.entity(inside).insert(under_strip());
@@ -162,7 +172,7 @@ pub(super) fn spawn_tabs(
         .observe(switch_tab)
         .id();
     let mut selected = None;
-    for tab in Tab::ALL {
+    for &tab in Tab::shown(screen) {
         let item = commands
             .spawn((
                 tab_item(Line::raw(tab.label(jobs))),
@@ -208,7 +218,7 @@ pub(super) fn spawn_panel(
             spawn_dictionaries(commands, panel, &preferences.settings().dictionaries);
         }
         Tab::Sources => spawn_sources(commands, area, preferences.settings().feeds.len()),
-        Tab::About => spawn_about(commands, area),
+        Tab::About => spawn_about(commands, area, preferences.screen()),
     }
 }
 
@@ -262,6 +272,7 @@ fn switch_tab(change: On<ValueChange<Option<Entity>>>, mut switching: Switching)
 pub struct Picking<'w, 's> {
     commands: Commands<'w, 's>,
     last: Res<'w, LastTab>,
+    preferences: Res<'w, Preferences>,
     strips: Query<'w, 's, (Entity, &'static Children), With<TabStrip>>,
     tabs: Query<'w, 's, &'static TabOf>,
 }
@@ -290,26 +301,27 @@ impl Picking<'_, '_> {
 
 /// Puts the tab before the one in hand in hand, the last after the first.
 pub fn previous_tab(_: In<Args>, mut picking: Picking) -> Outcome {
-    let tab = picking.last.0.stepped(-1);
+    let tab = picking.last.0.stepped(-1, picking.preferences.screen());
     picking.pick(tab)
 }
 
 /// Puts the tab after the one in hand in hand, the first after the last.
 pub fn next_tab(_: In<Args>, mut picking: Picking) -> Outcome {
-    let tab = picking.last.0.stepped(1);
+    let tab = picking.last.0.stepped(1, picking.preferences.screen());
     picking.pick(tab)
 }
 
 /// Puts the tab numbered from 1 in hand.
 pub fn go_to_tab(In(args): In<Args>, mut picking: Picking) -> Outcome {
+    let shown = Tab::shown(picking.preferences.screen());
     let tab = args
         .positional(0)
         .and_then(|written| written.parse::<usize>().ok())
         .and_then(|number| number.checked_sub(1))
-        .and_then(|at| Tab::ALL.get(at).copied());
+        .and_then(|at| shown.get(at).copied());
     match tab {
         Some(tab) => picking.pick(tab),
-        None => Outcome::refused(t!("tabs.no-such-tab", count = Tab::ALL.len())),
+        None => Outcome::refused(t!("tabs.no-such-tab", count = shown.len())),
     }
 }
 

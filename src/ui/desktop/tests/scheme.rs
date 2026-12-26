@@ -10,7 +10,7 @@ use super::{session_keeping, settings_file, windowed};
 use crate::client::settings::ThemeName;
 use crate::common::i18n::Locale;
 use crate::ui::chrome::theme::{Palette, Theme};
-use crate::ui::settings::Preferences;
+use crate::ui::settings::{Preferences, Screen};
 use crate::ui::test_harness::{fixture_session, fixture_settings, harness_dictionaries, settle};
 
 pub fn light() -> Palette {
@@ -32,7 +32,7 @@ fn see(world: &mut World, prefers: WindowTheme) {
 /// A window's preferences on `auto`, its desktop having said nothing.
 pub fn in_a_window() -> Preferences {
     let mut preferences = fixture_session(None).preferences;
-    preferences.draw_in_window();
+    preferences.draw_on(Screen::Window);
     preferences
 }
 

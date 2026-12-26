@@ -32,6 +32,7 @@ use self::manifest::TRANSLATOR_1_7B_DIR;
 use self::run::Run;
 use crate::client::paths::{DEFAULT_TRANSLATOR, in_data};
 use crate::client::shelf::{self, Shelved, Shelving, dictionaries_dir};
+use crate::common::command::IN_A_PAGE;
 
 /// What a file is called while it is still arriving.
 const PART: &str = "part";
@@ -139,7 +140,7 @@ impl Fetchable {
     /// The one `langdu fetch` takes `name` for.
     #[must_use]
     pub fn named(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|what| what.name() == name)
+        (Self::ALL.into_iter()).find(|what| what.name() == name && what.is_offered())
     }
 
     /// The translator a fetch would leave in `folder`; none where neither
@@ -151,7 +152,12 @@ impl Fetchable {
             (TRANSLATOR_1_7B_DIR, Self::Translator1_7b),
         ]
         .into_iter()
-        .find_map(|(dir, what)| (in_data(dir) == folder).then_some(what))
+        .find_map(|(dir, what)| (in_data(dir) == folder && what.is_offered()).then_some(what))
+    }
+
+    /// Whether this build fetches it: a page of a browser, only its voice.
+    fn is_offered(self) -> bool {
+        !IN_A_PAGE || self == Self::PrimeTts
     }
 
     /// Whether fetching this fetches `other`.

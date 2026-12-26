@@ -6,6 +6,7 @@ use crate::client::fetch::Fetchable;
 use crate::client::paths::in_data;
 use crate::client::voice::serve::resident::MODEL_WEIGHTS;
 use crate::client::voice::{KOKORO_WEIGHTS, PRIMETTS_WEIGHTS};
+use crate::common::command::IN_A_PAGE;
 
 /// Where `langdu fetch` leaves each voice.
 const QWEN3_MODELS: &str = "models/qwen3-tts-0.6b";
@@ -35,7 +36,20 @@ pub enum VoiceKind {
 
 impl VoiceKind {
     /// Every voice, in the order a reader is offered them.
+    #[cfg(not(target_arch = "wasm32"))]
     pub const ALL: [Self; 3] = [Self::Qwen3, Self::Kokoro, Self::PrimeTts];
+
+    /// The one voice a page has: Qwen3 wants a graphics card, and Kokoro
+    /// takes two seconds there to say one.
+    #[cfg(target_arch = "wasm32")]
+    pub const ALL: [Self; 1] = [Self::PrimeTts];
+
+    /// The voice a reader who has picked none is read to by.
+    pub const DEFAULT: Self = if IN_A_PAGE {
+        Self::PrimeTts
+    } else {
+        Self::Kokoro
+    };
 
     /// The voice called `name` on the command line and in the settings.
     #[must_use]

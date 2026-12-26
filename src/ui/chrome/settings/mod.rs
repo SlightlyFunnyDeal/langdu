@@ -36,7 +36,7 @@ use crate::ui::queue::board::queued;
 use crate::ui::queue::jobs::Jobs;
 use crate::ui::queue::tasks::Tasks;
 use crate::ui::reading::toc::reword_contents;
-use crate::ui::settings::{Preferences, SaidIn, speak};
+use crate::ui::settings::{Preferences, SaidIn, Screen, speak};
 
 use form::Changing;
 pub use form::{next_choice, next_row, previous_choice, previous_row, toggle_box};
@@ -165,21 +165,32 @@ impl Field {
         )
     }
 
-    /// The rows a form shows, top to bottom: the window's, or the
-    /// terminal's, which draws in its own face.
-    fn shown(is_windowed: bool) -> impl Iterator<Item = Self> {
-        Self::ALL
-            .into_iter()
-            .filter(move |field| is_windowed || *field != Self::Face)
+    /// Whether it sets anything on `screen`: only a window has a face to
+    /// pick, and a page has one processor, no translator and no files.
+    const fn is_on(self, screen: Screen) -> bool {
+        match self {
+            Self::Face => matches!(screen, Screen::Window),
+            Self::Cpu
+            | Self::AutoTranslate
+            | Self::Models
+            | Self::Translator
+            | Self::Dictionary => !matches!(screen, Screen::Page),
+            _ => true,
+        }
+    }
+
+    /// The rows a form shows on `screen`, top to bottom.
+    fn shown(screen: Screen) -> impl Iterator<Item = Self> {
+        (Self::ALL.into_iter()).filter(move |field| field.is_on(screen))
     }
 
     /// The row `by` rows on, kept to the rows shown.
-    fn moved(self, by: isize, is_windowed: bool) -> Self {
-        let at = Self::shown(is_windowed)
+    fn moved(self, by: isize, screen: Screen) -> Self {
+        let at = Self::shown(screen)
             .position(|field| field == self)
             .unwrap_or(0);
-        let last = Self::shown(is_windowed).count().saturating_sub(1);
-        (Self::shown(is_windowed).nth(at.saturating_add_signed(by).min(last))).unwrap_or(self)
+        let last = Self::shown(screen).count().saturating_sub(1);
+        (Self::shown(screen).nth(at.saturating_add_signed(by).min(last))).unwrap_or(self)
     }
 }
 
@@ -284,7 +295,12 @@ pub fn open_settings(
         centred(OVERLAY_COLS, OVERLAY_ROWS),
     );
     if let Some(parts) = opened {
-        let area = spawn_tabs(&mut commands, parts, last.0, queued(&tasks, &jobs));
+        let area = spawn_tabs(
+            &mut commands,
+            parts,
+            (last.0, preferences.screen()),
+            queued(&tasks, &jobs),
+        );
         spawn_panel(&mut commands, area, last.0, (&preferences, &mut form));
     }
     Outcome::Done

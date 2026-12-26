@@ -28,7 +28,7 @@ const SHIFT_PARAM: &[Param] = &[Param {
 /// Every command, in the order they will be offered: what a reader reaches
 /// for most, first. The palette lists them so when nothing is typed, and a
 /// typed query's ties fall back to it, so the groups' files do not set it.
-pub static COMMANDS: &[CommandSpec] = &[
+static COMMANDS: &[CommandSpec] = &[
     other::PALETTE_OPEN,
     other::SHEET_OPEN,
     other::HELP_OPEN,
@@ -137,15 +137,69 @@ pub static COMMANDS: &[CommandSpec] = &[
     other::QUIT,
 ];
 
-/// The command `token` names, if it names one.
+/// Whether this build is a page of a browser.
+pub const IN_A_PAGE: bool = cfg!(target_arch = "wasm32");
+
+/// The commands a page has no way to do: a tab is closed rather than quit,
+/// the clipboard is read only by a paste, and a page fetches nothing but its
+/// voice and has nowhere to write a file.
+const NOT_IN_A_PAGE: &[&str] = &[
+    other::QUIT.name,
+    book::CLIPBOARD_OPEN.name,
+    book::PAGE_OPEN.name,
+    book::URL_OPEN.name,
+    book::ARTICLE_REFRESH.name,
+    book::NEWS_OPEN.name,
+    book::NEWS_REFRESH.name,
+    book::NEWS_SOURCE.name,
+    book::FEED_ADD.name,
+    book::FEED_REMOVE.name,
+    book::NEWS_REMOVE.name,
+    book::NEWS_READ.name,
+    book::LINKS_OPEN.name,
+    book::LINKS_READ.name,
+    book::LINKS_LATER.name,
+    book::LATER_ADD.name,
+    book::EXPORT.name,
+    words::WORDS_EXPORT.name,
+    words::WORD_SPEAK.name,
+    words::RETRANSLATE.name,
+    words::TRANSLATE_CHAPTER.name,
+    words::TRANSLATE_BOOK.name,
+    voice::AUTO_TRANSLATE.name,
+    other::DICTIONARIES_OPEN.name,
+    words::DICTIONARY_ENABLE.name,
+    words::DICTIONARY_FETCH.name,
+    words::DICTIONARY_MOVE.name,
+    words::DICTIONARY_IMPORT.name,
+    words::DICTIONARY_REMOVE.name,
+];
+
+/// Whether the command called `name` is there `in_a_page`, or in the
+/// installed reader, which has every one.
+pub fn is_there(name: &str, in_a_page: bool) -> bool {
+    !(in_a_page && NOT_IN_A_PAGE.contains(&name))
+}
+
+/// The commands this build has, in the order they are offered.
+pub fn commands() -> impl Iterator<Item = &'static CommandSpec> {
+    commands_in(IN_A_PAGE)
+}
+
+/// The commands there are `in_a_page`, or in the installed reader.
+fn commands_in(in_a_page: bool) -> impl Iterator<Item = &'static CommandSpec> {
+    (COMMANDS.iter()).filter(move |spec| is_there(spec.name, in_a_page))
+}
+
+/// The command `token` names, if it names one this build has.
 #[must_use]
 pub fn find(token: &str) -> Option<&'static CommandSpec> {
-    COMMANDS.iter().find(|spec| spec.is_named(token))
+    commands().find(|spec| spec.is_named(token))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{COMMANDS, find};
+    use super::{COMMANDS, NOT_IN_A_PAGE, commands, commands_in, find};
     use crate::common::command::{CommandSpec, Source};
 
     #[test]
@@ -194,6 +248,23 @@ mod tests {
                 spec.name
             );
         }
+    }
+
+    /// The palette, the sheet and the keys all read what is left, so what
+    /// needs a file, the network or a translator is gone from each at once,
+    /// and what only reads stays.
+    #[test]
+    fn a_page_has_no_command_it_cannot_do() {
+        let left: Vec<&str> = commands_in(true).map(|spec| spec.name).collect();
+
+        assert_eq!(left.len(), COMMANDS.len() - NOT_IN_A_PAGE.len());
+        for gone in ["quit", "news-open", "words-export", "translate-book"] {
+            assert!(!left.contains(&gone), "{gone} is in a page");
+        }
+        for kept in ["book-open", "paste-open", "playback-toggle", "fetch"] {
+            assert!(left.contains(&kept), "{kept} is not in a page");
+        }
+        assert_eq!(commands().count(), COMMANDS.len(), "the installed reader");
     }
 
     /// A command is reached by either spelling, since that is the whole of
