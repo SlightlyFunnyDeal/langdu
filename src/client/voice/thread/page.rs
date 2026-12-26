@@ -3,20 +3,15 @@
 
 use std::cell::{Cell, RefCell};
 use std::sync::Arc;
-use std::sync::mpsc::Receiver;
 use std::thread::JoinHandle;
 
 use rust_i18n::t;
 use wasm_bindgen::prelude::wasm_bindgen;
 
-use self::turns::Turns;
-use crate::client::voice::{Checkpoints, Reply, Request, Signals};
-use crate::client::wake::Waking;
+use crate::client::voice::turns::Turns;
+use crate::client::voice::{Checkpoints, Taken};
 use crate::common::clip::Spoken;
 use crate::reader::Reader;
-
-#[path = "turns.rs"]
-mod turns;
 
 #[wasm_bindgen(raw_module = "../page.js")]
 extern "C" {
@@ -35,14 +30,6 @@ thread_local! {
     static THREADS: RefCell<Vec<Turns>> = const { RefCell::new(Vec::new()) };
     /// The number the last sentence was asked for under.
     static LAST: Cell<u32> = const { Cell::new(0) };
-}
-
-/// What it is handed: what it reads, and its ends of the channels.
-pub(super) struct Taken {
-    pub(super) checkpoints: Checkpoints,
-    pub(super) inbox: Receiver<Request>,
-    pub(super) outbox: Waking<Reply>,
-    pub(super) signals: Arc<Signals>,
 }
 
 /// Has the worker read the voice, and answers for it at each [`pump`].

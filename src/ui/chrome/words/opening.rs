@@ -3,14 +3,13 @@
 
 use std::path::PathBuf;
 
-use crate::client::files;
 use crate::common::command::{Args, Outcome};
 use bevy_ecs::prelude::{Commands, Query, Res, ResMut, Resource, With};
 use bevy_ecs::system::{In, SystemParam};
 use rust_i18n::t;
 
 use super::{WordsList, WordsRoot, word_at};
-use crate::ui::book::fetch::Fetching;
+use crate::ui::book::fetch::{Fetching, is_book_coming};
 use crate::ui::book::library::Library;
 use crate::ui::chrome::command::registry::Registry;
 use crate::ui::chrome::open::Opening;
@@ -84,7 +83,7 @@ pub fn land_on_word(
     };
     if library.origin() == Some(place.origin.as_path()) {
         library.enter(place.chapter, place.offset);
-    } else if fetching.is_some() || files::is_awaiting_book() {
+    } else if is_book_coming(fetching.as_deref()) {
         return;
     }
     commands.remove_resource::<WordPlace>();

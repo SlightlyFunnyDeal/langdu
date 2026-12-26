@@ -16,24 +16,22 @@ mod listed;
 mod manifest;
 mod names;
 mod onnx;
-#[cfg(target_arch = "wasm32")]
-pub mod page;
-#[cfg(not(target_arch = "wasm32"))]
-mod run;
+#[cfg_attr(target_arch = "wasm32", path = "run/page.rs")]
+pub(crate) mod run;
 #[cfg(test)]
 mod tests;
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
 
 use rust_i18n::t;
 
 pub use self::manifest::FONTS;
 use self::manifest::TRANSLATOR_1_7B_DIR;
+pub use self::run::begin;
 #[cfg(not(target_arch = "wasm32"))]
-use self::run::Run;
+pub use self::run::{fetch, fetch_shelved};
 use crate::client::paths::{DEFAULT_TRANSLATOR, in_data};
-use crate::client::shelf::{self, Shelved, Shelving, dictionaries_dir};
+use crate::client::shelf::{Shelving, Staged};
 use crate::common::command::IN_A_PAGE;
 
 /// The most said of a fetch still going: the last of it is checked, and may
@@ -256,56 +254,20 @@ impl Fetched {
     }
 }
 
-/// Fetches `what` under `root`, as [`fetch`] does, and puts a dictionary it
-/// fetched on `shelf`, writing the list to `config`, as [`shelf::shelve`]
-/// does; telling `say` what each step did.
-///
-/// # Errors
-///
-/// What [`fetch`] or [`shelf::shelve`] refused.
-#[cfg(not(target_arch = "wasm32"))]
-pub fn fetch_shelved(
-    what: Fetchable,
-    root: &Path,
-    shelf: &mut Vec<Shelved>,
-    config: &Path,
-    say: &mut dyn FnMut(Fetched),
-) -> Result<(), String> {
-    fetch(what, root, &AtomicBool::default(), say)?;
-    let Some((file, naming)) = what.shelved_from(root) else {
-        return Ok(());
-    };
-    let shelving = shelf::shelve(&file, naming, shelf, config, &dictionaries_dir())?;
-    say(Fetched::Shelved(shelving));
-    Ok(())
+/// What is heard of a fetch that was begun.
+#[derive(Debug)]
+pub enum Said {
+    /// This much of it is there, as a whole percent.
+    Arriving(u8),
+    /// The fetch is over and nothing more is written: what it staged, for a
+    /// dictionary, or why it failed.
+    Ended(Result<Option<Staged>, String>),
 }
 
-/// Fetches `what` under `root`, telling `say` what each step did and how far
-/// it has got, until `stop` is set: what has arrived of a file by then is kept
-/// for the next fetch to go on from.
-///
-/// # Errors
-///
-/// A download, a write or an unpacking failed, said with what and why, or it
-/// was stopped.
-#[cfg(not(target_arch = "wasm32"))]
-pub fn fetch(
-    what: Fetchable,
-    root: &Path,
-    stop: &AtomicBool,
-    say: &mut dyn FnMut(Fetched),
-) -> Result<(), String> {
-    let contents = what.contents();
-    let mut run = Run::new(root, contents.bytes(), stop, say);
-    let files = contents.files.into_iter().flatten();
-    match what {
-        // Written again in place each night, unpinned.
-        Fetchable::MoeTaigi => run.fetch_rewritten(files)?,
-        _ => run.fetch_all(files)?,
-    }
-    contents
-        .weights
-        .map_or(Ok(()), |weights| run.fetch_converted(&weights))
+/// How much of a fetch is there, `held` of its `whole` bytes, as a whole
+/// percent: never all of it, which is said once it is over.
+fn percent(held: u64, whole: u64) -> u8 {
+    (held * 100 / whole.max(1)).min(NEARLY) as u8
 }
 
 fn unfetchable(url: &str, error: &dyn std::fmt::Display) -> String {

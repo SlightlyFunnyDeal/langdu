@@ -25,6 +25,8 @@ mod switching;
 mod tests;
 #[cfg_attr(target_arch = "wasm32", path = "thread/page.rs")]
 pub(crate) mod thread;
+#[cfg(any(target_arch = "wasm32", test))]
+mod turns;
 #[cfg(target_arch = "wasm32")]
 mod worker;
 
@@ -38,8 +40,7 @@ use crate::common::clip::Spoken;
 use crate::reader::Reader;
 
 pub use crate::client::voice::stopping::{Signals, SynthesisThread};
-use crate::client::voice::thread::Taken;
-use crate::client::wake;
+use crate::client::wake::{self, Waking};
 
 pub use crate::client::voice::asking::SAMPLE;
 #[cfg(test)]
@@ -230,6 +231,14 @@ pub struct Speech {
     is_sampling: bool,
     /// Samples spoken since the last look, by whom.
     sampled: Vec<(String, Spoken)>,
+}
+
+/// What the thread takes with it: what it reads, and its ends of the channels.
+struct Taken {
+    checkpoints: Checkpoints,
+    inbox: Receiver<Request>,
+    outbox: Waking<Reply>,
+    signals: Arc<Signals>,
 }
 
 impl Speech {

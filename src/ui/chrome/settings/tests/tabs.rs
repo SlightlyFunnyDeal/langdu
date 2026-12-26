@@ -302,11 +302,15 @@ fn a_page_credits_only_what_it_has() {
     let said = credits.join("\n");
 
     assert!(
-        said.contains("PrimeTTS") && said.contains("CC-CEDICT"),
+        ["PrimeTTS", "CC-CEDICT", "Sarasa"]
+            .iter()
+            .all(|has| said.contains(has)),
         "{said}"
     );
     assert!(
-        !said.contains("Qwen3") && !said.contains("Kokoro"),
+        !["Qwen3", "Kokoro", "WenKai"]
+            .iter()
+            .any(|not| said.contains(not)),
         "{said}"
     );
     assert!(page.len() < of(Screen::Terminal).len());

@@ -2,13 +2,14 @@
 // keep the page from drawing for as long as a sentence takes to make.
 
 import init, { WorkerVoice } from './pkg/langdu.js';
+import { VOICE } from './page.js';
 
 let opening;
 
 const open = async (compiled) => {
   await init({ module_or_path: compiled });
   const voice = new WorkerVoice();
-  const kept = await caches.open('voice');
+  const kept = await caches.open(VOICE);
   for (const file of await kept.keys()) {
     voice.take(file.url, new Uint8Array(await (await kept.match(file)).arrayBuffer()));
   }
@@ -23,10 +24,8 @@ onmessage = async ({ data: { compiled, number, speaker, sentence } }) => {
       await opening;
       return postMessage({ opened: true });
     }
-    const spoken = (await opening).say(speaker, sentence);
-    const said = { samples: spoken.samples(), encoded: spoken.encoded(), marks: spoken.marks() };
-    spoken.free();
-    postMessage({ number, said }, [said.samples.buffer, said.encoded.buffer]);
+    const said = (await opening).say(speaker, sentence);
+    postMessage({ number, said }, [said.buffer]);
   } catch (why) {
     console.error(why);
     // The program is not to be called again once it has panicked, which the

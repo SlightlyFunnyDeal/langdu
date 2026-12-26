@@ -2,7 +2,7 @@
 // press on the bar, a change of light - to it.
 
 import init, * as app from './pkg/langdu.js';
-import { allowSound, clipCanvas, counted, restore, runOutOfSight } from './page.js';
+import { allowSound, chooseFile, clipCanvas, counted, restore, runOutOfSight } from './page.js';
 
 const FONT = 'LangDu';
 // How long the program is once unpacked, which scripts/build-web.sh writes.
@@ -67,12 +67,14 @@ let arrived = 0;
 const program = async () => {
   const response = await fetch('./pkg/langdu_bg.wasm');
   if (!response.ok) throw new Error(`the program: ${response.status}`);
-  const bytes = counted(response, (bytes) => {
+  const counting = counted(response, (bytes) => {
     arrived += bytes;
     const percent = Math.min(99, Math.floor((100 * arrived) / PROGRAM_BYTES));
     tell(`${words.loading} ${percent}%`);
   });
-  return WebAssembly.compile(await bytes.arrayBuffer());
+  // Compiled as it comes, which is refused where a server calls it anything else.
+  counting.headers.set('Content-Type', 'application/wasm');
+  return WebAssembly.compileStreaming(counting);
 };
 
 const load = async () => {
@@ -99,7 +101,7 @@ const listen = () => {
 
   const file = by('file');
   by('open').disabled = false;
-  by('open').onclick = () => file.click();
+  by('open').onclick = chooseFile;
   file.onchange = async () => {
     await open(file.files);
     file.value = '';

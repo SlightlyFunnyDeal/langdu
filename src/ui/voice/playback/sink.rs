@@ -10,7 +10,6 @@
 
 use std::num::{NonZeroU16, NonZeroU32};
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::Duration;
@@ -79,12 +78,7 @@ fn run(inbox: &Receiver<Command>, shared: &Shared) {
         let Some(Some(open)) = device.as_ref() else {
             continue;
         };
-        shared
-            .position
-            .store(open.player.get_pos().as_millis() as u64, Ordering::Relaxed);
-        if open.player.empty() && ending.emptied() {
-            shared.completed.fetch_add(1, Ordering::Relaxed);
-        }
+        ending.tell(shared, open.player.get_pos(), open.player.empty());
     }
 }
 

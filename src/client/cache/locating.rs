@@ -81,11 +81,11 @@ impl ClipCache {
         let audio = if let Some(at) = self.store.held_file(name) {
             Audio::Stored(at)
         } else {
-            let kept = self.clips.get(sentence)?;
-            Audio::Held {
-                encoded: kept.encoded().to_vec(),
-                lasting: kept.lasting(),
-            }
+            let (encoded, lasting) = match self.clips.get(sentence) {
+                Some(held) => (held.encoded().to_vec(), held.lasting()),
+                None => self.packed.get(sentence)?.clone(),
+            };
+            Audio::Held { encoded, lasting }
         };
         Some(Located {
             name: self.store.file_name(name),

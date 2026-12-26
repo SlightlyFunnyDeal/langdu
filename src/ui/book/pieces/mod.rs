@@ -23,6 +23,7 @@ use bevy_ecs::system::{In, SystemParam};
 use rust_i18n::t;
 
 use crate::client::fetch::Fetchable;
+pub use crate::client::fetch::Said;
 use crate::client::shelf::Staged;
 use crate::client::voice::{VoiceKind, VoiceState};
 use crate::common::command::{Args, Outcome};
@@ -38,7 +39,7 @@ use crate::ui::voice::voicing::{SwitchVoice, Voicing};
 
 #[cfg(test)]
 pub use reach::PieceDouble;
-pub use reach::{PieceReach, Said};
+pub use reach::PieceReach;
 
 /// Asks for a piece, which is fetched once the reader has agreed to its
 /// size, or at once where it is a dictionary or nothing of it is missing.

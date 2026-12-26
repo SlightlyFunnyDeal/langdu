@@ -1,8 +1,9 @@
 //! What a clip sounds as, and what its end means, whatever it is played on.
 
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use super::{Clip, Command, Silence};
+use super::{Clip, Command, Shared, Silence};
 use crate::common::clip::stretch;
 
 /// Whether the sink emptying is a clip played to its end, which is what
@@ -27,9 +28,18 @@ impl Ending {
         }
     }
 
+    /// Leaves in `shared` how far into its clip the sink has got, and, once it
+    /// is empty, the end of the clip played.
+    pub(super) fn tell(&mut self, shared: &Shared, reached: Duration, is_empty: bool) {
+        (shared.position).store(reached.as_millis() as u64, Ordering::Relaxed);
+        if is_empty && self.emptied() {
+            shared.completed.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
     /// Answers, once the sink is empty, whether a played clip just ended,
     /// and forgets the clip so its end is counted once.
-    pub(super) fn emptied(&mut self) -> bool {
+    fn emptied(&mut self) -> bool {
         let ended = self.is_sounding && !self.is_preview;
         self.is_sounding = false;
         ended

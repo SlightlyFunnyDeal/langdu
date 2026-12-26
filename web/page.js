@@ -3,7 +3,7 @@
 // is called.
 
 // What the voice's files are kept as.
-const VOICE = 'voice';
+export const VOICE = 'voice';
 
 let app;
 let compiled;
@@ -64,8 +64,8 @@ export const store = (path, lent, modified) => {
   tabs.postMessage({ path, bytes, modified });
 };
 
-export const forget = (path) => {
-  change(path.startsWith('books/') ? 'books' : 'files', (kept) => kept.delete(path));
+export const forget = (path, isBook) => {
+  change(isBook ? 'books' : 'files', (kept) => kept.delete(path));
   tabs.postMessage({ path });
 };
 
@@ -97,17 +97,15 @@ export const openFirstText = async () => {
 // speaks with it.
 
 /** What `response` brings, `arrived` told of each part's length. */
-export const counted = (response, arrived) =>
-  new Response(
-    response.body.pipeThrough(
-      new TransformStream({
-        transform(part, onward) {
-          arrived(part.length);
-          onward.enqueue(part);
-        },
-      }),
-    ),
-  );
+export const counted = (response, arrived) => {
+  const count = new TransformStream({
+    transform(part, onward) {
+      arrived(part.length);
+      onward.enqueue(part);
+    },
+  });
+  return new Response(response.body.pipeThrough(count), response);
+};
 
 let fetching;
 
@@ -141,7 +139,7 @@ export const openVoice = () => {
     worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
     worker.onerror = dismiss;
     worker.onmessage = ({ data: { opened, number, said, why } }) => {
-      if (said) app.voice_spoke(number, said.samples, said.encoded, said.marks);
+      if (said) app.voice_spoke(number, said);
       else if (number) app.voice_refused(number, why);
       else if (opened === undefined) dismiss();
       else app.voice_opened(opened);
@@ -207,7 +205,6 @@ let clip;
 let source;
 let began = 0;
 let held = 0;
-let isOver = true;
 
 const audio = () => (speakers ??= new AudioContext());
 
@@ -229,7 +226,7 @@ const playFrom = (seconds) => {
   source.onended = () => {
     source = undefined;
     held = clip.duration;
-    isOver = true;
+    clip = undefined;
   };
   began = speakers.currentTime - seconds;
   source.start(0, seconds);
@@ -238,7 +235,6 @@ const playFrom = (seconds) => {
 export const playSound = (samples, rate) => {
   clip = audio().createBuffer(1, Math.max(samples.length, 1), rate);
   clip.copyToChannel(samples, 0);
-  isOver = false;
   playFrom(0);
 };
 
@@ -248,7 +244,7 @@ export const pauseSound = () => {
 };
 
 export const resumeSound = () => {
-  if (clip && !source && !isOver) playFrom(held);
+  if (clip && !source) playFrom(held);
 };
 
 export const seekSound = (seconds) => {
@@ -260,9 +256,8 @@ export const stopSound = () => {
   halt();
   clip = undefined;
   held = 0;
-  isOver = true;
 };
 
 export const soundPosition = () => (source ? Math.min(speakers.currentTime - began, clip.duration) : held);
 
-export const isSilent = () => isOver;
+export const isSilent = () => !clip;

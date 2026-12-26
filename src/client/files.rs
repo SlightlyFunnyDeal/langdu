@@ -95,6 +95,12 @@ pub(crate) const fn choose() -> bool {
     false
 }
 
+/// Whether a text to start on is on its way to a reader who has read none:
+/// only a page of a browser has one.
+pub(crate) const fn open_first_text() -> bool {
+    false
+}
+
 /// Whether the book at `at` has been asked for, to be opened once it comes:
 /// never here, where a file is read from the disk. A page of a browser asks
 /// for its own.

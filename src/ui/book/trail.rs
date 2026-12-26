@@ -5,8 +5,7 @@ use std::path::{Path, PathBuf};
 
 use bevy_ecs::prelude::{Res, ResMut, Resource};
 
-use crate::client::files;
-use crate::ui::book::fetch::Fetching;
+use crate::ui::book::fetch::{Fetching, is_book_coming};
 
 /// Where each book left this session was opened from.
 #[derive(Debug, Default, Resource)]
@@ -50,7 +49,7 @@ impl Trail {
 /// open, a fetch that failed or was cancelled - so that the same book opened
 /// by hand later is not taken for it.
 pub fn settle_going_back(fetching: Option<Res<Fetching>>, mut trail: ResMut<Trail>) {
-    if trail.is_going_back && fetching.is_none() && !files::is_awaiting_book() {
+    if trail.is_going_back && !is_book_coming(fetching.as_deref()) {
         trail.is_going_back = false;
     }
 }

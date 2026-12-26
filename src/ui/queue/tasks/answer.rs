@@ -10,6 +10,7 @@ use std::time::Duration;
 use super::{TaskId, Tasks};
 use crate::client::background;
 use crate::client::wake;
+use crate::common::command::IN_A_PAGE;
 
 /// What a thread has come to.
 pub enum Heard<T> {
@@ -64,7 +65,7 @@ impl<T> Owed<T> {
     ///
     /// Nothing by then, or nothing ever, the thread having panicked.
     pub fn heard_within(&self, patience: Duration) -> Result<T, TryRecvError> {
-        if cfg!(target_arch = "wasm32") {
+        if IN_A_PAGE {
             // The work was done as it was asked for, and nothing may wait.
             return self.heard();
         }

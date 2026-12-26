@@ -1,10 +1,11 @@
 //! The voice as a page's worker holds it: read from the files the browser
 //! kept, which the worker's script hands over.
 
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use crate::client::fetch::page::unpacked;
+use crate::client::fetch::run::unpacked;
 use crate::client::paths::data_dir;
 use crate::client::shelf::load_reader;
 use crate::client::voice::VoiceKind;
@@ -15,14 +16,11 @@ use crate::common::clip::Spoken;
 #[derive(Default)]
 pub struct Worker {
     /// Each file, by the name the voice asks for it by.
-    files: Vec<(&'static str, Vec<u8>)>,
+    files: HashMap<&'static str, Vec<u8>>,
     voice: Option<PrimeVoice>,
 }
 
 impl Worker {
-    /// Samples a second of all it says.
-    pub const RATE: u32 = PrimeVoice::RATE;
-
     /// Takes the file published at `url`, if it is one of the voice's.
     ///
     /// # Errors
@@ -40,11 +38,7 @@ impl Worker {
     /// One is missing, or they are not a voice.
     pub fn open(&mut self) -> Result<(), String> {
         let mut files = std::mem::take(&mut self.files);
-        let handed = |name: &str| {
-            let at = files.iter().position(|(held, _)| *held == name);
-            at.map(|at| files.swap_remove(at).1)
-                .ok_or_else(|| format!("{name} is missing"))
-        };
+        let handed = |name: &str| (files.remove(name)).ok_or_else(|| format!("{name} is missing"));
         let (reader, _) = load_reader(None, &[], &data_dir(), None)?;
         let dir = Path::new(VoiceKind::PrimeTts.model_name());
         self.voice = Some(PrimeVoice::of(handed, dir, Arc::new(reader))?);

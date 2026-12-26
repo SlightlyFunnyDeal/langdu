@@ -49,6 +49,14 @@ impl Contents {
         let files = self.files.into_iter().flatten().chain(weights);
         files.map(|file| file.bytes).sum()
     }
+
+    /// Each file it downloads, the weights last, with where what is read of
+    /// it is kept under `root`.
+    pub(super) fn published(&self, root: &Path) -> impl Iterator<Item = (&'static File, PathBuf)> {
+        let files = self.files.into_iter().flatten();
+        let files = files.map(|file| (file, file.under(root)));
+        files.chain((self.weights.iter()).map(|weights| (weights.file, weights.kept_under(root))))
+    }
 }
 
 impl Fetchable {
@@ -92,16 +100,9 @@ impl Fetchable {
         if self.is_built_in() {
             return 0;
         }
-        let contents = self.contents();
-        let files = contents.files.into_iter().flatten();
-        let weights = contents
-            .weights
-            .iter()
-            .filter(|weights| !files::exists(&weights.kept_under(root)))
-            .map(|weights| weights.file);
-        files
-            .chain(weights)
-            .map(|file| bytes_missing_of(file, root))
+        (self.contents().published(root))
+            .filter(|(_, at)| !files::exists(at))
+            .map(|(file, _)| bytes_missing_of(file, root))
             .sum()
     }
 }

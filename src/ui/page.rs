@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use bevy_app::{AppExit, First, Last, Update};
 use bevy_ecs::change_detection::DetectChanges;
-use bevy_ecs::prelude::{Commands, IntoScheduleConfigs, Res, ResMut, run_once};
+use bevy_ecs::prelude::{IntoScheduleConfigs, Res, ResMut};
 use bevy_input::keyboard::Key;
 use bevy_window::WindowTheme;
 use plurimus::backend::web::{GridFit, WebPlugin};
@@ -18,18 +18,15 @@ use plurimus::terminal::TerminalSize;
 use rust_i18n::t;
 use wasm_bindgen::prelude::wasm_bindgen;
 
-use crate::client::fetch::page as fetch;
+use crate::client::fetch::run as fetch;
 use crate::client::files;
 use crate::client::voice::thread;
-use crate::common::command::book::RECENT_OPEN;
 use crate::reader::{Book, Reader};
 use crate::ui::app::{Session, Threads, build};
-use crate::ui::book::position::{Bookmarks, Shelf};
-use crate::ui::chrome::command::registry::Registry;
-use crate::ui::chrome::keys::take_keys;
-use crate::ui::chrome::open::Opening;
-use crate::ui::chrome::theme::wear_theme;
+use crate::ui::book::fetch::settle_fetch;
+use crate::ui::chrome::open::{Opening, add_open_at_start};
 use crate::ui::chrome::toast::Toasts;
+use crate::ui::chrome::words::land_on_word;
 use crate::ui::settings::{Preferences, SaidIn, Screen};
 use crate::ui::voice::playback::sink;
 
@@ -40,9 +37,6 @@ extern "C" {
     /// Notes the language the page is in, by its tag.
     #[wasm_bindgen(js_name = sayIn)]
     fn say_in(tag: &str);
-    /// Has the page fetch the text a first visit starts on, and hand it over.
-    #[wasm_bindgen(js_name = openFirstText)]
-    fn open_first_text();
     /// Leaves out of sight what of the canvas is beyond its `columns` by
     /// `rows` cells, which its renderer always clears to black.
     fn trim(columns: u16, rows: u16);
@@ -111,16 +105,11 @@ pub fn run(
         .passthrough(zoom_keys());
     app.add_plugins(web);
     app.add_systems(First, (sink::pump, thread::pump, fetch::pump));
-    app.add_systems(
-        Update,
-        (
-            take_what_was_handed,
-            offer_the_books_read
-                .run_if(run_once)
-                .after(wear_theme)
-                .before(take_keys),
-        ),
-    );
+    add_open_at_start(&mut app);
+    let take = take_what_was_handed
+        .after(settle_fetch)
+        .before(land_on_word);
+    app.add_systems(Update, take);
     app.add_systems(Last, (say_in_the_bar, colour_the_bar, trim_the_canvas));
     app.add_terminal_systems(TerminalRenderSystems::Cleanup, note_what_is_drawn);
     app.run()
@@ -163,20 +152,6 @@ fn zoom_keys() -> impl Iterator<Item = (Key, KeyModifiers)> {
     ZOOM_KEYS
         .into_iter()
         .flat_map(move |key| holds.map(|held| (Key::Character(key.into()), held)))
-}
-
-/// Opens the list of books read before, or on a first visit a text to start on.
-fn offer_the_books_read(
-    (mut shelf, bookmarks): (ResMut<Shelf>, Res<Bookmarks>),
-    registry: Res<Registry>,
-    mut commands: Commands,
-) {
-    shelf.refresh(&bookmarks);
-    if shelf.books().is_empty() {
-        open_first_text();
-    } else {
-        registry.run_line(&mut commands, RECENT_OPEN.name);
-    }
 }
 
 /// Opens the books, and notes what else the page's script handed over.

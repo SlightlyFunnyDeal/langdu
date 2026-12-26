@@ -117,7 +117,7 @@ impl Spoken {
 
     /// The sound itself, at the scale a clip is kept at.
     #[must_use]
-    #[cfg(any(test, target_arch = "wasm32"))]
+    #[cfg(test)]
     pub fn samples(&self) -> &[i16] {
         &self.samples
     }
@@ -132,6 +132,12 @@ impl Spoken {
     #[must_use]
     pub fn encoded(&self) -> &[u8] {
         &self.encoded
+    }
+
+    /// The encoded sound alone, the rest let go of.
+    #[must_use]
+    pub fn into_encoded(self) -> Vec<u8> {
+        self.encoded
     }
 
     /// How long it sounds for.

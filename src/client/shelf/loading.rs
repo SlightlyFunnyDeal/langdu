@@ -8,6 +8,7 @@ use rust_i18n::t;
 
 use crate::client::files::{self, write_bytes};
 use crate::client::shelf::{COMPILED, Shelved, listed};
+use crate::common::command::IN_A_PAGE;
 use crate::dictionary::{CEDICT, Dictionary, built_in_cedict, built_in_cedict_date};
 use crate::reader::Reader;
 
@@ -69,7 +70,7 @@ fn gather(
                 let send = send.clone();
                 // The receiver is read until every sender is gone: no send fails.
                 let read = move || drop(send.send((at, load(row, cedict, dir, cache))));
-                if cfg!(target_arch = "wasm32") {
+                if IN_A_PAGE {
                     // A page has no other thread to read it on.
                     read();
                 } else {

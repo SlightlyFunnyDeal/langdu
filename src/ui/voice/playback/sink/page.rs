@@ -3,7 +3,6 @@
 
 use std::cell::RefCell;
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
@@ -67,10 +66,7 @@ pub fn pump() {
             sink.ending.is_sounding = apply(command, sink.ending.is_sounding);
         }
         let reached = Duration::from_secs_f64(position().max(0.0));
-        (sink.shared.position).store(reached.as_millis() as u64, Ordering::Relaxed);
-        if is_silent() && sink.ending.emptied() {
-            sink.shared.completed.fetch_add(1, Ordering::Relaxed);
-        }
+        sink.ending.tell(&sink.shared, reached, is_silent());
     });
 }
 

@@ -1,25 +1,12 @@
 //! The synthesis thread itself, and the pool it computes on.
 
-#[cfg(test)]
-mod turns;
-
 use std::sync::Arc;
-use std::sync::mpsc::Receiver;
 use std::thread::{self, JoinHandle};
 
 use crate::client::device::{outlived_here, voice_device};
 use crate::client::voice::serve::{Serving, serve};
-use crate::client::voice::{Checkpoints, Reply, Request, Signals};
-use crate::client::wake::Waking;
+use crate::client::voice::{Reply, Taken};
 use crate::reader::Reader;
-
-/// What the thread takes with it: what it reads, and its ends of the channels.
-pub(super) struct Taken {
-    pub(super) checkpoints: Checkpoints,
-    pub(super) inbox: Receiver<Request>,
-    pub(super) outbox: Waking<Reply>,
-    pub(super) signals: Arc<Signals>,
-}
 
 /// Starts the thread, reading through `reader`: on the CPU with `on_cpu`, or
 /// where the graphics device is one the models are kept off, which it then

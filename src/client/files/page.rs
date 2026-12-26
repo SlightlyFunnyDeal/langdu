@@ -6,7 +6,7 @@
 //! ones opened under [`BOOKS`] and the page asks for the one it opens, which
 //! is then [`hold`]'s.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::fs::File;
 use std::io::{self, Cursor, Read, Seek};
 use std::path::{Path, PathBuf};
@@ -34,7 +34,7 @@ extern "C" {
     /// milliseconds since 1970.
     fn store(path: &str, bytes: &[u8], modified: f64);
     /// Has it let go of what it keeps at `path`, a file or a book.
-    fn forget(path: &str);
+    fn forget(path: &str, is_book: bool);
     /// Has it keep a book at `path`.
     #[wasm_bindgen(js_name = storeBook)]
     fn store_book(path: &str, bytes: &[u8]);
@@ -45,12 +45,15 @@ extern "C" {
     /// Opens the browser's own chooser.
     #[wasm_bindgen(js_name = chooseFile)]
     fn choose_file();
+    /// Has the page fetch the text a first visit starts on, and hand it over.
+    #[wasm_bindgen(js_name = openFirstText)]
+    fn fetch_first_text();
 }
 
 thread_local! {
     static SHELF: RefCell<Shelf> = const { RefCell::new(Shelf::new()) };
-    /// The book asked for and not yet here.
-    static ASKED_FOR: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+    /// Whether a book asked for is not yet here.
+    static IS_AWAITING: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Puts a file the browser kept, or another tab wrote, on the shelf.
@@ -72,7 +75,7 @@ pub(crate) fn note(at: &Path) {
 
 /// Holds `bytes` as the book at `at`, the one to be opened.
 pub(crate) fn hold(at: PathBuf, bytes: Vec<u8>) {
-    ASKED_FOR.set(None);
+    IS_AWAITING.set(false);
     SHELF.with_borrow_mut(|shelf| shelf.hold(at, bytes));
 }
 
@@ -87,7 +90,7 @@ pub(crate) fn keep_held() {
 
 /// Notes that the browser does not have the book asked for.
 pub(crate) fn none_came() {
-    ASKED_FOR.set(None);
+    IS_AWAITING.set(false);
 }
 
 /// Where the browser keeps a book called `name` with `bytes` in it.
@@ -103,12 +106,18 @@ pub(crate) fn choose() -> bool {
     true
 }
 
+/// Has the page's own text to start on open once it comes.
+pub(crate) fn open_first_text() -> bool {
+    fetch_first_text();
+    true
+}
+
 /// Asks the browser for the book at `at` where it is not held, answering
 /// whether it did: it is opened once it comes.
 pub(crate) fn asked_for(at: &Path) -> bool {
     let is_away = keeps_book(at) && !exists(at);
     if is_away {
-        ASKED_FOR.set(Some(at.to_owned()));
+        IS_AWAITING.set(true);
         ask_for_book(&at.to_string_lossy());
     }
     is_away
@@ -116,7 +125,7 @@ pub(crate) fn asked_for(at: &Path) -> bool {
 
 /// Whether a book asked for has yet to come.
 pub(crate) fn is_awaiting_book() -> bool {
-    ASKED_FOR.with_borrow(Option::is_some)
+    IS_AWAITING.get()
 }
 
 /// Whether the book at `at` is one the browser keeps, as every one opened
@@ -207,7 +216,7 @@ pub(crate) fn remove(at: &Path) -> io::Result<()> {
     if !SHELF.with_borrow_mut(|shelf| shelf.remove(at)) && !keeps_book(at) {
         return Err(io::ErrorKind::NotFound.into());
     }
-    forget(&at.to_string_lossy());
+    forget(&at.to_string_lossy(), keeps_book(at));
     Ok(())
 }
 

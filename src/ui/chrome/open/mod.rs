@@ -101,8 +101,8 @@ pub fn open_url(registry: &Registry, commands: &mut Commands, url: &str) {
 }
 
 /// Opens the books read before over the welcome where the session was
-/// started with no book, or the picker where none has been read: there is
-/// nothing else to do until one is opened.
+/// started with no book, or where none has been read a page's first text,
+/// or else the picker: there is nothing else to do until one is opened.
 fn open_at_start(
     opened: Res<Opened>,
     (mut shelf, bookmarks): (ResMut<Shelf>, Res<Bookmarks>),
@@ -113,12 +113,11 @@ fn open_at_start(
         return;
     }
     shelf.refresh(&bookmarks);
-    let way = if shelf.books().is_empty() {
-        BOOK_OPEN
-    } else {
-        RECENT_OPEN
-    };
-    registry.run_line(&mut commands, way);
+    if !shelf.books().is_empty() {
+        registry.run_line(&mut commands, RECENT_OPEN);
+    } else if !files::open_first_text() {
+        registry.run_line(&mut commands, BOOK_OPEN);
+    }
 }
 
 /// The commands a session given no book starts on.

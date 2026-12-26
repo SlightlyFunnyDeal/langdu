@@ -54,11 +54,11 @@ fn built_in(locale: &str) -> [(bool, Credit); 7] {
             (t!("about.unihan", locale = locale), under("Unicode-3.0")),
         ),
         (
-            true,
+            false,
             (t!("about.wenkai", locale = locale), under("OFL-1.1")),
         ),
         (
-            false,
+            true,
             (t!("about.sarasa", locale = locale), under("OFL-1.1")),
         ),
         (false, (t!("about.noto", locale = locale), under("OFL-1.1"))),

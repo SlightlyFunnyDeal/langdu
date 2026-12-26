@@ -1,13 +1,92 @@
 //! One fetch from its first file to its last, told of as it goes.
 
-use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
+use std::{fs, io};
 
 use super::contents::Published;
 use super::download::{Watch, agent, download};
 use super::manifest::File;
-use super::{Fetched, NEARLY, PART, unpackable, unwritable};
+use super::{Fetchable, Fetched, PART, Said, percent, unpackable, unwritable};
+use crate::client::background;
+use crate::client::shelf::{self, Shelved, dictionaries_dir};
+use crate::client::wake::Waking;
+
+/// Fetches `what` under `root`, as [`fetch`] does, and puts a dictionary it
+/// fetched on `shelf`, writing the list to `config`, as [`shelf::shelve`]
+/// does; telling `say` what each step did.
+///
+/// # Errors
+///
+/// What [`fetch`] or [`shelf::shelve`] refused.
+pub fn fetch_shelved(
+    what: Fetchable,
+    root: &Path,
+    shelf: &mut Vec<Shelved>,
+    config: &Path,
+    say: &mut dyn FnMut(Fetched),
+) -> Result<(), String> {
+    fetch(what, root, &AtomicBool::default(), say)?;
+    let Some((file, naming)) = what.shelved_from(root) else {
+        return Ok(());
+    };
+    let shelving = shelf::shelve(&file, naming, shelf, config, &dictionaries_dir())?;
+    say(Fetched::Shelved(shelving));
+    Ok(())
+}
+
+/// Fetches `what` under `root`, telling `say` what each step did and how far
+/// it has got, until `stop` is set: what has arrived of a file by then is kept
+/// for the next fetch to go on from.
+///
+/// # Errors
+///
+/// A download, a write or an unpacking failed, said with what and why, or it
+/// was stopped.
+pub fn fetch(
+    what: Fetchable,
+    root: &Path,
+    stop: &AtomicBool,
+    say: &mut dyn FnMut(Fetched),
+) -> Result<(), String> {
+    let contents = what.contents();
+    let mut run = Run::new(root, contents.bytes(), stop, say);
+    let files = contents.files.into_iter().flatten();
+    match what {
+        // Written again in place each night, unpinned.
+        Fetchable::MoeTaigi => run.fetch_rewritten(files)?,
+        _ => run.fetch_all(files)?,
+    }
+    contents
+        .weights
+        .map_or(Ok(()), |weights| run.fetch_converted(&weights))
+}
+
+/// Starts fetching `what` under `root` until `stop` is set, a dictionary then
+/// compiled into `dir`, and tells `says` how far it has got and how it ended.
+///
+/// # Errors
+///
+/// No thread could be started.
+pub fn begin(
+    what: Fetchable,
+    root: PathBuf,
+    dir: PathBuf,
+    stop: Arc<AtomicBool>,
+    says: Waking<Said>,
+) -> io::Result<()> {
+    background::start("langdu-fetch", move || {
+        let mut say = |did| {
+            if let Fetched::Arriving(percent) = did {
+                let _ = says.send(Said::Arriving(percent));
+            }
+        };
+        let ended =
+            fetch(what, &root, &stop, &mut say).and_then(|()| what.staged_from(&root, &dir));
+        let _ = says.send(Said::Ended(ended));
+    })
+}
 
 /// A fetch under way: where it writes, whether it is to stop, and how far it
 /// has got.
@@ -94,10 +173,10 @@ impl<'a> Run<'a> {
     /// Downloads `file` to `to`, saying how far the whole fetch has got each
     /// time that comes to another percent.
     fn download(&mut self, file: &File, to: &Path) -> Result<bool, String> {
-        let (through, whole) = (self.through, self.whole.max(1));
+        let (through, whole) = (self.through, self.whole);
         let (say, said) = (&mut self.say, &mut self.said);
         let mut told = |held: u64| {
-            let percent = ((through + held) * 100 / whole).min(NEARLY) as u8;
+            let percent = percent(through + held, whole);
             if said.replace(percent) != Some(percent) {
                 say(Fetched::Arriving(percent));
             }

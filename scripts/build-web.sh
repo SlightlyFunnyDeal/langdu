@@ -8,7 +8,7 @@ set -eu
 out=${1:?'usage: scripts/build-web.sh OUT'}
 cd "$(dirname "$0")/.."
 
-version=$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/[^0-9.]/, ""); print; exit }' Cargo.lock)
+version=$(cargo pkgid --locked wasm-bindgen | sed 's/.*@//')
 if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen $version" ]; then
   echo "wasm-bindgen $version is needed: cargo install --locked wasm-bindgen-cli@$version" >&2
   exit 1
