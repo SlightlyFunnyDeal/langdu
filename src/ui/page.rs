@@ -68,8 +68,8 @@ pub enum Handed {
     Kept(PathBuf, Vec<u8>),
     /// The browser no longer has the book asked for.
     NoBook,
-    /// It refused to keep something.
-    NotKept,
+    /// It refused to keep a book, or else a reader's place, words or settings.
+    NotKept { is_book: bool },
     /// Whether it asks for a light page.
     Light(bool),
 }
@@ -176,7 +176,8 @@ fn take_what_was_handed(
                 files::none_came();
                 toasts.warn(t!("page.book-gone"));
             }
-            Handed::NotKept => toasts.warn(t!("page.not-kept")),
+            Handed::NotKept { is_book: true } => toasts.warn(t!("page.book-not-kept")),
+            Handed::NotKept { is_book: false } => toasts.warn(t!("page.not-kept")),
             Handed::Light(true) => Preferences::see_desktop(&mut preferences, WindowTheme::Light),
             Handed::Light(false) => Preferences::see_desktop(&mut preferences, WindowTheme::Dark),
         }

@@ -5,8 +5,9 @@
 # source, comments left out, so it sees `#[cfg(test)]` code too, but not what
 # a dependency reaches on its own. Files not yet added count too. It also
 # holds the files a reader keeps to the one module that reads and writes
-# them and the threads that answer later to the one that starts them, tests
-# left out, and every source file to the size limit.
+# them, the threads that answer later to the one that starts them and the
+# clock to the one a browser has, tests left out, and every source file to
+# the size limit.
 set -eu
 set -f
 

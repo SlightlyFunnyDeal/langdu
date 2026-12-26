@@ -9,7 +9,7 @@ let app;
 let compiled;
 let shelf;
 let tabs;
-let hasRefused = false;
+const refusals = new Set();
 
 const answer = (asked) =>
   new Promise((done, failed) => {
@@ -34,26 +34,29 @@ export const restore = async (program, module) => {
     const files = shelf.transaction('files').objectStore('files');
     const [paths, kept] = await Promise.all([answer(files.getAllKeys()), answer(files.getAll())]);
     paths.forEach((path, at) => app.restore(path, kept[at].bytes, kept[at].modified));
+  } catch {
+    refused('files');
+  }
+  // Without it there is no voice, and fetching one says why it is not kept.
+  try {
     const voice = await caches.open(VOICE);
     for (const { url } of await voice.keys()) if (!app.voice_has(url)) voice.delete(url);
-  } catch {
-    refused();
-  }
+  } catch {}
 };
 
-/** Says once that the browser does not keep what it is given. */
-const refused = () => {
-  if (!hasRefused) app.not_kept();
-  hasRefused = true;
+/** Says once of each of the two stores that the browser does not keep what it is given. */
+const refused = (name) => {
+  if (!refusals.has(name)) app.not_kept(name === 'books');
+  refusals.add(name);
 };
 
 const change = (name, act) => {
   try {
     const work = shelf.transaction(name, 'readwrite');
-    work.onabort = refused;
+    work.onabort = () => refused(name);
     act(work.objectStore(name));
   } catch {
-    refused();
+    refused(name);
   }
 };
 

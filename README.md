@@ -22,8 +22,9 @@ It is free and needs no account.
 
 ![LangDu opens a short text, looks up a word, shows pinyin and English, and marks each word as it reads aloud][Demo]
 
-[Try it in your browser][Page], with nothing to install. It has the pop-up
-dictionary and Taiwan voices; the rest needs the installed app.
+[Try it in your browser][Page], with nothing to install. It leaves out other
+dictionaries, other voices, English, web pages, news and saving files, which
+need the installed app.
 
 ## Requirements
 

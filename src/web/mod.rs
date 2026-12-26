@@ -69,10 +69,11 @@ pub fn book_came(path: &str, bytes: Option<Vec<u8>>) {
     hand_over(bytes.map_or(Handed::NoBook, |bytes| Handed::Kept(path.into(), bytes)));
 }
 
-/// Says that the browser refused to keep something.
+/// Says that the browser refused to keep a book, or else what a reader's small
+/// files hold.
 #[wasm_bindgen]
-pub fn not_kept() {
-    hand_over(Handed::NotKept);
+pub fn not_kept(is_book: bool) {
+    hand_over(Handed::NotKept { is_book });
 }
 
 /// Takes whether the browser asks for a light page, which `auto` follows.
