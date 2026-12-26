@@ -6,6 +6,10 @@ that list `x` removes one and `e` exports them all. The export is
 to `words-export`), with a `langdu-words-media` folder beside it, or one named
 after the path given, holding the audio of each sentence the voice has spoken.
 
+In a browser the export is one download, `langdu-words.zip`: unpack it for the
+file and the folder. Opened on LangDu's page again, it puts the words back on
+your list.
+
 To import it into Anki (2.1.54 or later):
 
 1. Once, add a note type named `langdu` with the fields `Word`, `Reading`,
