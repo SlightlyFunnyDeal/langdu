@@ -113,19 +113,16 @@ export const openFirstText = async () => {
 };
 
 // The pages and the news a reader asks for, from the sites that let a page read
-// them, held to the limits the installed reader keeps.
+// them.
 
-const PATIENCE = 15_000;
-const MOST = 10 * 1024 * 1024;
-
-export const fetchPage = async (number, url) => {
+export const fetchPage = async (number, url, patience, most) => {
   let come = 0;
   const more = (bytes) => {
     come += bytes;
-    if (come > MOST) throw new RangeError(`> ${MOST}`);
+    if (come > most) throw new RangeError(`> ${most}`);
   };
   try {
-    const response = await fetch(url, { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(PATIENCE) });
+    const response = await fetch(url, { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(patience) });
     if (!response.ok) throw new RangeError(response.status);
     const bytes = await counted(response, more).arrayBuffer();
     app.page_came(number, new Uint8Array(bytes), response.headers.get('content-type') ?? undefined);
@@ -186,7 +183,7 @@ export const dictionaryChosen = (files) => {
 
 // A worker of its own, so that neither the page nor the voice waits for it, and
 // what it takes of memory is given back.
-export const compileDictionary = (number, what) => {
+export const compileDictionary = (number, isPicked) => {
   const compiler = new Worker(new URL('./compiler.js', import.meta.url), { type: 'module' });
   const refuse = (why) => {
     compiler.terminate();
@@ -198,9 +195,9 @@ export const compileDictionary = (number, what) => {
     compiler.terminate();
     app.dictionary_compiled(number, name, entries, skipped, bytes);
   };
-  const files = what ? downloaded : picked;
-  compiler.postMessage({ compiled, files, what, tag: document.documentElement.lang });
-  if (what) downloaded = [];
+  const files = isPicked ? picked : downloaded;
+  compiler.postMessage({ compiled, files, tag: document.documentElement.lang });
+  if (!isPicked) downloaded = [];
 };
 
 let worker;

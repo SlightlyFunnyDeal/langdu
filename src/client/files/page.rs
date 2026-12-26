@@ -67,7 +67,7 @@ thread_local! {
 /// Puts a file the browser kept, or another tab wrote, on the shelf.
 pub(crate) fn restore(path: &str, bytes: Vec<u8>, modified: f64) {
     let modified = SystemTime::UNIX_EPOCH + Duration::from_millis(modified.max(0.0) as u64);
-    SHELF.with_borrow_mut(|shelf| shelf.write(Path::new(path), bytes, modified));
+    SHELF.with_borrow_mut(|shelf| shelf.write(Path::new(path), &bytes, modified));
 }
 
 /// Takes a file another tab removed off the shelf.
@@ -78,7 +78,7 @@ pub(crate) fn dropped(path: &str) {
 /// Notes that there is a file at `at` that is kept elsewhere, for what only
 /// asks whether it is there.
 pub(crate) fn note(at: &Path) {
-    SHELF.with_borrow_mut(|shelf| shelf.write(at, Vec::new(), SystemTime::now()));
+    SHELF.with_borrow_mut(|shelf| shelf.write(at, &[], SystemTime::now()));
 }
 
 /// Holds `bytes` as the book at `at`, the one to be opened.
@@ -267,7 +267,7 @@ pub(crate) fn write_bytes(at: &Path, bytes: &[u8]) -> bool {
 /// None here.
 pub(crate) fn write_whole(at: &Path, bytes: &[u8]) -> io::Result<()> {
     let now = SystemTime::now();
-    SHELF.with_borrow_mut(|shelf| shelf.write(at, bytes.to_vec(), now));
+    SHELF.with_borrow_mut(|shelf| shelf.write(at, bytes, now));
     let since = now
         .duration_since(SystemTime::UNIX_EPOCH)
         .unwrap_or_default();

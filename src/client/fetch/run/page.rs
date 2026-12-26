@@ -131,9 +131,9 @@ fn go_on() {
     match next {
         Some((what, Some(url), _)) => fetch_file(url, what == VOICE),
         Some((VOICE, None, _)) => end(Ok(None)),
-        Some((what, None, dir)) => {
+        Some((_, None, dir)) => {
             let compiling = async move {
-                end(stage_fetched(what.name(), &dir).await.map(Some));
+                end(stage_fetched(&dir).await.map(Some));
             };
             let _ = background::start_async("langdu-dictionary", compiling);
         }

@@ -12,11 +12,6 @@ type Work = Pin<Box<dyn Future<Output = ()> + Send>>;
 pub(super) struct Underway(Vec<Work>);
 
 impl Underway {
-    /// None yet.
-    pub(super) const fn new() -> Self {
-        Self(Vec::new())
-    }
-
     pub(super) fn add(&mut self, work: impl Future<Output = ()> + Send + 'static) {
         self.0.push(Box::pin(work));
     }
@@ -60,7 +55,7 @@ mod tests {
     #[test]
     fn each_is_asked_after_until_it_is_done() {
         let (says, heard) = mpsc::channel();
-        let mut underway = Underway::new();
+        let mut underway = Underway::default();
         for (name, frames) in [("slow", 3), ("quick", 1)] {
             let says = says.clone();
             underway.add(async move {
@@ -90,7 +85,7 @@ mod tests {
                 says.send(name).expect("the test listens");
             }
         };
-        let (mut underway, mut started) = (Underway::new(), Underway::new());
+        let (mut underway, mut started) = (Underway::default(), Underway::default());
         underway.add(begun("first"));
         underway.ask();
         started.add(begun("second"));

@@ -3,12 +3,12 @@
 
 import init, { DictionaryFiles } from './pkg/langdu.js';
 
-onmessage = async ({ data: { compiled, files, what, tag } }) => {
+onmessage = async ({ data: { compiled, files, tag } }) => {
   try {
     await init({ module_or_path: compiled });
     const held = new DictionaryFiles();
     for (const file of files) held.take(file.name, new Uint8Array(await file.arrayBuffer()));
-    const made = held.compile(what, tag);
+    const made = held.compile(tag);
     const { name, entries, skipped } = made;
     const bytes = made.into_bytes();
     postMessage({ name, entries, skipped, bytes }, [bytes.buffer]);

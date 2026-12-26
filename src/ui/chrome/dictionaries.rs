@@ -27,7 +27,7 @@ pub use details::{DictionaryDetails, show_details};
 #[cfg(target_arch = "wasm32")]
 pub use import::import_chosen;
 pub use import::{PickedFrom, open_import};
-use offered::{Category, Row, Rows, Widths, is_fetched_on, offered_status};
+use offered::{Category, Row, Rows, Widths, offered_status};
 
 use crate::ui::book::pieces::{Pieces, WantPiece, called};
 use crate::ui::chrome::confirm::Confirm;
@@ -238,7 +238,7 @@ pub fn fetch_dictionary(
         let Some(&Row::Offered(what)) = listed.0.get(pick.at()) else {
             continue;
         };
-        if is_fetched_on(preferences.screen(), what) {
+        if what.is_offered(preferences.screen() == Screen::Page) {
             wants.write(WantPiece::of(what));
         } else if let Some(url) = what.dictionary_url() {
             files::download_outside(url);

@@ -2,18 +2,14 @@
 
 use std::future::{Ready, ready};
 use std::sync::LazyLock;
-use std::time::Duration;
 
 use ureq::http::header::CONTENT_TYPE;
 
-use super::Typed;
+use super::{MOST, TIMEOUT, Typed};
 
 /// Sent in place of the client's own, which some sites refuse outright,
 /// and saying nothing about who is reading.
 const USER_AGENT: &str = "Mozilla/5.0 (compatible; langdu)";
-
-/// How long a fetch may take, redirects and body included.
-const TIMEOUT: Duration = Duration::from_secs(15);
 
 /// The one agent every page and feed is fetched through, which keeps a
 /// site's connection for the next fetch from it.
@@ -44,6 +40,7 @@ fn answered(url: &str) -> Result<Typed, String> {
     let content_type = (response.headers().get(CONTENT_TYPE))
         .and_then(|value| value.to_str().ok())
         .map(str::to_owned);
-    let bytes = (response.body_mut().read_to_vec()).map_err(|error| error.to_string())?;
+    let body = response.body_mut().with_config().limit(u64::from(MOST));
+    let bytes = body.read_to_vec().map_err(|error| error.to_string())?;
     Ok((bytes, content_type))
 }

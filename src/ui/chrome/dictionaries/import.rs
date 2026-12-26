@@ -54,7 +54,7 @@ fn is_dictionary(path: &Path) -> bool {
 }
 
 /// Opens the box over whatever holds the keyboard, or in a page the browser's
-/// own chooser, whose files [`import_chosen`] then takes.
+/// own chooser, whose files are then imported with no box.
 pub fn open_import(
     _: In<Args>,
     mut standing: Standing<ImportRoot>,

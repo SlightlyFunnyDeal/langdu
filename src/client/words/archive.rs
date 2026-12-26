@@ -7,13 +7,11 @@ use std::io::{self, Cursor, Read, Write};
 use std::path::Path;
 
 use zip::write::SimpleFileOptions;
-use zip::{ZipArchive, ZipWriter};
+use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use super::WORDS_FILE;
+use crate::client::open::ZIP_MAGIC;
 use crate::common::saved::Words;
-
-/// What a zip archive opens with.
-const ZIP_MAGIC: &[u8] = b"PK\x03\x04";
 
 /// An archive being made, in memory.
 pub(super) struct Archive {
@@ -39,7 +37,9 @@ impl Archive {
     /// The archive takes no more.
     pub(super) fn add(&mut self, name: &str, bytes: &[u8]) -> io::Result<()> {
         if self.names.insert(name.to_owned()) {
-            self.into.start_file(name, SimpleFileOptions::default())?;
+            // Audio, which is nearly all of it, does not deflate.
+            let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+            self.into.start_file(name, stored)?;
             self.into.write_all(bytes)?;
         }
         Ok(())

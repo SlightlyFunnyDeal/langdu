@@ -19,19 +19,19 @@ pub fn fetch_arrived(bytes: u32) {
     fetch::arrived(bytes);
 }
 
-/// Whether to keep what came from `url`, going by its SHA-256.
+/// Whether to read what came from `url`, going by its SHA-256.
 #[wasm_bindgen]
 pub fn fetch_checked(url: &str, sha256: &str) -> bool {
     fetch::is_as_pinned(url, sha256)
 }
 
-/// Hears that the browser keeps what came from `url`.
+/// Hears that what came from `url` is to be read.
 #[wasm_bindgen]
 pub fn fetch_kept(url: &str) {
     fetch::kept(url);
 }
 
-/// Hears why what is at `url` is not kept.
+/// Hears why what is at `url` did not come.
 #[wasm_bindgen]
 pub fn fetch_failed(url: &str, why: &str) {
     fetch::failed(url, why);

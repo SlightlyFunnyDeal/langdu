@@ -153,28 +153,22 @@ pub fn carry(
             },
         ),
     );
-    let whole = if stop.load(Ordering::Relaxed) {
-        Err(stopped())
-    } else {
-        written.map_err(|why| why.to_string())
-    };
-    match whole {
-        Ok(written) => partial.finish(&to).map(|()| written).map_err(failed),
-        Err(why) => {
-            partial.abandon();
-            Err(why)
-        }
+    if stop.load(Ordering::Relaxed) {
+        return Err(stopped());
     }
+    let written = written.map_err(|why| why.to_string())?;
+    partial.finish(&to).map_err(failed)?;
+    Ok(written)
 }
 
 /// A writer that refuses every write once the export is stopped, which is
 /// what ends a copy of gigabytes part way.
-struct Stoppable<'a, W> {
-    into: &'a mut W,
+struct Stoppable<'a> {
+    into: &'a mut Partial,
     stop: &'a AtomicBool,
 }
 
-impl<W: Write> Write for Stoppable<'_, W> {
+impl Write for Stoppable<'_> {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
         if self.stop.load(Ordering::Relaxed) {
             return Err(std::io::Error::other(t!("export.stopped").into_owned()));

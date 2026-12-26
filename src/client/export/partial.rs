@@ -14,8 +14,8 @@ use crate::client::files::{create_locked, remove_if_dead};
 /// and whose it is.
 const PARTIAL: &str = ".part";
 
-/// An export's file before it is finished, which other exports leave be for
-/// as long as this is held.
+/// An export's file before it is finished, which goes with this unless it is.
+/// Other exports leave it be for as long as this is held.
 pub(super) struct Partial {
     file: File,
     at: PathBuf,
@@ -44,15 +44,13 @@ impl Partial {
     ///
     /// It could not be moved, and is gone.
     pub(super) fn finish(self, to: &Path) -> io::Result<()> {
-        let moved = std::fs::rename(&self.at, to);
-        if moved.is_err() {
-            self.abandon();
-        }
-        moved
+        std::fs::rename(&self.at, to)
     }
+}
 
-    /// Takes the file away, the export having come to nothing.
-    pub(super) fn abandon(self) {
+impl Drop for Partial {
+    fn drop(&mut self) {
+        // Nothing is there once it is moved, and no other export's is.
         let _ = std::fs::remove_file(&self.at);
     }
 }

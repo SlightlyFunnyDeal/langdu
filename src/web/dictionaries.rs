@@ -57,16 +57,16 @@ impl DictionaryFiles {
         self.0.push((name, bytes));
     }
 
-    /// Compiles them, as the fetch called `what` lists what it downloads, or
-    /// where none is named the one a file of theirs is published by.
+    /// Compiles them, listed as a fetch lists them where one downloads a file
+    /// of that name.
     ///
     /// # Errors
     ///
     /// They are no dictionary this reads, said in the language of `tag`.
-    pub fn compile(self, what: &str, tag: &str) -> Result<CompiledDictionary, String> {
+    pub fn compile(self, tag: &str) -> Result<CompiledDictionary, String> {
         i18n::set(Locale::from_tag(tag));
-        let published = || (self.0.iter()).find_map(|(name, _)| Fetchable::publishing(name));
-        let naming = (Fetchable::named(what).or_else(published)).and_then(Fetchable::naming);
+        let published = (self.0.iter()).find_map(|(name, _)| Fetchable::publishing(name));
+        let naming = published.and_then(Fetchable::naming);
         shelf::compile(self.0, &naming.unwrap_or_default()).map(CompiledDictionary)
     }
 }

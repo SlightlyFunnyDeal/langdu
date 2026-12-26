@@ -94,7 +94,7 @@ only_through \
   '(^|[^[:alnum:]_])(std::fs|fs::|File::|OpenOptions)|std::path::absolute|\.(exists|try_exists|is_file|is_dir|metadata|symlink_metadata|canonicalize|read_dir)\(\)' \
   'src/client/files.rs src/client/files src/client/cache/disk.rs src/client/card.rs src/client/export
    src/client/fetch src/client/log.rs src/client/recordings
-   src/client/shelf/staging.rs src/client/shelf/staging src/client/voice
+   src/client/shelf/staging/waiting.rs src/client/voice
    src/ui/desktop' \
   'a file is read and written through client::files'
 

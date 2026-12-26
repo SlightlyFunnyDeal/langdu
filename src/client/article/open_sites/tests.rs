@@ -191,7 +191,9 @@ fn a_site_is_followed_by_the_posts_it_lists() {
         (feed.name.as_str(), feed.url.as_str()),
         ("technews.tw", site)
     );
-    assert_eq!(listing, parse(answer.as_bytes()).expect("the same list"));
+    let refreshed = wait(web.get(&feed.url)).expect("it waits").expect("a list");
+    assert_eq!(listing, parse(&refreshed).expect("the same list"));
+    assert_eq!(listing.items[1].link, "https://technews.tw/b/");
     let item = &listing.items[0];
     assert_eq!((item.id.as_str(), item.link.as_str()), (POST, POST));
     assert_eq!(item.title, "韋伯望遠鏡捕捉“初代”恆星");

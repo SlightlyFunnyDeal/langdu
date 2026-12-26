@@ -146,8 +146,8 @@ static COMMANDS: &[CommandSpec] = &[
 pub const IN_A_PAGE: bool = cfg!(target_arch = "wasm32");
 
 /// The commands a page has no way to do: a tab is closed rather than quit,
-/// the clipboard is read only by a paste, and there is no translator, no
-/// second dictionary and nowhere to write a file.
+/// the clipboard is read only by a paste, and there are no recorded words and
+/// no translator.
 const NOT_IN_A_PAGE: &[&str] = &[
     other::QUIT.name,
     book::CLIPBOARD_OPEN.name,

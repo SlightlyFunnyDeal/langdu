@@ -16,7 +16,7 @@ use self::underway::Underway;
 mod underway;
 
 thread_local! {
-    static UNDERWAY: RefCell<Underway> = const { RefCell::new(Underway::new()) };
+    static UNDERWAY: RefCell<Underway> = RefCell::default();
 }
 
 /// Does `work`, whose thread would have been called `name`.
@@ -94,8 +94,5 @@ pub fn pump() {
     // Out of its place meanwhile, for the work to start more in.
     let mut underway = UNDERWAY.take();
     underway.ask();
-    UNDERWAY.with_borrow_mut(|started| {
-        underway.follow(started);
-        *started = underway;
-    });
+    UNDERWAY.with_borrow_mut(|started| started.follow(&mut underway));
 }

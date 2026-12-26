@@ -27,7 +27,6 @@ pub struct Waiting {
     path: PathBuf,
     /// The file at `path`, which no other handle can be sure of reading.
     file: File,
-    is_kept: bool,
 }
 
 impl Waiting {
@@ -51,7 +50,6 @@ impl Waiting {
         let mut waiting = Self {
             path: path.clone(),
             file,
-            is_kept: false,
         };
         waiting.file.write_all(&compiled).map_err(unwritable)?;
         Ok(waiting)
@@ -74,18 +72,15 @@ impl Waiting {
     /// # Errors
     ///
     /// It cannot be moved there, and is gone.
-    pub(in crate::client::shelf) fn keep_as(mut self, at: &Path) -> io::Result<()> {
-        std::fs::rename(&self.path, at)?;
-        self.is_kept = true;
-        Ok(())
+    pub(in crate::client::shelf) fn keep_as(self, at: &Path) -> io::Result<()> {
+        std::fs::rename(&self.path, at)
     }
 }
 
 impl Drop for Waiting {
     fn drop(&mut self) {
-        if !self.is_kept {
-            let _ = std::fs::remove_file(&self.path);
-        }
+        // Nothing is there once it is kept, and no other's is.
+        let _ = std::fs::remove_file(&self.path);
     }
 }
 

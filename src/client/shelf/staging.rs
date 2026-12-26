@@ -3,6 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::client::files;
 use crate::dictionary::{Dictionary, Named, is_companion};
 use rust_i18n::t;
 
@@ -122,7 +123,7 @@ pub fn compile(files: Vec<(String, Vec<u8>)>, naming: &Naming<'_>) -> Result<Com
 /// The files at `paths`, each by its name.
 fn read(paths: &[PathBuf]) -> Result<Vec<(String, Vec<u8>)>, String> {
     (paths.iter())
-        .map(|path| match std::fs::read(path) {
+        .map(|path| match files::read(path) {
             Ok(bytes) => Ok((file_name(path), bytes)),
             Err(error) => {
                 Err(t!("open.unreadable", path = path.display(), error = error).into_owned())
@@ -145,10 +146,7 @@ fn with_companions(files: &[PathBuf]) -> Vec<PathBuf> {
             .parent()
             .filter(|dir| !dir.as_os_str().is_empty())
             .unwrap_or(Path::new("."));
-        let Ok(beside) = std::fs::read_dir(dir) else {
-            continue;
-        };
-        for path in beside.flatten().map(|entry| entry.path()) {
+        for path in files::list(dir) {
             let name = file_name(&path);
             if is_companion(&picked_name, &name) && !all.iter().any(|held| file_name(held) == name)
             {

@@ -3,11 +3,19 @@
 #[cfg_attr(target_arch = "wasm32", path = "web/page.rs")]
 pub(crate) mod network;
 
+use std::time::Duration;
+
 use rust_i18n::t;
 
 use self::network::get_typed;
 use super::{Page, article, charset, open_sites};
 use crate::common::command::IN_A_PAGE;
+
+/// How long a fetch may take, redirects and body included.
+const TIMEOUT: Duration = Duration::from_secs(15);
+
+/// The most bytes an address is read for.
+const MOST: u32 = 10 * 1024 * 1024;
 
 /// What an address holds, and the type its answer says that is.
 type Typed = (Vec<u8>, Option<String>);
@@ -29,25 +37,24 @@ impl Web {
     /// Answering each address with its body.
     #[cfg(test)]
     pub fn canned(answers: &[(&str, impl AsRef<[u8]>)]) -> Self {
+        Self::answering(answers, false)
+    }
+
+    /// The same, asked as a page of a browser asks.
+    #[cfg(test)]
+    pub fn canned_in_a_page(answers: &[(&str, impl AsRef<[u8]>)]) -> Self {
+        Self::answering(answers, true)
+    }
+
+    #[cfg(test)]
+    fn answering(answers: &[(&str, impl AsRef<[u8]>)], is_in_a_page: bool) -> Self {
         let answers = answers
             .iter()
             .map(|(url, body)| ((*url).to_owned(), body.as_ref().to_vec()))
             .collect();
         Self::Canned {
             answers: std::sync::Arc::new(answers),
-            is_in_a_page: false,
-        }
-    }
-
-    /// The same, asked as a page of a browser asks.
-    #[cfg(test)]
-    pub fn canned_in_a_page(answers: &[(&str, impl AsRef<[u8]>)]) -> Self {
-        match Self::canned(answers) {
-            Self::Canned { answers, .. } => Self::Canned {
-                answers,
-                is_in_a_page: true,
-            },
-            network @ Self::Network => network,
+            is_in_a_page,
         }
     }
 
@@ -109,9 +116,9 @@ impl Web {
         if self.is_in_a_page()
             && let Some(asked) = open_sites::posts_address(url)
             && let Ok((posts, _)) = self.typed(&asked).await
-            && open_sites::posts_in(&posts).is_some()
+            && let Some(feed) = open_sites::posts_feed(&posts)
         {
-            return Ok(posts);
+            return Ok(feed);
         }
         self.typed(url).await.map(|(bytes, _)| bytes)
     }

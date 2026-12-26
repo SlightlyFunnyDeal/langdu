@@ -28,9 +28,6 @@ impl Partial {
     pub(super) fn finish(self, to: &Path) -> io::Result<()> {
         files::save_out(to, &self.0)
     }
-
-    /// Lets go of what was written.
-    pub(super) fn abandon(self) {}
 }
 
 impl Write for Partial {

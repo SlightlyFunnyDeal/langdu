@@ -5,11 +5,10 @@
 //! from. An address is always asked for over TLS, as a page may no other way.
 
 use dom_query::Document;
-use quick_xml::escape::escape;
-use serde_json::Value;
+use serde_json::{Value, json};
 use url::{Position, Url};
 
-use super::copy::PUBLISHED;
+use super::copy::{PUBLISHED, meta, page_of};
 
 /// The wikis Wikimedia runs, by what their hosts end in.
 const WIKIS: [&str; 8] = [
@@ -40,16 +39,13 @@ const FIELDS: &str = "_fields=link,date_gmt,title,content";
 /// How many posts a site is asked for as a feed, which would list as many.
 const LISTED: usize = 40;
 
-/// A post as `WordPress` gives it, its headline and text in HTML.
-pub(crate) struct Post {
-    /// The page it is read at.
-    pub(crate) link: String,
-    /// When it was published, in UTC.
-    pub(crate) published: String,
-    /// Its headline.
-    pub(crate) title: String,
-    /// Its text, whole.
-    pub(crate) content: String,
+/// A post as `WordPress` gives it, its headline and text in HTML and its time
+/// in UTC.
+struct Post {
+    link: String,
+    published: String,
+    title: String,
+    content: String,
 }
 
 /// Where the page at `url` is asked for, if it is one of Wikimedia's.
@@ -98,19 +94,12 @@ pub(super) fn wiki_page(answer: &[u8], url: &str) -> Result<String, String> {
         return Err(said.to_owned());
     };
     let address = Url::parse(url).ok();
-    let script = address
-        .as_ref()
-        .and_then(named_in)
-        .map(|(script, _)| script);
-    let text = match script {
-        Some(script) if script != UNSCRIPTED => {
-            text.replace(r#"href="/wiki/"#, &format!(r#"href="/{script}/"#))
-        }
-        _ => text.to_owned(),
-    };
+    let named = address.as_ref().and_then(named_in);
+    let script = named.map_or(UNSCRIPTED, |(script, _)| script);
+    let text = text.replace(r#"href="/wiki/"#, &format!(r#"href="/{script}/"#));
     let title = parsed["displaytitle"].as_str().unwrap_or_default();
-    let lang = script.filter(|script| *script != UNSCRIPTED);
-    Ok(written(lang.unwrap_or(SCRIPT), title, None, &text))
+    let lang = if script == UNSCRIPTED { SCRIPT } else { script };
+    Ok(written(lang, title, None, &text))
 }
 
 /// Where the page at `url` is asked for as a post, should `WordPress` run
@@ -146,13 +135,32 @@ pub(super) fn posts_address(url: &str) -> Option<String> {
     Some(format!("https://{site}{POSTS}?per_page={LISTED}&{FIELDS}"))
 }
 
+/// The posts `answer` lists, which was asked for by [`posts_address`], as a
+/// feed; nothing where it is no list of them.
+pub(super) fn posts_feed(answer: &[u8]) -> Option<Vec<u8>> {
+    let items: Vec<Value> = (posts_in(answer)?.iter())
+        .map(|post| {
+            json!({
+                "id": post.link,
+                "url": post.link,
+                "title": post.title,
+                "date_published": post.published,
+                "content_html": post.content,
+            })
+        })
+        .collect();
+    let version = "https://jsonfeed.org/version/1.1";
+    let feed = json!({ "version": version, "title": "", "items": items });
+    Some(feed.to_string().into_bytes())
+}
+
 fn site_of(url: &Url) -> &str {
     &url[Position::BeforeHost..Position::AfterPort]
 }
 
 /// The posts in `answer`, a list of them or one alone, if that is what it
 /// holds and it holds any.
-pub(crate) fn posts_in(answer: &[u8]) -> Option<Vec<Post>> {
+fn posts_in(answer: &[u8]) -> Option<Vec<Post>> {
     let posts = match serde_json::from_slice(answer).ok()? {
         Value::Array(posts) => posts,
         post => vec![post],
@@ -174,15 +182,8 @@ fn post_of(post: &Value) -> Option<Post> {
 /// An article as a page, its `title` and `body` in HTML.
 fn written(lang: &str, title: &str, published: Option<&str>, body: &str) -> String {
     let title = Document::from(title).root().text().to_string();
-    let published = published.map_or_else(String::new, |published| {
-        let published = escape(published);
-        format!(r#"<meta property="{PUBLISHED}" content="{published}">"#)
-    });
-    format!(
-        r#"<!doctype html><html lang="{}"><head><meta charset="utf-8"><title>{}</title>{published}</head><body><article>{body}</article></body></html>"#,
-        escape(lang),
-        escape(&title),
-    )
+    let body = format!("<article>{body}</article>");
+    page_of(lang, &title, &meta(PUBLISHED, published), &body)
 }
 
 #[cfg(test)]

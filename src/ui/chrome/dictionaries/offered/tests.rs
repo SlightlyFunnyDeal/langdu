@@ -238,7 +238,7 @@ fn in_a_page_the_rest_are_added_by_hand() {
     assert!(said(&app).is_some_and(|said| said.contains("請按 a")));
 
     let open = (Fetchable::ALL.into_iter())
-        .filter(|what| what.dictionary_name().is_some() && what.is_open_to_a_page());
+        .filter(|what| what.dictionary_name().is_some() && what.is_offered(true));
     assert_eq!(open.count(), 11);
     let rows = Rows::of(&shelf(&app)).0;
     let at = rows

@@ -4,15 +4,15 @@
 use rust_i18n::t;
 use wasm_bindgen::prelude::wasm_bindgen;
 
-use super::Typed;
+use super::{MOST, TIMEOUT, Typed};
 use crate::client::background::{Answers, answered};
 
 #[wasm_bindgen(raw_module = "../page.js")]
 extern "C" {
-    /// Asks for what is at `url`, held to the limits the installed reader
-    /// keeps, which is answered under `number` with [`came`] or [`refused`].
+    /// Asks for what is at `url`, for `patience` milliseconds and `most` bytes
+    /// at most, which is answered under `number` with [`came`] or [`refused`].
     #[wasm_bindgen(js_name = fetchPage)]
-    fn fetch_page(number: u32, url: &str);
+    fn fetch_page(number: u32, url: &str, patience: u32, most: u32);
 }
 
 thread_local! {
@@ -22,7 +22,8 @@ thread_local! {
 /// The bytes the network has at `url`, with the type its answer says they
 /// are, once the browser has them.
 pub(super) async fn get_typed(url: &str) -> Result<Typed, String> {
-    answered(&ANSWERS, |number| fetch_page(number, url)).await
+    let patience = TIMEOUT.as_millis() as u32;
+    answered(&ANSWERS, |number| fetch_page(number, url, patience, MOST)).await
 }
 
 /// Hears what is at the address asked for under `number`.

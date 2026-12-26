@@ -135,8 +135,12 @@ pub fn drawn() -> String {
 }
 
 fn leave_no_halves(mut frame: ResMut<FrameBuffer>, mut before: Local<Buffer>) {
+    if *before == frame.0 {
+        return;
+    }
     draw_halves_again(&before, &mut frame.0);
-    before.clone_from(&frame.0);
+    before.area = frame.0.area;
+    before.content.clone_from(&frame.0.content);
 }
 
 fn note_what_is_drawn(frame: Res<FrameBuffer>) {
@@ -170,7 +174,8 @@ fn zoom_keys() -> impl Iterator<Item = (Key, KeyModifiers)> {
         .flat_map(move |key| holds.map(|held| (Key::Character(key.into()), held)))
 }
 
-/// Opens the books, adds the words and the dictionaries, and notes what else the page's script handed over.
+/// Opens the books, adds the words and the dictionaries, and notes what else
+/// the page's script handed over.
 fn take_what_was_handed(
     mut opening: Opening,
     mut toasts: ResMut<Toasts>,
@@ -180,8 +185,10 @@ fn take_what_was_handed(
 ) {
     for handed in HANDED.take() {
         match handed {
-            Handed::Chosen(at, bytes) if take_in(&at, &bytes, &mut saved, &mut toasts) => {}
             Handed::Chosen(at, bytes) => {
+                if take_in(&at, &bytes, &mut saved, &mut toasts) {
+                    continue;
+                }
                 files::hold(at.clone(), bytes);
                 if opening.open_file(&at, &mut toasts) {
                     files::keep_held();

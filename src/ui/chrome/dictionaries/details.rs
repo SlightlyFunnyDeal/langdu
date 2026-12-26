@@ -8,13 +8,13 @@ use plurimus::widget::UiWidget;
 use rust_i18n::t;
 
 use super::DictionariesList;
-use super::offered::{Row, Rows, is_fetched_on};
+use super::offered::{Row, Rows};
 use crate::client::fetch::Fetchable;
 use crate::client::shelf::{self, Shelved};
 use crate::ui::chrome::about::cedict_credit;
 use crate::ui::chrome::overlay::Pick;
 use crate::ui::chrome::theme::Look;
-use crate::ui::settings::Preferences;
+use crate::ui::settings::{Preferences, Screen};
 use crate::ui::text::byte_size;
 
 /// The rows under the list saying what the dictionary in hand holds and
@@ -44,7 +44,7 @@ pub fn show_details(
         return;
     }
     let credit = match listed.0.get(pick.at()) {
-        Some(Row::Offered(what)) if is_fetched_on(preferences.screen(), *what) => {
+        Some(Row::Offered(what)) if what.is_offered(preferences.screen() == Screen::Page) => {
             Some(what.about())
         }
         Some(Row::Offered(what)) => {

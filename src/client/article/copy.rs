@@ -18,20 +18,29 @@ use super::{HEADLINE, blocks_of, chapter_of, collapsed, host_of, language_of};
 pub(super) fn written(found: &Extracted, headline: &str, url: &str) -> String {
     let metadata = &found.metadata;
     let lang = metadata.lang.as_deref().unwrap_or_default();
-    let meta = |name: &str, value: Option<&str>| {
-        value.map_or_else(String::new, |value| {
-            format!(r#"<meta name="{name}" content="{}">"#, escape(value))
-        })
-    };
-    let body = found.root().html();
-    format!(
-        r#"<!doctype html><html lang="{}"><head><meta charset="utf-8"><title>{}</title><link rel="canonical" href="{}">{}{}</head><body>{body}</body></html>"#,
-        escape(lang),
-        escape(headline),
+    let head = format!(
+        r#"<link rel="canonical" href="{}">{}{}"#,
         escape(url),
         meta(SITE, metadata.site_name.as_deref()),
         meta(PUBLISHED, metadata.published_time.as_deref()),
+    );
+    page_of(lang, headline, &head, &found.root().html())
+}
+
+/// A page in the language `lang` titled `title`, its `head` and `body` in HTML.
+pub(super) fn page_of(lang: &str, title: &str, head: &str, body: &str) -> String {
+    format!(
+        r#"<!doctype html><html lang="{}"><head><meta charset="utf-8"><title>{}</title>{head}</head><body>{body}</body></html>"#,
+        escape(lang),
+        escape(title),
     )
+}
+
+/// What a page's head says `value` with; nothing where there is none.
+pub(super) fn meta(name: &str, value: Option<&str>) -> String {
+    value.map_or_else(String::new, |value| {
+        format!(r#"<meta name="{name}" content="{}">"#, escape(value))
+    })
 }
 
 /// The `<meta>` names the site and the time of publication are kept under.

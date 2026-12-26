@@ -28,7 +28,7 @@ pub fn source_of<'a>(book: &'a Path, kept: Option<&Kept>) -> Option<&'a Path> {
 }
 
 /// What a zip archive, and so an EPUB, opens with.
-const ZIP_MAGIC: &[u8] = b"PK\x03\x04";
+pub(super) const ZIP_MAGIC: &[u8] = b"PK\x03\x04";
 
 /// A book, and whether the file it came from is one that may carry audio.
 pub struct Loaded {
