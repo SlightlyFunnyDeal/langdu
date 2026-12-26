@@ -23,15 +23,15 @@ const FEED_TYPES: [&str; 4] = [
 ///
 /// Nothing could be fetched, or neither the address nor the feed its page
 /// names reads as a feed.
-pub fn discover(web: &Web, url: &str) -> Result<(Feed, Listing), String> {
-    let bytes = web.get(url)?;
+pub async fn discover(web: &Web, url: &str) -> Result<(Feed, Listing), String> {
+    let bytes = web.get(url).await?;
     if let Ok(listing) = parse(&bytes) {
         return Ok((named(url, &listing), listing));
     }
     let html = String::from_utf8_lossy(&bytes);
     let found =
         feed_link_in(&html, url).ok_or_else(|| t!("news.no-feed", url = url).into_owned())?;
-    let listing = parse(&web.get(&found)?)?;
+    let listing = parse(&web.get(&found).await?)?;
     Ok((named(&found, &listing), listing))
 }
 

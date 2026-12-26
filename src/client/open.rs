@@ -8,6 +8,7 @@ use crate::reader::Book;
 use rust_i18n::t;
 
 use crate::client::article::{self, Web};
+use crate::client::background::wait;
 use crate::client::files;
 use crate::client::kept::Kept;
 
@@ -107,7 +108,7 @@ fn page(url: &str, kept: Option<&Kept>) -> Result<Book, String> {
     {
         return Ok(book);
     }
-    fetch_kept(&Web::Network, url, kept)
+    wait(fetch_kept(&Web::Network, url, kept)).map_err(|error| error.to_string())?
 }
 
 /// The page at `url` fetched through `web`, and kept under `kept` where
@@ -116,8 +117,8 @@ fn page(url: &str, kept: Option<&Kept>) -> Result<Book, String> {
 /// # Errors
 ///
 /// What [`Web::page`] refuses with.
-pub fn fetch_kept(web: &Web, url: &str, kept: Option<&Kept>) -> Result<Book, String> {
-    let page = web.page(url)?;
+pub async fn fetch_kept(web: &Web, url: &str, kept: Option<&Kept>) -> Result<Book, String> {
+    let page = web.page(url).await?;
     if let Some(kept) = kept {
         kept.keep_page(url, &page.html);
     }

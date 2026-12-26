@@ -8,6 +8,9 @@ use rust_i18n::t;
 use self::network::get_typed;
 use super::{Page, article, charset};
 
+/// What an address holds, and the type its answer says that is.
+type Typed = (Vec<u8>, Option<String>);
+
 /// What answers an address.
 #[derive(Debug, Clone)]
 pub enum Web {
@@ -36,9 +39,10 @@ impl Web {
     /// The page could not be fetched, answered with anything but success, was
     /// for too much of it unreadable in the encoding it names, or held no
     /// article.
-    pub fn page(&self, url: &str) -> Result<Page, String> {
+    pub async fn page(&self, url: &str) -> Result<Page, String> {
         let (bytes, content_type) = self
             .typed(url)
+            .await
             .map_err(|error| t!("article.unfetchable", url = url, error = error).into_owned())?;
         let html = charset::decoded(&bytes, content_type.as_deref()).map_err(|encoding| {
             t!("article.undecodable", url = url, encoding = encoding).into_owned()
@@ -52,14 +56,14 @@ impl Web {
     ///
     /// The address could not be fetched, or answered with anything but
     /// success; the reason alone, for a caller to say where it was fetching.
-    pub fn get(&self, url: &str) -> Result<Vec<u8>, String> {
-        self.typed(url).map(|(bytes, _)| bytes)
+    pub async fn get(&self, url: &str) -> Result<Vec<u8>, String> {
+        self.typed(url).await.map(|(bytes, _)| bytes)
     }
 
     /// The bytes at `url`, with the type its answer says they are.
-    fn typed(&self, url: &str) -> Result<(Vec<u8>, Option<String>), String> {
+    async fn typed(&self, url: &str) -> Result<Typed, String> {
         match self {
-            Self::Network => get_typed(url),
+            Self::Network => get_typed(url).await,
             #[cfg(test)]
             Self::Canned(answers) => answers
                 .get(url)
@@ -72,6 +76,7 @@ impl Web {
 #[cfg(test)]
 mod tests {
     use super::Web;
+    use crate::client::background::wait;
 
     const URL: &str = "https://news.example/typhoon";
 
@@ -86,7 +91,8 @@ mod tests {
         );
         let (bytes, ..) = encoding_rs::BIG5.encode(&html);
 
-        let page = Web::canned(&[(URL, &bytes)]).page(URL).expect("a page");
+        let web = Web::canned(&[(URL, &bytes)]);
+        let page = wait(web.page(URL)).expect("it waits").expect("a page");
 
         assert_eq!(page.book.title, "颱風來襲");
         assert!(page.book.chapters[0].text.contains(paragraph));
@@ -96,7 +102,8 @@ mod tests {
     /// machine it runs on has a network.
     #[test]
     fn the_network_answers_no_test() {
-        let refused = Web::Network.get(URL).expect_err("no test reaches it");
+        let answered = wait(Web::Network.get(URL)).expect("it waits");
+        let refused = answered.expect_err("no test reaches it");
 
         assert!(refused.contains("which no test reaches"), "{refused}");
     }

@@ -46,6 +46,25 @@ impl<T: Send + 'static> Owed<T> {
             done: Mutex::new(done),
         })
     }
+
+    /// The same, of `work` that waits on the network, which in a page of a
+    /// browser is only ever asked after.
+    ///
+    /// # Errors
+    ///
+    /// No thread could be started.
+    pub fn spawn_async(
+        name: &str,
+        work: impl Future<Output = T> + Send + 'static,
+    ) -> std::io::Result<Self> {
+        let (says, done) = wake::channel();
+        background::start_async(name, async move {
+            let _ = says.send(work.await);
+        })?;
+        Ok(Self {
+            done: Mutex::new(done),
+        })
+    }
 }
 
 impl<T> Owed<T> {
@@ -95,6 +114,20 @@ impl<T: Send + 'static> Answer<T> {
         work: impl FnOnce() -> T + Send + 'static,
     ) -> std::io::Result<Self> {
         let owed = Owed::spawn(name, work)?;
+        Ok(Self { owed, task })
+    }
+
+    /// The same, of `work` that waits on the network.
+    ///
+    /// # Errors
+    ///
+    /// No thread could be started.
+    pub fn spawn_async(
+        name: &str,
+        task: TaskId,
+        work: impl Future<Output = T> + Send + 'static,
+    ) -> std::io::Result<Self> {
+        let owed = Owed::spawn_async(name, work)?;
         Ok(Self { owed, task })
     }
 

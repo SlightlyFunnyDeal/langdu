@@ -1,9 +1,12 @@
 //! The network itself.
 
+use std::future::{Ready, ready};
 use std::sync::LazyLock;
 use std::time::Duration;
 
 use ureq::http::header::CONTENT_TYPE;
+
+use super::Typed;
 
 /// Sent in place of the client's own, which some sites refuse outright,
 /// and saying nothing about who is reading.
@@ -23,8 +26,12 @@ static AGENT: LazyLock<ureq::Agent> = LazyLock::new(|| {
 });
 
 /// The bytes the network has at `url`, with the type its answer says they
-/// are.
-pub(super) fn get_typed(url: &str) -> Result<(Vec<u8>, Option<String>), String> {
+/// are: this thread is blocked until it answers.
+pub(super) fn get_typed(url: &str) -> Ready<Result<Typed, String>> {
+    ready(answered(url))
+}
+
+fn answered(url: &str) -> Result<Typed, String> {
     // `cfg!`, so that the rest is no dead code to a test build.
     if cfg!(test) {
         return Err(format!("{url} is on the network, which no test reaches"));

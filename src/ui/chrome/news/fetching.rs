@@ -76,8 +76,8 @@ pub fn start_fetch(
     let (says, done) = wake::channel();
     for url in &urls {
         let (says, reach, url, stop) = (says.clone(), reach.clone(), url.clone(), stop.clone());
-        let started = background::start("langdu-news", move || {
-            let listing = fetched(&reach, &url, &stop);
+        let started = background::start_async("langdu-news", async move {
+            let listing = fetched(&reach, &url, &stop).await;
             let _ = says.send((url, listing));
         });
         if started.is_err() {
@@ -98,8 +98,8 @@ pub fn start_fetch(
 /// What the feed at `url` lists now, its body kept for the next session
 /// unless the fetch was `stopped` meanwhile: a cancelled refresh takes
 /// nothing after it, in this session or the next.
-fn fetched(reach: &NewsReach, url: &str, stopped: &AtomicBool) -> Result<Listing, String> {
-    let body = reach.web().get(url)?;
+async fn fetched(reach: &NewsReach, url: &str, stopped: &AtomicBool) -> Result<Listing, String> {
+    let body = reach.web().get(url).await?;
     let listing = parse(&body)?;
     if let Some(bodies) = &reach.bodies
         && !stopped.load(Ordering::Relaxed)
@@ -158,6 +158,7 @@ mod tests {
     use std::sync::atomic::AtomicBool;
 
     use super::{NewsReach, fetched};
+    use crate::client::background::wait;
     use crate::client::news::Bodies;
     use crate::ui::test_harness::temp_dir;
 
@@ -172,7 +173,9 @@ mod tests {
             let mut reach = NewsReach::canned(&[(url, body)]);
             reach.bodies = Some(Bodies::at(dir.clone()));
 
-            fetched(&reach, url, &AtomicBool::new(stopped)).expect("it parses");
+            let stopped_by = AtomicBool::new(stopped);
+            let listing = wait(fetched(&reach, url, &stopped_by)).expect("it waits");
+            listing.expect("it parses");
 
             let held = std::fs::read_dir(&dir).map_or(0, Iterator::count);
             assert_eq!(held, kept, "stopped: {stopped}");

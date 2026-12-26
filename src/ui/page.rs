@@ -18,6 +18,7 @@ use plurimus::terminal::TerminalSize;
 use rust_i18n::t;
 use wasm_bindgen::prelude::wasm_bindgen;
 
+use crate::client::background;
 use crate::client::fetch::run as fetch;
 use crate::client::files;
 use crate::client::voice::thread;
@@ -104,7 +105,8 @@ pub fn run(
         .fit(GridFit::Px(canvas.px))
         .passthrough(zoom_keys());
     app.add_plugins(web);
-    app.add_systems(First, (sink::pump, thread::pump, fetch::pump));
+    let pumps = (sink::pump, thread::pump, fetch::pump, background::pump);
+    app.add_systems(First, pumps);
     add_open_at_start(&mut app);
     let take = take_what_was_handed
         .after(settle_fetch)
