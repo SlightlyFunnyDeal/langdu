@@ -18,6 +18,7 @@ use plurimus::widget::TerminalWidget;
 
 use crate::reader::Sentence;
 
+use crate::ui::chrome::command::state::Available;
 use crate::ui::chrome::theme::Theme;
 use crate::ui::reading::layout::{Glyph, Orientation, Page, glyphs};
 use crate::ui::reading::navigate::Focused;
@@ -37,6 +38,8 @@ pub struct Marking<'w> {
     pub cache: Res<'w, ClipCache>,
     /// Whether the characters are coloured by tone.
     pub preferences: Res<'w, Preferences>,
+    /// Whether there is a voice to wait for.
+    pub available: Res<'w, Available>,
 }
 
 impl Marking<'_> {
@@ -46,7 +49,10 @@ impl Marking<'_> {
 
     /// Whether any moved this frame.
     pub fn is_changed(&self) -> bool {
-        self.theme.is_changed() || self.cache.is_changed() || self.preferences.is_changed()
+        self.theme.is_changed()
+            || self.cache.is_changed()
+            || self.preferences.is_changed()
+            || self.available.is_changed()
     }
 
     /// The characters `drawn` holds, each in its tone's colour, or none
@@ -76,7 +82,8 @@ impl Marking<'_> {
     }
 }
 
-/// The sentences the page draws that no clip answers for yet.
+/// The sentences the page draws that no clip answers for yet, and none where
+/// there is no voice to speak them.
 ///
 /// Walked from the first sentence the page holds rather than filtered over
 /// the chapter, since this runs again every time a clip lands and a chapter
@@ -90,7 +97,7 @@ fn unspoken<'a>(
     let from = document.sentence_at(drawn.start).unwrap_or(0);
     document.sentences()[from..]
         .iter()
-        .take_while(|sentence| sentence.span().start < drawn.end)
+        .take_while(|sentence| marking.available.has_voice && sentence.span().start < drawn.end)
         .filter(|sentence| !marking.cache.holds(reading.word(&sentence.span())))
         .map(Sentence::span)
 }
@@ -264,7 +271,7 @@ mod tests {
     use crate::ui::reading::layout::{Laid, Orientation, paginate};
     use crate::ui::test_harness::{
         answer_speech, character, headless_app, mark_of, page_mark_at, press_key, queue_text,
-        read_text, settle, voiced,
+        read_text, settle, voiced, without_voice,
     };
 
     /// The page draws every cell it is given, the blanks between glyphs too,
@@ -344,6 +351,24 @@ mod tests {
             mark_of(theme.unspoken),
             "a sentence stayed dimmed after its clip landed"
         );
+    }
+
+    /// With no voice nothing is waited for, so the text is in its full colour,
+    /// toned or not.
+    #[test]
+    fn nothing_is_dimmed_with_no_voice() {
+        let mut app = headless_app();
+        read_text(&mut app, "今天天氣很好。你好世界。");
+        let theme = *app.world().resource::<Theme>();
+        assert_eq!(page_mark_at(&app, 6), mark_of(theme.unspoken));
+
+        without_voice(&mut app);
+        settle(&mut app);
+
+        assert_ne!(page_mark_at(&app, 6), mark_of(theme.unspoken));
+        press_key(&mut app, character('c'));
+        let (_, modifiers) = page_mark_at(&app, 6);
+        assert!(!modifiers.contains(Modifier::DIM), "its tone is dimmed");
     }
 
     /// Colour rather than an underline, so the reading and the reader's own
