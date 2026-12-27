@@ -44,10 +44,11 @@ if (words.cover) {
   for (const [id, said] of Object.entries(words.cover)) by(id).textContent = said;
 }
 
-/** Says `said` over the reader, in the place of the loading bar. */
+/** Says `said` over the reader, in the place of the loading bar, or shows the bar again. */
 const tell = (said) => {
   by('reader').append(cover);
-  cover.querySelector('#status').textContent = said;
+  by('loading').hidden = said !== '';
+  by('status').textContent = said;
 };
 
 /** The largest text that leaves room for every cell, if any does. */

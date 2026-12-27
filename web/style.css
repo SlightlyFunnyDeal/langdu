@@ -32,7 +32,7 @@ button:disabled { color: var(--dim); cursor: default }
 #loading { margin-top: 20px }
 #bar { width: 260px; max-width: 100%; height: 12px; margin-bottom: 20px; accent-color: var(--accent) }
 #status { max-width: 460px }
-#status:empty, #cover:has(#status:not(:empty)) #loading, #by-touch { display: none }
+#by-touch { display: none }
 @media (pointer: coarse) {
   #by-mouse { display: none }
   #by-touch { display: block }
