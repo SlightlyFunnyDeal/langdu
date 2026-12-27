@@ -68,8 +68,8 @@ const room = async () => {
   while (!fitted()) {
     tell(words.small);
     await new Promise((turned) => addEventListener('resize', turned, { once: true }));
+    tell('');
   }
-  tell('');
 };
 
 // A module of one function that needs SIMD, which is refused where there is none.
@@ -77,13 +77,12 @@ const SIMD = [0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 1
 const isOld = () =>
   !WebAssembly.validate(new Uint8Array(SIMD)) || !document.createElement('canvas').getContext('webgl2');
 
-let arrived = 0;
 const program = async () => {
   const response = await fetch('./pkg/langdu_bg.wasm');
   if (!response.ok) throw new Error(`the program: ${response.status}`);
+  bar.max = PROGRAM_BYTES;
   const counting = counted(response, (bytes) => {
-    arrived += bytes;
-    bar.value = arrived / PROGRAM_BYTES;
+    bar.value += bytes;
   });
   // It is compiled as it comes, which a browser does for this type alone.
   counting.headers.set('Content-Type', 'application/wasm');

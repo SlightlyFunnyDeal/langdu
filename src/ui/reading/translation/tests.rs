@@ -378,10 +378,9 @@ fn english_already_held_is_shown_with_no_translator() {
 fn a_page_shows_the_english_there_is_and_names_the_app_for_the_rest() {
     let mut session = fixture_session(None);
     session.preferences.draw_on(Screen::Page);
-    session.equipment.translator.is_present = false;
     session.equipment.translator.fetch = None;
     let mut app = headless_session_app(None, session);
-    speech_double(&app).translator_lost("no such directory");
+    without_translator(&mut app);
     (app.world_mut().resource_mut::<TranslationCache>())
         .insert(FIRST.to_owned(), "The weather is fine.".to_owned());
     read_text(&mut app, TWO_SENTENCES);

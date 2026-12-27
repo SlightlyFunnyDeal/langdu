@@ -88,8 +88,7 @@ impl Voice<'_> {
             }
             Heard::Missing(what) => {
                 let size = byte_size(self.pieces.bytes_missing(*what));
-                let kind = Kind::Warning;
-                let told = toasts.stand(kind, t!("voice.missing").into_owned(), kind.window());
+                let told = toasts.tell(Kind::Warning, t!("voice.missing"));
                 let fetch = self.keys.0.binding_for(other::FETCH.name);
                 if let Some(&fetch) = fetch {
                     let label = t!("welcome.download", name = called(*what), size = size);

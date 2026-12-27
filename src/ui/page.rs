@@ -51,7 +51,7 @@ extern "C" {
     /// Gives the page the CSS `colour` for the role `name`.
     fn dress(name: &str, colour: &str);
     /// Names the tab after the book called `title`, or after the page alone
-    /// where it is empty, with nothing open.
+    /// where that is empty: nothing is open, or its file gave it no title.
     fn entitle(title: &str);
 }
 

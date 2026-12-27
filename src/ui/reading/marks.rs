@@ -82,8 +82,7 @@ impl Marking<'_> {
     }
 }
 
-/// The sentences the page draws that no clip answers for yet, and none where
-/// there is no voice to speak them.
+/// The sentences the page draws that no clip answers for yet.
 ///
 /// Walked from the first sentence the page holds rather than filtered over
 /// the chapter, since this runs again every time a clip lands and a chapter
@@ -97,7 +96,7 @@ fn unspoken<'a>(
     let from = document.sentence_at(drawn.start).unwrap_or(0);
     document.sentences()[from..]
         .iter()
-        .take_while(|sentence| marking.available.has_voice && sentence.span().start < drawn.end)
+        .take_while(|sentence| sentence.span().start < drawn.end)
         .filter(|sentence| !marking.cache.holds(reading.word(&sentence.span())))
         .map(Sentence::span)
 }
@@ -118,9 +117,11 @@ pub fn highlights(
     let (unspoken_style, playing_style) = marking.reading_styles();
     // The dimming first and widest: it says what the page is still waiting
     // for, which everything else on it lies over.
-    let mut marks: Vec<Highlight> = unspoken(focused.reading(), marking, &drawn)
-        .map(|span| (span, unspoken_style))
-        .collect();
+    let mut marks: Vec<Highlight> = Vec::new();
+    if marking.available.has_voice {
+        let waiting = unspoken(focused.reading(), marking, &drawn);
+        marks.extend(waiting.map(|span| (span, unspoken_style)));
+    }
     // Then the headings, being what the text says about itself rather than
     // what a reading is doing to it, and only the ones this page draws.
     marks.extend(

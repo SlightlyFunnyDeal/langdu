@@ -25,7 +25,7 @@ button:disabled { color: var(--dim); cursor: default }
 :focus-visible { outline: 2px solid var(--accent) }
 .name { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-inline-end: auto; padding-inline-start: 0 }
 #reader { flex: 1; min-height: 0; overflow: hidden; position: relative }
-#cover { position: absolute; inset: 0; overflow: auto; box-sizing: border-box; padding: 24px; background: var(--ground); display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; text-align: center; line-height: 1.5 }
+#cover { position: absolute; inset: 0; overflow: auto; padding: 24px; background: var(--ground); display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; text-align: center; line-height: 1.5 }
 #cover h1 { margin: 0; font-size: 30px }
 #cover p { margin: 0 }
 #what { font-size: 18px }
