@@ -28,6 +28,7 @@ use crate::client::voice::thread;
 use crate::reader::{Book, Reader};
 use crate::ui::app::{Session, Threads, build};
 use crate::ui::book::fetch::settle_fetch;
+use crate::ui::book::opened::Opened;
 use crate::ui::chrome::dictionaries::import_chosen;
 use crate::ui::chrome::open::{Opening, add_open_at_start};
 use crate::ui::chrome::toast::Toasts;
@@ -49,6 +50,9 @@ extern "C" {
     fn trim(columns: u16, rows: u16);
     /// Gives the page the CSS `colour` for the role `name`.
     fn dress(name: &str, colour: &str);
+    /// Names the tab after the book called `title`, or after the page alone
+    /// where it is empty, with nothing open.
+    fn entitle(title: &str);
 }
 
 /// The element the canvas goes in.
@@ -120,7 +124,13 @@ pub fn run(
         .after(settle_fetch)
         .before(land_on_word);
     app.add_systems(Update, take);
-    app.add_systems(Last, (say_in_the_bar, colour_the_bar, trim_the_canvas));
+    let dressings = (
+        say_in_the_bar,
+        name_the_tab,
+        colour_the_bar,
+        trim_the_canvas,
+    );
+    app.add_systems(Last, dressings);
     app.add_terminal_systems(CompositeSystems::PostProcess, leave_no_halves);
     app.add_terminal_systems(TerminalRenderSystems::Cleanup, note_what_is_drawn);
     app.run()
@@ -222,6 +232,13 @@ fn say_in_the_bar(said_in: Res<SaidIn>) {
     say_in(locale);
     for (id, text) in super::page_words::said(locale) {
         say(id, &text);
+    }
+}
+
+/// Names the browser's tab after what is open.
+fn name_the_tab(opened: Res<Opened>) {
+    if opened.is_changed() {
+        entitle(opened.title());
     }
 }
 
