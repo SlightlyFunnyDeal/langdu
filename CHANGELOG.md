@@ -6,6 +6,17 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Pressing Space before a voice is downloaded asks to download it. It used to
+  say that the model stopped, and wait for good.
+- A saved book plays the audio it carries, and articles are saved for later,
+  without a false warning that the model stopped.
+- In the browser version, the news of 科技新報 is no longer hours old or
+  refused.
+- A Wikipedia article read in Traditional Chinese has its title in Traditional
+  too.
+
 ## [0.2.0] - 2026-12-26
 
 ### Added
