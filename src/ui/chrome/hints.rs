@@ -29,7 +29,7 @@ use crate::ui::reading::navigate::direction_in;
 use crate::ui::reading::page::Flow;
 use crate::ui::reading::parts::onward;
 use crate::ui::reading::popup::Popup;
-use crate::ui::settings::Preferences;
+use crate::ui::settings::{Preferences, Screen};
 use crate::ui::text::display_width;
 use crate::ui::voice::transport::Transport;
 
@@ -387,11 +387,14 @@ pub fn show_hints(
         return;
     }
     let holder = holding.keyboard.holder();
+    // A page translates nothing, though a book may bring its English.
+    let is_in_a_page = preferences.screen() == Screen::Page;
     if are_hints_stale {
         hinted.was_popup_open = Some(is_popup_open);
         let orientation = holding.flow.orientation();
         let bindings: Vec<Binding> = (holding.keys.bindings().iter().copied())
             .filter(|binding| is_live(binding, orientation))
+            .filter(|binding| !is_in_a_page || binding.line != reading::TRANSLATION_TOGGLE.name)
             .collect();
         hinted.hints = hints_for(holder, is_popup_open, &holding.available, &bindings);
     }

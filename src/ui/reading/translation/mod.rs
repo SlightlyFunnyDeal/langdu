@@ -34,7 +34,7 @@ use crate::ui::queue::queueing::Queue;
 use crate::ui::reading::navigate::Focused;
 use crate::ui::reading::welcome::Equipment;
 use crate::ui::reading::wrap::wrapped;
-use crate::ui::settings::SaidIn;
+use crate::ui::settings::{Preferences, SaidIn, Screen};
 use crate::ui::voice::cache::TranslationCache;
 use rust_i18n::t;
 
@@ -148,6 +148,7 @@ pub struct Translating<'w> {
     pieces: Res<'w, Pieces>,
     keys: Res<'w, Keys>,
     said_in: Res<'w, SaidIn>,
+    preferences: Res<'w, Preferences>,
 }
 
 impl Translating<'_> {
@@ -179,6 +180,9 @@ impl Translating<'_> {
         }
         if let Some(what) = self.equipment.translator.lacking() {
             return self.missing(what);
+        }
+        if self.preferences.screen() == Screen::Page {
+            return t!("translation.installed").into_owned();
         }
         let Some(fetch) = self.equipment.translator.fetch else {
             return no_translator();

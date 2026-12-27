@@ -144,6 +144,7 @@ translation.unasked: "尚未翻譯"
 translation.no-translator: "%{missing}。請執行 %{command} 取得翻譯模型"
 translation.missing: "尚未下載%{name}。關閉此欄再開啟（%{key}）即可下載。"
 translation.arriving: "正在下載%{name}，%{progress}"
+translation.installed: "這段文字沒有附英文。安裝版可以翻譯。"
 
 palette.title: " 指令 "
 palette.hint: "輸入指令"

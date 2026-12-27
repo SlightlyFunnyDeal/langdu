@@ -11,10 +11,12 @@ use crate::ui::reading::page::Pages;
 
 use super::{Pane, unasked, waiting};
 use crate::ui::queue::jobs::{Job, JobKind, Jobs};
+use crate::ui::settings::Screen;
 use crate::ui::test_harness::{
-    answer_speech, arriving, character, composed_frame, fixture_english, headless_app, is_asking,
-    page_index, press_alted, press_burst, press_key, read_text, run_command, said, settle,
-    speech_double, translate_text, voiced, without_translator, without_voice,
+    answer_speech, arriving, character, composed_frame, fixture_english, fixture_session,
+    headless_app, headless_session_app, is_asking, page_index, press_alted, press_burst, press_key,
+    read_text, run_command, said, settle, speech_double, translate_text, voiced,
+    without_translator, without_voice,
 };
 use crate::ui::voice::cache::TranslationCache;
 
@@ -368,4 +370,29 @@ fn english_already_held_is_shown_with_no_translator() {
     let frame = composed_frame(&app);
     assert!(frame.contains("The weather is fine."), "{frame}");
     assert!(!is_asking(&app), "nothing is missing for this sentence");
+}
+
+/// A page of a browser has no translator to offer, and names what does, while
+/// the English a saved book brought is shown there as anywhere.
+#[test]
+fn a_page_shows_the_english_there_is_and_names_the_app_for_the_rest() {
+    let mut session = fixture_session(None);
+    session.preferences.draw_on(Screen::Page);
+    session.equipment.translator.is_present = false;
+    session.equipment.translator.fetch = None;
+    let mut app = headless_session_app(None, session);
+    speech_double(&app).translator_lost("no such directory");
+    (app.world_mut().resource_mut::<TranslationCache>())
+        .insert(FIRST.to_owned(), "The weather is fine.".to_owned());
+    read_text(&mut app, TWO_SENTENCES);
+
+    open_pane(&mut app);
+    let frame = composed_frame(&app);
+    assert!(frame.contains("The weather is fine."), "{frame}");
+
+    press_alted(&mut app, Key::ArrowRight);
+    settle(&mut app);
+    let frame = composed_frame(&app);
+    assert!(frame.contains(&spaced("安裝版可以翻譯")), "{frame}");
+    assert!(!is_asking(&app));
 }

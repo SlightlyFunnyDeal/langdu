@@ -144,6 +144,7 @@ translation.unasked: "Not translated yet"
 translation.no-translator: "%{missing}. Run %{command} to fetch one"
 translation.missing: "%{name} is not here yet. Close this and open it again (%{key}) to download it."
 translation.arriving: "%{name} is downloading, %{progress}"
+translation.installed: "This text came with no English. The installed app translates."
 
 palette.title: " Commands "
 palette.hint: "Type a command"
