@@ -1,6 +1,6 @@
-# The hard tier of the size limits in the project's code rules, and nothing
-# else. CI runs `-D warnings`, so a threshold set at the target would make the
-# target the hard limit; the target and warning bands stay prose.
+# The most that the size rule in ARCHITECTURE.md allows, and nothing else. CI
+# runs `-D warnings`, so a threshold set at the rule's target would refuse what
+# the rule lets past.
 too-many-lines-threshold = 50
 too-many-arguments-threshold = 5
 excessive-nesting-threshold = 5

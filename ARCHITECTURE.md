@@ -120,49 +120,27 @@ Taiwanese dictionary has none, as its site writes it again each night.
 
 ## Rules
 
-1. **Modules depend one way, and the libraries touch no platform.**
-   - The libraries (`dictionary`, `reader`, `tts`, `epub`, `common`) name no
-     frontend crate (Bevy, plurimus, crossterm, ratatui, winit, clap, rodio),
-     and none of `client`, `ui`, `cli` and `web`. `client` names no frontend
-     crate, nor `ui`, `cli` or `web`. `web` is to a browser what `cli` is to a
-     shell: each names what is below it, and nothing names either. Only `cli`
-     names clap.
-   - Among the libraries, `dictionary` names none of the others, `reader` names
-     only `dictionary`, `epub` and `common` build on `reader` without naming
-     each other, and `tts` names none.
-   - A library chooses no file, opens no device and starts no thread. Weights,
-     configuration, tokenizers and dictionaries arrive as bytes, and a book as
-     something the caller opened; audio leaves as samples. The one path that
-     crosses is a clip an export carries, which `epub` opens only to copy into
-     the book. Finding files, owning devices and running threads are `client`'s
-     and `ui`'s work.
-   - `scripts/check-modules.sh` checks the names on every change. The platform
-     seam is checked in review.
-2. **Size limits.** Three tiers, so that code is never split only to get under
-   one number:
+1. **Modules depend one way.** `cli` and `web` start `ui`, `ui` uses `client`,
+   and `client` uses the libraries. Among the libraries, `reader` uses
+   `dictionary`, and `epub` and `common` use `reader`. `tts` uses none of them.
+2. **The libraries do not touch the platform.** They are given bytes or opened
+   files, while `client` and `ui` find files, open devices and start threads.
+   Only `epub` reads from a path, to copy audio into an export. Neither the
+   libraries nor `client` names a UI crate.
+3. **Code stays small.** Aim for files of 300 lines, functions of 30, four
+   parameters and three levels of nesting. The checks refuse more than 500, 50,
+   five and five. Split code by what it does.
+4. **Every version has the same interface.** The terminal, the window and the
+   browser all run `ui`. New features do not wait for the browser version, and
+   it gets code of its own only where a browser needs it. `NOT_IN_A_PAGE` lists
+   the commands that cannot work there.
+5. **Files, threads and clocks go through one module each:** `client::files`,
+   `client::background` and `web_time`. The standard library's own compile for a
+   browser but fail there. Any other module a browser cannot run has a second
+   version in a `page.rs`.
 
-   | metric         | target | warning band | hard limit |
-   | -------------- | ------ | ------------ | ---------- |
-   | file lines     | 300    | 300-500      | 500        |
-   | function lines | 30     | 30-50        | 50         |
-   | parameters     | 4      | 5            | 5          |
-   | nesting depth  | 3      | 4            | 5          |
-
-   New code aims at the target. Code in the warning band may stay as it is;
-   reaching it while editing is a prompt to ask whether the thing has taken on a
-   second job. Past the hard limit is a failure, split by responsibility:
-   `scripts/check-modules.sh` fails a file, and `clippy.toml` the rest.
-
-3. **The page is the terminal's interface.** What cannot work in a browser is
-   left out by one list, beside the table of commands. No feature waits for the
-   page, and none is built for it alone but its way in, its files and its
-   voice's worker.
-   - Files, threads and std's clocks compile for a browser and fail when they
-     run there. A reader's files go through `client::files`, and work that
-     answers later through `client::background`; `scripts/check-modules.sh`
-     checks that nothing goes round them. These two, and any other module a
-     browser cannot run, have a second body for the page, in a file called
-     `page.rs`.
+`scripts/check-modules.sh` and clippy check most of this on every change, and
+the script lists the exceptions to rule 5.
 
 ## Testing
 

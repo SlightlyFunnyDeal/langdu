@@ -5,7 +5,7 @@ This page lists what a change needs before it can be merged.
 ## Before you start
 
 [ARCHITECTURE.md](ARCHITECTURE.md) describes what langdu is meant to be: its
-purpose, feature tiers, modules, and the three rules every change keeps. If your
+purpose, feature tiers, modules, and the rules every change keeps. If your
 change breaks one of those rules, or adds or removes a module or a feature tier,
 open an issue or a draft pull request to discuss it before you build it. Any
 Chinese you write into the project, in documentation, comments, interface text
@@ -44,7 +44,7 @@ zizmor .github
 
 Besides rustup, you need Node for `npx`, `typos-cli`, `cargo-deny`,
 `cargo-shear` and [zizmor](https://docs.zizmor.sh). `scripts/check-modules.sh`
-checks that no module names one the architecture's first rule keeps it from,
+checks that no module names one the architecture's first two rules keep it from,
 that a reader's files go through `client::files`, that work that answers later
 is started by `client::background`, that the time comes from `web_time`, and
 that no source file passes the size limit. CI also resolves the direct
