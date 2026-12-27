@@ -16,9 +16,22 @@
   <input id="dictionary" type="file" multiple aria-hidden="true" tabindex="-1" hidden>
   <input id="file" type="file" accept=".epub,.txt,.zip,.tsv" aria-hidden="true" tabindex="-1" hidden>
 </header>
-<main id="reader"><p id="status" role="status"></p><noscript>LangDu needs JavaScript.</noscript></main>
+<main id="reader">
+  <section id="cover">
+    <img src="icon.svg" alt="" width="96" height="96">
+    <h1>LangDu <span lang="zh-Hant">朗讀</span></h1>
+    <p id="what">Read and study Chinese in your browser</p>
+    <div id="loading">
+      <progress id="bar" value="0" aria-label="Loading"></progress>
+      <p id="by-mouse">Click a word to look it up. Press Space to hear it read.</p>
+      <p id="by-touch">Tap a word to look it up.</p>
+    </div>
+    <p id="status" role="status"></p>
+    <noscript>LangDu needs JavaScript.</noscript>
+  </section>
+</main>
 <dialog id="info" aria-labelledby="info-title">
-  <h2 id="info-title" data-say="about-title">LangDu in your browser</h2>
+  <h2 id="info-title" data-say="about-title" tabindex="-1" autofocus>LangDu in your browser</h2>
   <p data-say="about-page">This page is LangDu, an app for reading and studying Chinese, with nothing to install. Open an EPUB or a text file, drop one on the page, or press P to paste a text.</p>
   <p data-say="about-kept">Your texts, your place, your words and your settings stay in this browser. Safari may clear them after a week without a visit. The file you export your words to is a copy of them: open it here to put them back.</p>
   <table>
@@ -31,6 +44,7 @@
     <tr><th scope="row" data-say="has-saving">Saving words for Anki, and books with their audio</th><td data-say="yes">Yes</td><td data-say="yes">Yes</td></tr>
   </table>
   <p data-say="about-install">For all of it, install LangDu on Linux, Windows or macOS. It is free and needs no account.</p>
+  <p><span data-say="about-version">Version</span> <a href="https://github.com/SlightlyFunnyDeal/langdu/releases/tag/v0.0.0">0.0.0</a></p>
   <form method="dialog"><a class="main" href="https://github.com/SlightlyFunnyDeal/langdu#install" data-say="install-langdu">Install LangDu</a><button data-say="close">Close</button></form>
 </dialog>
 <script type="module" src="main.js"></script>

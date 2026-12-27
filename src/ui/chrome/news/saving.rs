@@ -22,7 +22,7 @@ use crate::ui::book::kept::Copies;
 use crate::ui::book::opened::Opened;
 use crate::ui::book::position::Bookmarks;
 use crate::ui::chrome::overlay::Pick;
-use crate::ui::chrome::toast::{Kind, Toasts};
+use crate::ui::chrome::toast::Toasts;
 use crate::ui::queue::jobs::JobKind;
 use crate::ui::queue::tasks::{Heard, TaskStatus, Tasks};
 
@@ -225,10 +225,9 @@ impl Settling<'_> {
         match (saved, why) {
             (Err(why), _) => self.toasts.warn(why),
             (Ok(()), None) => self.toasts.say(t!("later.saved", title = book.title)),
-            (Ok(()), Some(reason)) => self.toasts.tell(
-                Kind::Warning,
-                t!("later.from-feed", title = book.title, reason = reason),
-            ),
+            (Ok(()), Some(reason)) => {
+                (self.toasts).warn(t!("later.from-feed", title = book.title, reason = reason));
+            }
         }
         TaskStatus::Done
     }

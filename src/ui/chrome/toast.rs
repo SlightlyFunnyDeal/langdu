@@ -152,9 +152,9 @@ impl Toasts {
         self.tell(Kind::Warning, said);
     }
 
-    /// Says `said` as `kind`.
-    pub fn tell(&mut self, kind: Kind, said: impl Into<String>) {
-        self.stand(kind, said.into(), kind.window());
+    /// Says `said` as `kind`, answering with what is holding it.
+    pub fn tell(&mut self, kind: Kind, said: impl Into<String>) -> Told {
+        self.stand(kind, said.into(), kind.window())
     }
 
     /// Says `said` as news for `window` rather than for the usual while,
@@ -166,7 +166,7 @@ impl Toasts {
     }
 
     /// Says `said` as `kind` until it is ended or clicked away, for what is
-    /// so for as long as it is: a voice missing, a download under way.
+    /// so for as long as it is: a voice broken, a download under way.
     pub fn stay(&mut self, kind: Kind, said: impl Into<String>) -> Told {
         self.stand(kind, said.into(), None)
     }

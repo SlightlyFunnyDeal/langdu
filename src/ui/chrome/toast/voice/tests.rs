@@ -135,6 +135,19 @@ fn a_download_put_away_is_not_said_again_as_it_moves() {
     assert_eq!(standing(&app), Vec::<String>::new());
 }
 
+/// A reader who wants no voice is left the corner the warning covers.
+#[test]
+fn a_missing_voice_is_told_no_longer_than_any_warning() {
+    let mut app = headless_app();
+    without_voice(&mut app);
+    assert_eq!(standing(&app), ["沒有聲音"]);
+
+    app.world_mut().resource_mut::<Toasts>().pretend_lapsed();
+    settle(&mut app);
+
+    assert_eq!(standing(&app), Vec::<String>::new());
+}
+
 /// A voice broken for any other reason is an error that stays, and goes
 /// once the voice is back.
 #[test]
@@ -142,6 +155,7 @@ fn a_broken_voice_is_an_error_until_it_is_back() {
     let mut app = headless_app();
     speech_double(&app).failed("no device");
     settle(&mut app);
+    app.world_mut().resource_mut::<Toasts>().pretend_lapsed();
     assert_eq!(standing(&app), ["語音：no device"]);
     let journal = app.world().resource::<Toasts>().journal();
     assert_eq!(journal.last().map(|said| said.kind), Some(Kind::Error));

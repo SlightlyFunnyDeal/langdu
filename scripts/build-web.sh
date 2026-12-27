@@ -35,6 +35,10 @@ cp assets/fonts/sarasa/LICENSE "$out/font-license.txt"
 woff2_compress "$out/font.ttf"
 rm "$out/font.ttf"
 
+# The page is for one release, and says which.
+release=$(cargo pkgid --locked | sed 's/.*[#@]//')
+sed -i "s/0\.0\.0/$release/g" "$out/index.html"
+
 program=$(wc -c < "$out/pkg/langdu_bg.wasm" | tr -d ' ')
 sed -i "s/^const PROGRAM_BYTES = 0;/const PROGRAM_BYTES = $program;/" "$out/main.js"
 
@@ -45,4 +49,5 @@ stamp=$(find "$out" -type f -exec sha256sum {} + | LC_ALL=C sort | awk '{ print 
 find "$out" -name '*.js' -o -name '*.html' -o -name '*.css' |
   xargs sed -i -E "/: import[0-9]+,/!s#([\"'])((\./|\.\./)?(pkg/)?[a-z_]+\.(js|css|svg|wasm|woff2|epub))\1#\1\2?v=$stamp\1#g"
 
-grep -q "langdu_bg.wasm?v=$stamp" "$out/main.js" && ! grep -q 'PROGRAM_BYTES = 0;' "$out/main.js"
+grep -q "/v$release\"" "$out/index.html" &&
+  grep -q "langdu_bg.wasm?v=$stamp" "$out/main.js" && ! grep -q 'PROGRAM_BYTES = 0;' "$out/main.js"

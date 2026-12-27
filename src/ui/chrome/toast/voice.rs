@@ -1,8 +1,9 @@
 //! What the voice is doing, said as a toast where it is news: loading,
 //! missing, arriving or broken. Ready, speaking and paused say nothing,
 //! since the play button shows them. Loading is news for a moment, the
-//! head's badge standing for it after; the rest stay until the voice
-//! moves on or a click puts them away.
+//! head's badge standing for it after, and a missing voice a warning for as
+//! long as any other, since it would cover the text of a reader who wants
+//! none; the rest stay until the voice moves on or a click puts them away.
 //!
 //! One toast at a time, said once as the voice comes to each state and
 //! ended as it leaves it: a toast clicked away is not said again until the
@@ -87,7 +88,7 @@ impl Voice<'_> {
             }
             Heard::Missing(what) => {
                 let size = byte_size(self.pieces.bytes_missing(*what));
-                let told = toasts.stay(Kind::Warning, t!("voice.missing"));
+                let told = toasts.tell(Kind::Warning, t!("voice.missing"));
                 let fetch = self.keys.0.binding_for(other::FETCH.name);
                 if let Some(&fetch) = fetch {
                     let label = t!("welcome.download", name = called(*what), size = size);

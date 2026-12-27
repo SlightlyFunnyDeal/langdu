@@ -234,6 +234,10 @@ export const sayIn = (tag) => {
   document.documentElement.lang = tag;
 };
 
+export const entitle = (title) => {
+  document.title = title ? `${title} · LangDu` : 'LangDu 朗讀';
+};
+
 export const dress = (name, colour) => document.documentElement.style.setProperty(`--${name}`, colour);
 
 // The renderer clears to black what is left beside and under its cells.

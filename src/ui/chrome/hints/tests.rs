@@ -12,9 +12,11 @@ use plurimus::terminal::TerminalSize;
 
 use super::{Fitted, Hint, fitted, hints_for};
 use crate::ui::chrome::layout::Slot;
+use crate::ui::settings::Screen;
 use crate::ui::test_harness::{
-    character, click_at, column_of, focused, headless_app, headless_parts_app, jobs_screen,
-    last_row, open_paste, placed_at, press_key, read_text, settle,
+    character, click_at, column_of, fixture_session, focused, headless_app, headless_parts_app,
+    headless_session_app, jobs_screen, last_row, open_paste, placed_at, press_key, read_text,
+    settle,
 };
 
 /// A reader holding everything a command could ask for.
@@ -288,4 +290,21 @@ fn the_part_hint_names_the_arrows_along_the_line() {
     settle(&mut app);
     let row = last_row(&app);
     assert!(row.contains("Shift+↑↓ 詞 內"), "{row}");
+}
+
+/// A page of a browser translates nothing, so its row leaves the English out,
+/// where the installed reader's has it.
+#[test]
+fn a_page_does_not_hint_the_english() {
+    let named_on = |screen| {
+        let mut session = fixture_session(None);
+        session.preferences.draw_on(screen);
+        let mut app = headless_session_app(None, session);
+        read_text(&mut app, "你好世界。");
+        settle(&mut app);
+        last_row(&app).contains("翻 譯")
+    };
+
+    assert!(named_on(Screen::Terminal));
+    assert!(!named_on(Screen::Page));
 }

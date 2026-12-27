@@ -1,6 +1,6 @@
-// Tries the page out in Chrome: a first visit opens at a text, a word opens its
-// card, a dictionary is added, and a reload finds the text, the place in it and
-// the dictionary again.
+// Tries the page out in Chrome: a first visit opens at a text and names the tab
+// after it, About opens at its heading, a word opens its card, a dictionary is
+// added, and a reload finds the text, the place in it and the dictionary again.
 //
 //   node .github/scripts/web-smoke.mjs SITE
 //
@@ -105,15 +105,26 @@ const DRAWN = `(async () => {
   return at && document.querySelector('#reader canvas') ? (await import(at.name)).drawn() : '';
 })()`;
 
-/** Waits until what is drawn has `text`. */
-const see = async (text) => {
+const evaluate = async (expression) =>
+  (await ask('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result?.value;
+
+/** Waits until `isSo`, which `what` says in words. */
+const until = async (what, isSo) => {
   for (const end = Date.now() + PATIENCE; Date.now() < end; await sleep(200)) {
-    const { result } = await ask('Runtime.evaluate', { expression: DRAWN, awaitPromise: true, returnByValue: true });
-    frame = result?.value ?? frame;
-    if (frame.includes(text)) return console.log(`saw ${text}`);
+    if (await isSo()) return console.log(what);
   }
-  await leave(`never saw ${text}`, 1);
+  await leave(`never: ${what}`, 1);
 };
+
+/** Waits until what is drawn has `text`. */
+const see = (text) =>
+  until(`saw ${text}`, async () => {
+    frame = (await evaluate(DRAWN)) ?? frame;
+    return frame.includes(text);
+  });
+
+/** Waits until `expression` is true on the page. */
+const holds = (what, expression) => until(what, async () => (await evaluate(expression)) === true);
 
 const press = async (key, code, text) => {
   const pressed = { key, code: key, windowsVirtualKeyCode: code };
@@ -136,17 +147,23 @@ await ask('Page.enable');
 await ask('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/langdu/` });
 
 await see('道可道');
+await holds('the loading screen went', "!document.getElementById('cover')");
+await holds('the tab is named', "document.title === '道德經 · LangDu'");
+await evaluate("document.getElementById('about').click()");
+await holds('About opened at its heading', "document.activeElement.id === 'info-title' && document.getElementById('info').scrollTop === 0");
+await evaluate("document.getElementById('info').close()");
 await enter();
 await see('CC-CEDICT');
 await press('Escape', 27);
 await press('PageDown', 34);
 await see('天下皆知');
-await ask('Runtime.evaluate', { expression: choose });
+await evaluate(choose);
 await see('Imported Smoke');
 // The place is written every other second.
 await sleep(3000);
 await ask('Page.reload');
 await see('Books read before');
+await holds('the tab is named with nothing open', "document.title === 'LangDu 朗讀'");
 await enter();
 await see('天下皆知');
 await enter();

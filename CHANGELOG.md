@@ -6,6 +6,20 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- The browser version has a loading screen that says what LangDu is and how to
+  start. Its tab is named after the book that is open, and About says which
+  version it is.
+
+### Changed
+
+- With no voice downloaded, the text is in its full colour instead of grey, and
+  the notice about the voice goes after 8 seconds.
+- The browser version no longer offers a translation in the row of keys, since
+  only the installed app translates. `e` still shows the English that a saved
+  book carries.
+
 ### Fixed
 
 - Pressing Space before a voice is downloaded asks to download it. It used to

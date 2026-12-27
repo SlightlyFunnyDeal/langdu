@@ -2,8 +2,8 @@
 //! everything is drawn in, made from it.
 //!
 //! The page says where the audio stands as well as what the text is: the
-//! sentence being played is picked out in colour, a sentence no clip
-//! answers for yet is dimmed, and one already spoken is drawn plainly.
+//! sentence being played is picked out in colour, a sentence a voice is
+//! still to speak is dimmed, and any other is drawn plainly.
 //!
 //! The framework's own [`UiTheme`] styles the widgets this app assembles -
 //! the contents list, the palette's pane, the paste box - by interaction

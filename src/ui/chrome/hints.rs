@@ -29,7 +29,7 @@ use crate::ui::reading::navigate::direction_in;
 use crate::ui::reading::page::Flow;
 use crate::ui::reading::parts::onward;
 use crate::ui::reading::popup::Popup;
-use crate::ui::settings::Preferences;
+use crate::ui::settings::{Preferences, Screen};
 use crate::ui::text::display_width;
 use crate::ui::voice::transport::Transport;
 
@@ -258,9 +258,13 @@ impl Holding<'_, '_> {
     }
 }
 
-/// Whether `binding` does anything in text run this way: an arrow across
-/// the lines steps through no word's parts.
-fn is_live(binding: &Binding, orientation: Orientation) -> bool {
+/// Whether `binding` does anything on `screen` in text run this way: a page
+/// translates nothing, though a book may bring its English, and an arrow
+/// across the lines steps through no word's parts.
+fn is_live(binding: &Binding, screen: Screen, orientation: Orientation) -> bool {
+    if screen == Screen::Page && binding.line == reading::TRANSLATION_TOGGLE.name {
+        return false;
+    }
     binding.command().is_none_or(|(command, args)| {
         command.name != reading::FOCUS_PART.name
             || direction_in(&args).is_ok_and(|direction| onward(direction, orientation).is_some())
@@ -391,7 +395,7 @@ pub fn show_hints(
         hinted.was_popup_open = Some(is_popup_open);
         let orientation = holding.flow.orientation();
         let bindings: Vec<Binding> = (holding.keys.bindings().iter().copied())
-            .filter(|binding| is_live(binding, orientation))
+            .filter(|binding| is_live(binding, preferences.screen(), orientation))
             .collect();
         hinted.hints = hints_for(holder, is_popup_open, &holding.available, &bindings);
     }
