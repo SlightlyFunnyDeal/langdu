@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::client::files;
 use crate::client::shelf::refuse_listed;
 use crate::common::command::{Args, Outcome};
 use crate::dictionary::is_dictionary_file;
@@ -52,13 +53,19 @@ fn is_dictionary(path: &Path) -> bool {
         .is_some_and(|name| is_dictionary_file(&name.to_string_lossy()))
 }
 
-/// Opens the box over whatever holds the keyboard.
+/// Opens the box over whatever holds the keyboard, or in a page the browser's
+/// own chooser, whose files are then imported with no box.
 pub fn open_import(
     _: In<Args>,
     mut standing: Standing<ImportRoot>,
     (from, theme): (Res<PickedFrom>, Res<Theme>),
+    mut toasts: ResMut<Toasts>,
     mut commands: Commands,
 ) -> Outcome {
+    if files::choose_dictionary() {
+        toasts.say(t!("dictionary-import.choose"));
+        return Outcome::Done;
+    }
     let placement = centred(FORM_COLS, FORM_ROWS);
     let title = t!("dictionary-import.title");
     let Some(inside) = standing.open(&mut commands, title, placement) else {
@@ -139,25 +146,36 @@ impl Importing<'_, '_> {
         let listed = &self.preferences.settings().dictionaries;
         refuse_listed(listed, name?).err()
     }
+
+    /// Starts importing the dictionary the files `picked` belong to and closes
+    /// the box, or says why not and leaves it standing.
+    fn begin(&mut self, picked: Vec<PathBuf>) {
+        let name = self.name();
+        if let Some(why) = self.refusal(name.as_deref()) {
+            self.toasts.warn(why);
+            return;
+        }
+        self.from.0 = (picked.first())
+            .and_then(|file| file.parent())
+            .map(Path::to_owned);
+        let dir = self.preferences.dictionaries_dir().to_owned();
+        let commands = &mut self.commands;
+        match start_dictionary_import(picked, name, dir, &mut self.tasks, commands) {
+            Ok(()) => self.standing.close(commands),
+            Err(why) => self.toasts.warn(why),
+        }
+    }
 }
 
-/// Starts importing the dictionary the chosen file belongs to and closes
-/// the box, or says why not and leaves it standing.
+/// Imports the dictionary the file chosen in the box's picker belongs to.
 fn import_picked(chosen: On<ValueChange<PathBuf>>, mut importing: Importing) {
-    let name = importing.name();
-    if let Some(why) = importing.refusal(name.as_deref()) {
-        importing.toasts.warn(why);
-        return;
-    }
-    let picked = chosen.value.clone();
-    importing.from.0 = picked.parent().map(Path::to_owned);
-    let commands = &mut importing.commands;
-    let dir = importing.preferences.dictionaries_dir().to_owned();
-    let started = start_dictionary_import(picked, name, dir, &mut importing.tasks, commands);
-    match started {
-        Ok(()) => importing.standing.close(commands),
-        Err(why) => importing.toasts.warn(why),
-    }
+    importing.begin(vec![chosen.value.clone()]);
+}
+
+/// Imports the dictionary `files` hold, chosen in the browser's own chooser.
+#[cfg(any(target_arch = "wasm32", test))]
+pub fn import_chosen(In(files): In<Vec<PathBuf>>, mut importing: Importing) {
+    importing.begin(files);
 }
 
 #[cfg(test)]

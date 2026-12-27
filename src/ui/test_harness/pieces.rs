@@ -88,5 +88,5 @@ pub fn fetch_ended(app: &mut App, double: &PieceDouble, ended: Result<Option<Sta
 
 /// The small CC-CEDICT, staged in `dir` as the thread stages one, as `name`.
 pub fn staged_dictionary(dir: &Path, name: &str) -> Staged {
-    stage(&[fixture_cedict()], Some(name), None, dir).expect("it compiles")
+    stage(&[fixture_cedict()], Some(name), dir).expect("it compiles")
 }

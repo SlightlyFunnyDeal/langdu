@@ -70,7 +70,7 @@ pub struct Listing {
 ///
 /// # Errors
 ///
-/// The bytes are not a feed of any kind `feed-rs` reads.
+/// The bytes are no feed of any kind `feed-rs` reads.
 pub fn parse(bytes: &[u8]) -> Result<Listing, String> {
     let feed = feed_rs::parser::parse(Cursor::new(bytes))
         .map_err(|error| t!("news.not-a-feed", error = error).into_owned())?;

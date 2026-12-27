@@ -84,17 +84,24 @@ pub struct Answer<T> {
 }
 
 impl<T: Send + 'static> Answer<T> {
-    /// Starts a thread called `name` doing `work`, listed under `task`.
+    /// Starts a thread called `name` doing `work`, which in a page of a browser
+    /// is only ever asked after, listed under `task`.
     ///
     /// # Errors
     ///
     /// No thread could be started.
-    pub fn spawn(
+    pub fn spawn_async(
         name: &str,
         task: TaskId,
-        work: impl FnOnce() -> T + Send + 'static,
+        work: impl Future<Output = T> + Send + 'static,
     ) -> std::io::Result<Self> {
-        let owed = Owed::spawn(name, work)?;
+        let (says, done) = wake::channel();
+        background::start_async(name, async move {
+            let _ = says.send(work.await);
+        })?;
+        let owed = Owed {
+            done: Mutex::new(done),
+        };
         Ok(Self { owed, task })
     }
 

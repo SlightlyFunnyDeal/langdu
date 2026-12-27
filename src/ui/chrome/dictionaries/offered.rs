@@ -14,6 +14,7 @@ use crate::client::fetch::Fetchable;
 use crate::client::shelf::Shelved;
 use crate::ui::book::pieces::{Pieces, called};
 use crate::ui::chrome::overlay::{Pick, columns};
+use crate::ui::settings::Screen;
 use crate::ui::text::{byte_size, display_width, padded};
 
 /// What stands where a listed dictionary's mark does, so that the names
@@ -238,8 +239,12 @@ impl Widths {
     }
 }
 
-/// What a dictionary to fetch would take, or how far it has got.
-pub fn offered_status(what: Fetchable, pieces: &Pieces) -> String {
+/// What a dictionary to fetch on `screen` would take, or how far it has got;
+/// one that is not fetched there is the reader's to add.
+pub fn offered_status(what: Fetchable, pieces: &Pieces, screen: Screen) -> String {
+    if !what.is_offered(screen == Screen::Page) {
+        return t!("dictionaries.by-hand").into_owned();
+    }
     match pieces.underway(what) {
         Some(underway) => underway.label(),
         None => match pieces.bytes_missing(what) {

@@ -46,8 +46,9 @@ or on the CPU.
   exported for Anki.
 - **Three frontends.** The terminal, a window and a page of a browser, one
   interface behind them all, in English or Traditional Chinese, with a layout
-  for touch. The page has CC-CEDICT and PrimeTTS, and keeps a reader's books,
-  places and words in their browser.
+  for touch. The page has PrimeTTS and no English, reads the sites and fetches
+  the dictionaries that let a page read them, and keeps a reader's books, places
+  and words in their browser.
 - **Distribution.** An installed binary that fetches its first voice from inside
   the app, released for Linux, Windows and macOS. crates.io has the source,
   without the window's fonts, which that build downloads. Each release also puts
@@ -75,7 +76,7 @@ is private, so the compiler reports any item nothing uses.
 |              | overlays around them, the window and the browser's page       |
 | `cli`        | the command line: its parser and its subcommands              |
 | `web`        | the way in from a browser: what the scripts in `web/` start   |
-|              | the reader with and hand it, and the voice's worker           |
+|              | the reader with and hand it, and the page's workers           |
 
 The first five are the libraries, which know no frontend.
 

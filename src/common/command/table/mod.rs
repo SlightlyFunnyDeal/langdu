@@ -14,11 +14,16 @@ pub mod words;
 use crate::common::command::{CommandSpec, Param, Source};
 
 /// Where an export is written. Typed rather than picked, and optional: a
-/// reader who names nothing gets the file named after the book's own.
-const PATH_PARAM: &[Param] = &[Param {
-    name: "path",
-    source: Source::Free,
-}];
+/// reader who names nothing gets the file named after the book's own. A
+/// browser puts what it downloads where it likes, so a page asks for none.
+const PATH_PARAM: &[Param] = if IN_A_PAGE {
+    &[]
+} else {
+    &[Param {
+        name: "path",
+        source: Source::Free,
+    }]
+};
 
 const SHIFT_PARAM: &[Param] = &[Param {
     name: "shift",
@@ -141,38 +146,16 @@ static COMMANDS: &[CommandSpec] = &[
 pub const IN_A_PAGE: bool = cfg!(target_arch = "wasm32");
 
 /// The commands a page has no way to do: a tab is closed rather than quit,
-/// the clipboard is read only by a paste, and a page fetches nothing but its
-/// voice and has nowhere to write a file.
+/// the clipboard is read only by a paste, and there are no recorded words and
+/// no translator.
 const NOT_IN_A_PAGE: &[&str] = &[
     other::QUIT.name,
     book::CLIPBOARD_OPEN.name,
-    book::PAGE_OPEN.name,
-    book::URL_OPEN.name,
-    book::ARTICLE_REFRESH.name,
-    book::NEWS_OPEN.name,
-    book::NEWS_REFRESH.name,
-    book::NEWS_SOURCE.name,
-    book::FEED_ADD.name,
-    book::FEED_REMOVE.name,
-    book::NEWS_REMOVE.name,
-    book::NEWS_READ.name,
-    book::LINKS_OPEN.name,
-    book::LINKS_READ.name,
-    book::LINKS_LATER.name,
-    book::LATER_ADD.name,
-    book::EXPORT.name,
-    words::WORDS_EXPORT.name,
     words::WORD_SPEAK.name,
     words::RETRANSLATE.name,
     words::TRANSLATE_CHAPTER.name,
     words::TRANSLATE_BOOK.name,
     voice::AUTO_TRANSLATE.name,
-    other::DICTIONARIES_OPEN.name,
-    words::DICTIONARY_ENABLE.name,
-    words::DICTIONARY_FETCH.name,
-    words::DICTIONARY_MOVE.name,
-    words::DICTIONARY_IMPORT.name,
-    words::DICTIONARY_REMOVE.name,
 ];
 
 /// Whether the command called `name` is there `in_a_page`, or in the
@@ -251,17 +234,23 @@ mod tests {
     }
 
     /// The palette, the sheet and the keys all read what is left, so what
-    /// needs a file, the network or a translator is gone from each at once,
+    /// needs a translator is gone from each at once,
     /// and what only reads stays.
     #[test]
     fn a_page_has_no_command_it_cannot_do() {
         let left: Vec<&str> = commands_in(true).map(|spec| spec.name).collect();
 
         assert_eq!(left.len(), COMMANDS.len() - NOT_IN_A_PAGE.len());
-        for gone in ["quit", "news-open", "words-export", "translate-book"] {
+        for gone in ["quit", "word-speak", "translate-book"] {
             assert!(!left.contains(&gone), "{gone} is in a page");
         }
-        for kept in ["book-open", "paste-open", "playback-toggle", "fetch"] {
+        for kept in [
+            "book-open",
+            "export",
+            "news-open",
+            "dictionary-import",
+            "fetch",
+        ] {
             assert!(left.contains(&kept), "{kept} is not in a page");
         }
         assert_eq!(commands().count(), COMMANDS.len(), "the installed reader");

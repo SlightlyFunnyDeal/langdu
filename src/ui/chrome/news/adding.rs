@@ -127,7 +127,8 @@ fn add_submitted(submitted: On<Submit>, mut adding: Adding) {
     let task = adding.tasks.start(TaskKind::Follow { url: url.clone() });
     let web = adding.reach.web().clone();
     let finding = url.clone();
-    let spawned = Answer::spawn("langdu-feed", task, move || discover(&web, &finding));
+    let found = async move { discover(&web, &finding).await };
+    let spawned = Answer::spawn_async("langdu-feed", task, found);
     let Ok(answer) = spawned else {
         adding.tasks.end(task, TaskStatus::Failed);
         adding.toasts.warn(t!("news.no-thread"));

@@ -1,5 +1,6 @@
 // Tries the page out in Chrome: a first visit opens at a text, a word opens its
-// card, and a reload finds the text and the place in it again.
+// card, a dictionary is added, and a reload finds the text, the place in it and
+// the dictionary again.
 //
 //   node .github/scripts/web-smoke.mjs SITE
 //
@@ -121,6 +122,15 @@ const press = async (key, code, text) => {
 };
 const enter = () => press('Enter', 13, '\r');
 
+/** Chooses a dictionary of one word, as from the browser's own chooser. */
+const choose = `(() => {
+  const chosen = new DataTransfer();
+  chosen.items.add(new File(['#NAME "Smoke"\\n二\\n\\t[m1]the smoke test[/m]\\n'], 'smoke.dsl'));
+  const chooser = document.getElementById('dictionary');
+  chooser.files = chosen.files;
+  chooser.dispatchEvent(new Event('change'));
+})()`;
+
 await ask('Runtime.enable');
 await ask('Page.enable');
 await ask('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/langdu/` });
@@ -131,11 +141,15 @@ await see('CC-CEDICT');
 await press('Escape', 27);
 await press('PageDown', 34);
 await see('天下皆知');
+await ask('Runtime.evaluate', { expression: choose });
+await see('Imported Smoke');
 // The place is written every other second.
 await sleep(3000);
 await ask('Page.reload');
 await see('Books read before');
 await enter();
 await see('天下皆知');
+await enter();
+await see('CC-CEDICT  1/2');
 
 await leave(wrong.length ? 'the page went wrong' : 'the page works', wrong.length ? 1 : 0);

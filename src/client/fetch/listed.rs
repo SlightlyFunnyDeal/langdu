@@ -19,13 +19,31 @@ impl Fetchable {
     /// listed; none for what is not a dictionary.
     pub(super) fn shelved_from(self, root: &Path) -> Option<(PathBuf, Naming<'static>)> {
         let listed = self.dictionary()?;
-        let naming = Naming {
+        Some((listed.files.first()?.under(root), self.naming()?))
+    }
+
+    /// How the dictionary this fetches is listed; none for what is not one.
+    pub(crate) fn naming(self) -> Option<Naming<'static>> {
+        self.dictionary().map(|listed| Naming {
             fetch: self.name(),
             name: Some(listed.name),
             credit: listed.credit,
             layout: listed.layout,
-        };
-        Some((listed.files.first()?.under(root), naming))
+        })
+    }
+
+    /// What fetches the dictionary that is published in a file called `name`.
+    #[cfg(any(target_arch = "wasm32", test))]
+    pub(crate) fn publishing(name: &str) -> Option<Self> {
+        let is_it = |url: &str| url.rsplit('/').next() == Some(name);
+        (Self::ALL.into_iter()).find(|what| what.dictionary_url().is_some_and(is_it))
+    }
+
+    /// Where the dictionary this fetches is published; none for what is not
+    /// one.
+    #[must_use]
+    pub fn dictionary_url(self) -> Option<&'static str> {
+        self.dictionary()?.files.first().map(|file| file.url)
     }
 
     /// What the dictionary this fetches is listed as; none for what is not

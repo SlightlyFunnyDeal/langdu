@@ -22,9 +22,10 @@ It is free and needs no account.
 
 ![LangDu opens a short text, looks up a word, shows pinyin and English, and marks each word as it reads aloud][Demo]
 
-[Try it in your browser][Page], with nothing to install. It leaves out other
-dictionaries, other voices, English, web pages, news and saving files, which
-need the installed app.
+[Try it in your browser][Page], with nothing to install. It has one of the
+voices and no English, and opens only the web pages and news that a site lets it
+read: Wikipedia, sites built with WordPress and a few others. The rest needs the
+installed app.
 
 ## Requirements
 

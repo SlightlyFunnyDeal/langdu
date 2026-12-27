@@ -17,9 +17,10 @@ use crate::ui::chrome::news::NewsReach;
 use crate::ui::chrome::news::later::{Preparing, ReadLater};
 use crate::ui::chrome::news::tests::{feed, opened};
 use crate::ui::queue::jobs::{Job, JobKind, JobStatus, Jobs};
+use crate::ui::settings::Screen;
 use crate::ui::test_harness::{
-    answer_speech, change_setting, character, confirm, fixture_english, fixture_session,
-    headless_session_app, press_key, run_command, said, settle, temp_dir, voiced,
+    answer_speech, change_setting, character, composed_frame, confirm, fixture_english,
+    fixture_session, headless_session_app, press_key, run_command, said, settle, temp_dir, voiced,
     without_translator,
 };
 use crate::ui::voice::cache::{ClipCache, TranslationCache};
@@ -103,6 +104,22 @@ fn start_up_prepares_the_newest_five_that_are_short() {
 
     assert_eq!(queued(&app, JobKind::Speak), [0, 2, 3, 4, 5]);
     assert_eq!(queued(&app, JobKind::Translate), NONE);
+}
+
+/// A page of a browser prepares none of them, asked or not, and lists each
+/// without saying how far it is.
+#[test]
+fn a_page_prepares_nothing() {
+    let mut session = session("preparing-in-a-page", []);
+    session.preferences.draw_on(Screen::Page);
+    let mut app = started(session);
+
+    press_l_on(&mut app, 6);
+
+    assert_eq!(queued(&app, JobKind::Speak), NONE);
+    let frame = composed_frame(&app);
+    assert_eq!(frame.matches('★').count(), SAVED, "{frame}");
+    assert!(!frame.contains('◐'), "{frame}");
 }
 
 /// With what is read aloud translated, the same five have their English too,

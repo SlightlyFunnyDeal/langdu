@@ -2,7 +2,7 @@
 // press on the bar, a change of light - to it.
 
 import init, * as app from './pkg/langdu.js';
-import { allowSound, chooseFile, clipCanvas, counted, restore, runOutOfSight } from './page.js';
+import { allowSound, chooseFile, clipCanvas, counted, dictionaryChosen, restore, runOutOfSight } from './page.js';
 
 const FONT = 'LangDu';
 // How long the program is once unpacked, which scripts/build-web.sh writes.
@@ -107,6 +107,13 @@ const listen = () => {
     file.value = '';
   };
   file.oncancel = back;
+  const dictionary = by('dictionary');
+  dictionary.onchange = () => {
+    dictionaryChosen(dictionary.files);
+    dictionary.value = '';
+    back();
+  };
+  dictionary.oncancel = back;
   addEventListener('resize', clipCanvas);
   addEventListener('dragover', (event) => event.preventDefault());
   addEventListener('drop', (event) => {

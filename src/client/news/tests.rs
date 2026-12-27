@@ -3,6 +3,7 @@ use jiff::{SignedDuration, Timestamp};
 use super::fetch::feed_link_in;
 use super::{Bodies, Item, Seen, discover, listed, parse};
 use crate::client::article::Web;
+use crate::client::background::wait;
 use crate::client::fixtures::temp_dir;
 
 /// An RSS 2.0 feed: a CDATA headline, a description written as HTML, and an
@@ -221,14 +222,15 @@ fn a_feed_is_found_from_its_sites_page() {
         ("https://site.example/rss", RSS),
     ]);
 
-    let (feed, listing) = discover(&web, "https://site.example/").expect("found");
+    let found = |url| wait(discover(&web, url)).expect("it waits");
+    let (feed, listing) = found("https://site.example/").expect("found");
     assert_eq!(feed.url, "https://site.example/rss");
     assert_eq!(feed.name, "範例新聞");
     assert_eq!(listing.items.len(), 2);
 
-    let (direct, _) = discover(&web, "https://site.example/rss").expect("a feed");
+    let (direct, _) = found("https://site.example/rss").expect("a feed");
     assert_eq!(direct.url, "https://site.example/rss");
-    assert!(discover(&web, "https://nowhere.example/").is_err());
+    assert!(found("https://nowhere.example/").is_err());
 }
 
 #[test]

@@ -7,11 +7,13 @@
 //!
 //! Two steps for the same reason: [`ClipCache::depositor`] runs where the
 //! reader is and opens nothing, and [`Depositor::deposit`] runs on the
-//! thread doing the reading. What a deposit answers with is the name that
-//! landed, which is what the reader adds to what it knows is held - so a
-//! clip becomes playable where the cache lives rather than on the thread.
+//! thread doing the reading. What a deposit answers with is what landed,
+//! which is what the reader adds to what it knows is held - so a clip
+//! becomes playable where the cache lives rather than on the thread.
 //!
 //! A book's English goes in the same way, through [`TranslationDepositor`].
+
+use std::time::Duration;
 
 use crate::client::cache::disk::Deposits;
 use crate::client::cache::{ClipCache, TranslationCache, clip_name, opus};
@@ -25,6 +27,14 @@ pub struct Depositor {
     voice: String,
 }
 
+/// A clip that has landed, for [`ClipCache::deposited`].
+#[derive(Debug)]
+pub struct Deposited {
+    name: u64,
+    /// Its sentence, the clip and how long that sounds, where no file has it.
+    held: Option<(String, Vec<u8>, Duration)>,
+}
+
 impl Depositor {
     /// Whether a clip for `sentence` is worth reading at all.
     ///
@@ -36,8 +46,8 @@ impl Depositor {
         self.deposits.wants(clip_name(&self.voice, sentence))
     }
 
-    /// Keeps `audio` as what `sentence` sounds like, answering the name it
-    /// landed under.
+    /// Keeps `audio` as what `sentence` sounds like, answering what landed:
+    /// the clip itself where it could not be written, for memory to hold.
     ///
     /// `None` where nothing landed: a sentence already spoken for is left
     /// alone, since a reading this session made is no worse than the one a
@@ -46,37 +56,43 @@ impl Depositor {
     /// the sentence being spoken at all. What is written is the bytes as
     /// they arrived, so a clip is the file its book carried rather than
     /// one re-encoded on the way in.
-    pub fn deposit(&mut self, sentence: &str, audio: &[u8]) -> Option<u64> {
-        if !opus::is_clip(audio) {
+    pub fn deposit(&mut self, sentence: String, audio: Vec<u8>) -> Option<Deposited> {
+        if !opus::is_clip(&audio) {
             return None;
         }
-        let name = clip_name(&self.voice, sentence);
-        self.deposits.deposit(name, audio)?.then_some(name)
+        let lasting = opus::duration_of(&audio, &audio)?;
+        let name = clip_name(&self.voice, &sentence);
+        let is_written = self.deposits.deposit(name, &audio)?;
+        let held = (!is_written).then_some((sentence, audio, lasting));
+        Some(Deposited { name, held })
     }
 }
 
 impl ClipCache {
-    /// What a thread fills this cache through, if it keeps anything.
-    ///
-    /// `None` where no directory is kept: a session that writes nothing
-    /// down has only the clips it is holding, and a book's worth of them
-    /// would be let go as fast as they arrived.
+    /// What a thread fills this cache through. What only memory holds is
+    /// passed over as well: no file answers for it, and the session does.
     #[must_use]
-    pub fn depositor(&self) -> Option<Depositor> {
-        let deposits = self.store.deposits([]);
-        deposits.has_dir().then(|| Depositor {
-            deposits,
+    pub fn depositor(&self) -> Depositor {
+        let in_hand = self.clips.keys().chain(self.packed.keys());
+        let in_hand = in_hand.map(|sentence| self.fingerprint(sentence));
+        Depositor {
+            deposits: self.store.deposits(in_hand),
             voice: self.voice.clone(),
-        })
+        }
     }
 
-    /// Takes the word of a thread that a clip is on disk under `name`.
-    ///
-    /// The name is the deposit's answer, so what is being said is that a
-    /// file this cache would have written is there - which is what makes
-    /// the sentence one it holds.
-    pub fn deposited(&mut self, name: u64) {
-        self.store.claim(name);
+    /// Takes the word of a thread that a clip has landed: a file this cache
+    /// would have written is there, or the clip itself is, which is what
+    /// makes the sentence one it holds. One held for a voice since changed
+    /// is let go.
+    pub fn deposited(&mut self, landed: Deposited) {
+        let Some((sentence, audio, lasting)) = landed.held else {
+            self.store.claim(landed.name);
+            return;
+        };
+        if self.fingerprint(&sentence) == landed.name {
+            self.packed.insert(sentence, (audio, lasting));
+        }
     }
 }
 
@@ -116,10 +132,7 @@ impl TranslationDepositor {
 impl TranslationCache {
     /// What a thread fills this cache through.
     ///
-    /// Always answers, unlike a clip's: a session keeping no directory
-    /// still holds its English in memory, where a book's worth of clips
-    /// would be let go as fast as they arrived. What only memory holds is
-    /// passed over as well: no file answers for it, and the session does.
+    /// What only memory holds is passed over, as a clip's is.
     #[must_use]
     pub fn depositor(&self) -> TranslationDepositor {
         let in_hand = self.held.keys().map(|sentence| self.fingerprint(sentence));
@@ -156,10 +169,12 @@ mod tests {
     fn a_deposited_clip_is_what_the_cache_answers_with() {
         let dir = temp_dir("deposit");
         let mut cache = ClipCache::on_disk(Some(dir.clone()), "vivian".to_owned());
-        let mut depositor = cache.depositor().expect("a directory is kept");
+        let mut depositor = cache.depositor();
 
-        let name = depositor.deposit("你好", &clip(2048)).expect("it lands");
-        cache.deposited(name);
+        let landed = depositor
+            .deposit("你好".to_owned(), clip(2048))
+            .expect("it lands");
+        cache.deposited(landed);
 
         assert!(cache.holds("你好"));
         let clip = cache.get("你好").expect("it reads back");
@@ -173,10 +188,8 @@ mod tests {
     #[test]
     fn a_deposited_clip_outlives_the_session() {
         let dir = temp_dir("deposit-later");
-        let mut depositor = ClipCache::on_disk(Some(dir.clone()), "vivian".to_owned())
-            .depositor()
-            .expect("a directory is kept");
-        depositor.deposit("你好", &clip(1024));
+        let mut depositor = ClipCache::on_disk(Some(dir.clone()), "vivian".to_owned()).depositor();
+        depositor.deposit("你好".to_owned(), clip(1024));
 
         let later = ClipCache::on_disk(Some(dir.clone()), "vivian".to_owned());
 
@@ -189,10 +202,8 @@ mod tests {
     #[test]
     fn a_deposit_answers_only_for_the_voice_that_took_it() {
         let dir = temp_dir("deposit-voice");
-        let mut depositor = ClipCache::on_disk(Some(dir.clone()), "vivian".to_owned())
-            .depositor()
-            .expect("a directory is kept");
-        depositor.deposit("你好", &clip(1024));
+        let mut depositor = ClipCache::on_disk(Some(dir.clone()), "vivian".to_owned()).depositor();
+        depositor.deposit("你好".to_owned(), clip(1024));
 
         let ryan = ClipCache::on_disk(Some(dir.clone()), "ryan".to_owned());
 
@@ -208,9 +219,9 @@ mod tests {
         let dir = temp_dir("deposit-held");
         let mut cache = ClipCache::on_disk(Some(dir.clone()), "vivian".to_owned());
         cache.insert("你好".to_owned(), fixture_spoken(&[0.5]));
-        let mut depositor = cache.depositor().expect("a directory is kept");
+        let mut depositor = cache.depositor();
 
-        assert!(depositor.deposit("你好", &clip(-2048)).is_none());
+        assert!(depositor.deposit("你好".to_owned(), clip(-2048)).is_none());
 
         let clip = cache.get("你好").expect("the first reading stands");
         assert!((clip.samples[0] - 0.5).abs() < 1e-4, "{:?}", clip.samples);
@@ -224,10 +235,17 @@ mod tests {
     fn audio_this_cache_cannot_read_back_is_refused() {
         let dir = temp_dir("deposit-foreign");
         let cache = ClipCache::on_disk(Some(dir.clone()), "vivian".to_owned());
-        let mut depositor = cache.depositor().expect("a directory is kept");
+        let mut depositor = cache.depositor();
 
-        assert!(depositor.deposit("你好", b"not audio at all").is_none());
-        assert!(depositor.deposit("再見", &stereo()).is_none(), "stereo");
+        assert!(
+            depositor
+                .deposit("你好".to_owned(), b"not audio at all".to_vec())
+                .is_none()
+        );
+        assert!(
+            depositor.deposit("再見".to_owned(), stereo()).is_none(),
+            "stereo"
+        );
 
         assert!(!cache.holds("你好"), "junk was claimed as a clip");
         assert!(!cache.holds("再見"), "another shape was claimed as a clip");
@@ -258,17 +276,33 @@ mod tests {
         let dir = temp_dir("deposit-wants");
         let mut cache = ClipCache::on_disk(Some(dir.clone()), "vivian".to_owned());
         cache.insert("你好".to_owned(), fixture_spoken(&[0.5]));
-        let depositor = cache.depositor().expect("a directory is kept");
+        let depositor = cache.depositor();
 
         assert!(!depositor.wants("你好"), "it asked for what it holds");
         assert!(depositor.wants("再見"), "it passed over what it lacks");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// A session that writes nothing down has nowhere to put a book's
-    /// audio, so it is not asked for any.
+    /// A session that writes nothing down holds a book's audio itself, for
+    /// the voice it was taken for, and wants none of it twice.
     #[test]
-    fn a_cache_with_nowhere_to_write_takes_no_deposits() {
-        assert!(ClipCache::default().depositor().is_none());
+    fn a_cache_with_nowhere_to_write_holds_what_landed() {
+        let mut cache = ClipCache::on_disk(None, "vivian".to_owned());
+        let mut depositor = cache.depositor();
+        let landed = depositor.deposit("你好".to_owned(), clip(2048));
+        let late = depositor.deposit("再見".to_owned(), clip(2048));
+
+        cache.deposited(landed.expect("it lands"));
+
+        assert!(
+            !cache.depositor().wants("你好"),
+            "it asked for what it holds"
+        );
+        assert!(cache.locate("你好").is_some(), "it cannot be saved again");
+        let clip = cache.get("你好").expect("it plays");
+        assert_eq!(clip.samples.len(), FIXTURE_SAMPLES);
+        cache.voice_as("ryan".to_owned());
+        cache.deposited(late.expect("it lands"));
+        assert!(!cache.holds("再見"), "one voice answered for another");
     }
 }

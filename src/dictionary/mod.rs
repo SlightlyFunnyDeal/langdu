@@ -39,7 +39,7 @@ pub use entry::{EntryRef, RunKind};
 #[cfg(test)]
 pub use error::Error;
 pub use fold::fold;
-pub use import::{Imported, Named, is_dictionary_file};
+pub use import::{Named, is_dictionary_file};
 #[cfg(test)]
 pub use index::Builder;
 pub use index::Dictionary;

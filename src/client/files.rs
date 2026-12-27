@@ -113,6 +113,16 @@ pub(crate) const fn is_awaiting_book() -> bool {
     false
 }
 
+/// Whether the reader chooses a dictionary's files in a chooser of the
+/// browser's own, which this has opened: there is none here.
+pub(crate) const fn choose_dictionary() -> bool {
+    false
+}
+
+/// Has the browser itself download what is at a site: there is none here,
+/// where every dictionary is fetched.
+pub(crate) const fn download_outside(_: &str) {}
+
 /// Whether the book at `at` is a copy kept for the reader, rather than a file
 /// of their own: never, on a disk.
 pub(crate) const fn keeps_book(_: &Path) -> bool {
@@ -131,15 +141,6 @@ pub(crate) fn called(at: &Path) -> impl std::fmt::Display {
 /// It is not there, or cannot be taken away.
 pub(crate) fn remove(at: &Path) -> io::Result<()> {
     std::fs::remove_file(at)
-}
-
-/// Moves the file at `from` to `to`, in place of any there.
-///
-/// # Errors
-///
-/// It cannot be moved.
-pub(crate) fn rename(from: &Path, to: &Path) -> io::Result<()> {
-    std::fs::rename(from, to)
 }
 
 /// Adds `bytes` to the end of the file at `at`, making it and its directory
@@ -207,6 +208,19 @@ fn write_as(partial: &Path, bytes: &[u8], replacing: &Path) -> io::Result<()> {
         let _ = file.set_permissions(was);
     }
     file.write_all(bytes)
+}
+
+/// Writes `bytes` at `at`, which the reader named, making its directory where
+/// there is none.
+///
+/// # Errors
+///
+/// The directory cannot be made, or the file cannot be written.
+pub(crate) fn save_out(at: &Path, bytes: &[u8]) -> io::Result<()> {
+    if let Some(dir) = at.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    std::fs::write(at, bytes)
 }
 
 /// Makes the file at `at`, empty and locked for as long as it is open, so

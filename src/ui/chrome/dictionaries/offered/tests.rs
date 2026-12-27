@@ -11,6 +11,7 @@ use crate::ui::book::pieces::{Pieces, Underway, called};
 use crate::ui::chrome::dictionaries::DictionariesList;
 use crate::ui::chrome::dictionaries::tests::{opened, shelf};
 use crate::ui::chrome::overlay::Pick;
+use crate::ui::settings::{Preferences, Screen};
 use crate::ui::test_harness::{
     arriving, character, composed_frame, fetch_ended, fetch_started, is_asking, last_row,
     line_with, press_alted, press_key, said, settle, staged_dictionary, temp_dir,
@@ -213,6 +214,64 @@ fn enter_on_a_listed_one_downloads_nothing() {
     let pieces = app.world().resource::<Pieces>();
     let taigi = pieces.underway(Fetchable::MoeTaigi);
     assert_eq!(taigi, Some(Underway::Arriving(0)));
+}
+
+/// What a page fetches is its voice, and the dictionaries whose sites were
+/// asked and let any page read them.
+#[test]
+fn a_page_fetches_what_was_found_to_be_open() {
+    let open: Vec<&str> = (Fetchable::ALL.into_iter())
+        .filter(|what| what.is_offered(true))
+        .map(Fetchable::name)
+        .collect();
+    assert_eq!(
+        open,
+        [
+            "primetts",
+            "soothill",
+            "nanshan",
+            "dharmaraksa",
+            "kangxi",
+            "nti-terms",
+            "nti-names",
+            "huilin",
+            "fgs-glossary",
+            "cnotes-classical",
+            "yupian",
+            "guangyun",
+        ]
+    );
+}
+
+/// A page downloads what its publisher lets it, and says of the rest that the
+/// reader's browser does, and that the file is then theirs to add.
+#[test]
+fn in_a_page_the_rest_are_added_by_hand() {
+    let mut app = opened();
+    (app.world_mut().resource_mut::<Preferences>()).draw_on(Screen::Page);
+    press_down(&mut app, 2);
+    assert_eq!(
+        in_hand(&mut app),
+        Some(Row::Offered(Fetchable::MoeConcised))
+    );
+    let frame = composed_frame(&app);
+    let named = line_with(&frame, "國 語 辭 典 簡 編 本");
+    assert!(named.contains("自 行 加 入"), "{frame}");
+    assert!(frame.contains("發 行 者 不 讓 網 頁 讀 取"), "{frame}");
+
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert!(fetch_started(&app).is_none());
+    assert!(said(&app).is_some_and(|said| said.contains("請按 a")));
+
+    let rows = Rows::of(&shelf(&app)).0;
+    let at = rows
+        .iter()
+        .position(|row| *row == Row::Offered(Fetchable::Kangxi));
+    press_down(&mut app, at.expect("it is offered") - 2);
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert!(fetch_started(&app).is_some());
 }
 
 /// With the last of the reader's list gone the pick stays on what is left

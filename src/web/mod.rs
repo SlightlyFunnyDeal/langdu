@@ -1,10 +1,12 @@
 //! The way in to a page of a browser, as `cli` is to a shell: what the page's
 //! script starts the reader with, and hands it while it reads.
 
+mod dictionaries;
 mod voice;
 
 use wasm_bindgen::prelude::wasm_bindgen;
 
+use crate::client::article::web::network;
 use crate::client::files;
 use crate::client::paths::config_dir;
 use crate::client::settings::{self, CONFIG_FILE, Setting};
@@ -74,6 +76,19 @@ pub fn book_came(path: &str, bytes: Option<Vec<u8>>) {
 #[wasm_bindgen]
 pub fn not_kept(is_book: bool) {
     hand_over(Handed::NotKept { is_book });
+}
+
+/// Hears what is at the address asked for under `number`.
+#[wasm_bindgen]
+pub fn page_came(number: u32, bytes: Vec<u8>, content_type: Option<String>) {
+    network::came(number, bytes, content_type);
+}
+
+/// Hears that the address asked for under `number` was not read, and why
+/// where the browser says.
+#[wasm_bindgen]
+pub fn page_refused(number: u32, why: Option<String>, is_offline: bool) {
+    network::refused(number, why, is_offline);
 }
 
 /// Takes whether the browser asks for a light page, which `auto` follows.

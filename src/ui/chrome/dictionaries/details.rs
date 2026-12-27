@@ -14,7 +14,7 @@ use crate::client::shelf::{self, Shelved};
 use crate::ui::chrome::about::cedict_credit;
 use crate::ui::chrome::overlay::Pick;
 use crate::ui::chrome::theme::Look;
-use crate::ui::settings::Preferences;
+use crate::ui::settings::{Preferences, Screen};
 use crate::ui::text::byte_size;
 
 /// The rows under the list saying what the dictionary in hand holds and
@@ -44,7 +44,13 @@ pub fn show_details(
         return;
     }
     let credit = match listed.0.get(pick.at()) {
-        Some(Row::Offered(what)) => Some(what.about()),
+        Some(Row::Offered(what)) if what.is_offered(preferences.screen() == Screen::Page) => {
+            Some(what.about())
+        }
+        Some(Row::Offered(what)) => {
+            let how = t!("dictionaries.by-hand.how");
+            Some(format!("{}\n{how}", what.about()))
+        }
         Some(Row::Listed(at)) => (preferences.settings().dictionaries.get(*at))
             .map(|row| details_of(row, preferences.dictionaries_dir())),
         None => None,

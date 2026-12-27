@@ -8,6 +8,7 @@ use crate::reader::Book;
 use rust_i18n::t;
 
 use crate::client::article::{self, Web};
+use crate::client::background::wait;
 use crate::client::files;
 use crate::client::kept::Kept;
 
@@ -27,7 +28,7 @@ pub fn source_of<'a>(book: &'a Path, kept: Option<&Kept>) -> Option<&'a Path> {
 }
 
 /// What a zip archive, and so an EPUB, opens with.
-const ZIP_MAGIC: &[u8] = b"PK\x03\x04";
+pub(super) const ZIP_MAGIC: &[u8] = b"PK\x03\x04";
 
 /// A book, and whether the file it came from is one that may carry audio.
 pub struct Loaded {
@@ -107,7 +108,7 @@ fn page(url: &str, kept: Option<&Kept>) -> Result<Book, String> {
     {
         return Ok(book);
     }
-    fetch_kept(&Web::Network, url, kept)
+    wait(fetch_kept(&Web::Network, url, kept)).map_err(|error| error.to_string())?
 }
 
 /// The page at `url` fetched through `web`, and kept under `kept` where
@@ -116,8 +117,8 @@ fn page(url: &str, kept: Option<&Kept>) -> Result<Book, String> {
 /// # Errors
 ///
 /// What [`Web::page`] refuses with.
-pub fn fetch_kept(web: &Web, url: &str, kept: Option<&Kept>) -> Result<Book, String> {
-    let page = web.page(url)?;
+pub async fn fetch_kept(web: &Web, url: &str, kept: Option<&Kept>) -> Result<Book, String> {
+    let page = web.page(url).await?;
     if let Some(kept) = kept {
         kept.keep_page(url, &page.html);
     }

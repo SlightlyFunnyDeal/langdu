@@ -7,7 +7,7 @@
 //! a sentence a book already answers for is never asked about again.
 //!
 //! On a thread, and for the reason the export is: a novel's narration is
-//! gigabytes of copying, and a reader is meant to be reading while it
+//! a long copying, and a reader is meant to be reading while it
 //! happens. Clips arrive one at a time and the page undims the sentences
 //! they answer for as they land.
 //!
@@ -17,9 +17,8 @@
 //! reopening cheap - a sentence already held is passed over before its
 //! clip is read, so the second opening of a book costs its text.
 //!
-//! The English is read whether or not this session keeps a directory,
-//! since the cache holds every translation in memory anyway; the audio
-//! is not, a book's worth of it being gigabytes with nowhere to go.
+//! Both are read whether or not this session keeps a directory: with none
+//! to write to, the caches hold them in memory, the audio as it is encoded.
 //!
 //! It is a task in the jobs, started whenever a book is opened from
 //! an EPUB. Cancelling sets the task's stop, which the walk looks at before
@@ -47,13 +46,13 @@ use rust_i18n::t;
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::queue::tasks::{TaskId, TaskKind, TaskStatus, Tasks};
 use crate::ui::voice::cache::{
-    Caches, ClipCache, Depositor, TranslationCache, TranslationDepositor,
+    Caches, ClipCache, Deposited, Depositor, TranslationCache, TranslationDepositor,
 };
 
 /// What the thread says as it goes.
 enum Landed {
-    /// A clip is on disk under this name, so the cache holds its sentence.
-    Clip(u64),
+    /// A clip, which makes the cache hold its sentence.
+    Clip(Deposited),
     /// A sentence's English, `stored` saying whether it was written down
     /// as well as taken - a session keeping no directory holds it and no
     /// more.
@@ -109,11 +108,7 @@ impl Importing {
 ///
 /// An import still running for the book before is cancelled first, its
 /// book having been put down, whether or not the new one names a file.
-/// Nothing is started for a book that names none. A session keeping no
-/// clip directory reads no audio, a book's worth of it being gigabytes
-/// that would be let go as fast as they arrived; its English is read
-/// anyway, since the cache holds every translation in memory whether or
-/// not there is anywhere to write one.
+/// Nothing is started for a book that names none.
 pub fn start_import(
     narration: Res<Narration>,
     (clips, translations): (Res<ClipCache>, Res<TranslationCache>),
@@ -149,9 +144,6 @@ pub fn start_import(
 /// Reads whatever the book at `from` carries of its own into the caches,
 /// saying what landed as it lands, until `stop` is set.
 ///
-/// `clips` is `None` for a session with nowhere to put one, which reads
-/// no audio at all.
-///
 /// The file is opened once and both halves are asked of that, a book's
 /// container being what parsing it twice would parse twice.
 ///
@@ -160,7 +152,7 @@ pub fn start_import(
 /// import did not fill.
 fn fill(
     from: &Path,
-    clips: Option<Depositor>,
+    clips: Depositor,
     english: TranslationDepositor,
     says: &Waking<Landed>,
     stop: &AtomicBool,
@@ -172,9 +164,7 @@ fn fill(
         return Found::default();
     };
     Found {
-        clips: clips.map_or_else(Imported::default, |clips| {
-            fill_clips(&book, clips, says, stop)
-        }),
+        clips: fill_clips(&book, clips, says, stop),
         english: fill_english(&book, english, says, stop),
     }
 }
@@ -188,7 +178,8 @@ const fn tallied(stated: Imported, landed: usize, refused: usize) -> Imported {
     }
 }
 
-/// The audio half, where this session has anywhere to keep it.
+// shortcut: a page stands still while a book's audio is read, 0.4 s for two hours of it; read it over several frames should whole novels be opened there.
+/// The audio half.
 fn fill_clips(
     book: &Opened,
     depositor: Depositor,
@@ -210,11 +201,11 @@ fn fill_clips(
         },
         |narrated| match depositor
             .borrow_mut()
-            .deposit(&narrated.sentence, &narrated.audio)
+            .deposit(narrated.sentence, narrated.audio)
         {
-            Some(name) => {
+            Some(clip) => {
                 landed += 1;
-                let _ = says.send(Landed::Clip(name));
+                let _ = says.send(Landed::Clip(clip));
             }
             None => refused += 1,
         },
@@ -316,7 +307,7 @@ fn take_landed(heard: &Receiver<Landed>, caches: &mut Caches) -> (usize, Heard) 
     let mut landed = 0;
     loop {
         match heard.try_recv() {
-            Ok(Landed::Clip(name)) => caches.deposited_clip(name),
+            Ok(Landed::Clip(clip)) => caches.deposited_clip(clip),
             Ok(Landed::English {
                 sentence,
                 english,
@@ -359,10 +350,15 @@ fn told(found: Found) -> Option<String> {
 /// What the thread would have sent, for a test that drives this without
 /// one, listed in `tasks`.
 #[cfg(test)]
-fn landing(clips: &[u64], english: &[(&str, &str)], found: Found, tasks: &mut Tasks) -> Importing {
+fn landing(
+    clips: Vec<Deposited>,
+    english: &[(&str, &str)],
+    found: Found,
+    tasks: &mut Tasks,
+) -> Importing {
     let (says, heard) = std::sync::mpsc::channel();
-    for name in clips {
-        let _ = says.send(Landed::Clip(*name));
+    for clip in clips {
+        let _ = says.send(Landed::Clip(clip));
     }
     for (sentence, said) in english {
         let _ = says.send(Landed::English {

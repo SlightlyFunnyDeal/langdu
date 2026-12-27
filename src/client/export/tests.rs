@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use rust_i18n::t;
 
-use super::partial::{partial_of, start_partial};
+use super::partial::{Partial, partial_of};
 use super::{Carrying, carry};
 use crate::client::cache::{ClipCache, TranslationCache};
 use crate::client::fixtures::{fixture_book, fixture_spoken, fixture_tone, partials_in, temp_dir};
@@ -94,9 +94,9 @@ fn two_exports_to_one_path_write_two_partials() {
     // Asked first, since the second would wait on the first's lock for good.
     assert_ne!(partial_of(&to), partial_of(&to));
 
-    let (mut first, _) = start_partial(&to).expect("the first starts");
+    let mut first = Partial::start(&to).expect("the first starts");
     first.write_all(b"half a book").expect("writable");
-    let _second = start_partial(&to).expect("the second starts");
+    let _second = Partial::start(&to).expect("the second starts");
 
     assert_eq!(partials_in(&dir).len(), 2);
     let _ = std::fs::remove_dir_all(dir);

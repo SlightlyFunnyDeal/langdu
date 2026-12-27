@@ -8,7 +8,8 @@
 
 use std::path::PathBuf;
 
-use crate::client::shelf::{Added, Staged, stage};
+use crate::client::shelf::apart::stage_picked;
+use crate::client::shelf::{Added, Staged};
 use bevy_ecs::prelude::{Commands, Res, ResMut, Resource};
 use rust_i18n::t;
 
@@ -42,25 +43,24 @@ impl ImportingDictionary {
     }
 }
 
-/// Starts compiling the dictionary `picked` belongs to, called `name` where
-/// one is given, into `dir`, as a task in the jobs.
+/// Starts compiling the dictionary the files `picked` belong to, called `name`
+/// where one is given, into `dir`, as a task in the jobs.
 ///
 /// # Errors
 ///
 /// No thread could be started to compile it.
 pub fn start_dictionary_import(
-    picked: PathBuf,
+    picked: Vec<PathBuf>,
     name: Option<String>,
     dir: PathBuf,
     tasks: &mut Tasks,
     commands: &mut Commands,
 ) -> Result<(), String> {
     let task = tasks.start(TaskKind::Dictionary {
-        from: picked.clone(),
+        from: picked.first().cloned().unwrap_or_default(),
     });
-    let spawned = Answer::spawn("langdu-dictionary-import", task, move || {
-        stage(&[picked], name.as_deref(), None, &dir)
-    });
+    let staging = async move { stage_picked(&picked, name.as_deref(), &dir).await };
+    let spawned = Answer::spawn_async("langdu-dictionary-import", task, staging);
     let Ok(answer) = spawned else {
         tasks.end(task, TaskStatus::Failed);
         return Err(t!("dictionary-import.no-thread").into_owned());

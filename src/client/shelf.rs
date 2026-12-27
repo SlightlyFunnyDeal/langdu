@@ -18,16 +18,14 @@ mod loading;
 mod staging;
 
 pub use self::loading::load_reader;
-pub use self::staging::{Staged, stage, stage_as};
+#[cfg(target_arch = "wasm32")]
+pub use self::staging::{Compiled, compile};
+pub use self::staging::{Staged, apart, stage, stage_as};
 
 /// What a compiled dictionary is called on disk.
 const COMPILED: &str = "ldict";
 /// The directory under the data directory compiled dictionaries are kept in.
 const DICTIONARIES: &str = "dictionaries";
-/// What a staged dictionary's file is called, with the process staging it and
-/// its number there: an import and a fetch may each be staging one, and the
-/// name is one no kept file has.
-const STAGING: &str = ".importing-";
 /// What a file name is made of when a dictionary's name gives nothing.
 const UNNAMED: &str = "dictionary";
 
@@ -171,7 +169,7 @@ pub fn import(
     dir: &Path,
 ) -> Result<Added, String> {
     list(
-        stage(files, name, None, dir)?,
+        stage(files, name, dir)?,
         &mut settings.dictionaries.clone(),
         config,
         None,
@@ -264,13 +262,12 @@ pub fn shelve(
         // A row the reader listed, or CC-CEDICT's, which no fetch replaces.
         return Ok(Shelving::Listed(name));
     };
-    if staged.is_same_as(&kept) {
+    if staged.waiting.is_same_as(&kept) {
         return Ok(Shelving::Listed(name));
     }
-    files::rename(&staged.path, &kept).map_err(|error| {
+    staged.waiting.keep_as(&kept).map_err(|error| {
         t!("dict.unwritable", path = kept.display(), error = error).into_owned()
     })?;
-    staged.is_kept = true;
     Ok(Shelving::Replaced(name))
 }
 
@@ -295,17 +292,15 @@ pub fn refuse_listed(shelf: &[Shelved], name: &str) -> Result<(), String> {
 /// # Errors
 ///
 /// The name is listed, or the file cannot be moved into place.
-pub fn keep(mut staged: Staged, shelf: &[Shelved]) -> Result<Added, String> {
+pub fn keep(staged: Staged, shelf: &[Shelved]) -> Result<Added, String> {
     refuse_listed(shelf, &staged.name)?;
-    let dir = staged.path.parent().unwrap_or(Path::new(".")).to_owned();
-    let file = free_name(&dir, &staged.name);
-    let path = dir.join(&file);
-    files::rename(&staged.path, &path).map_err(|error| {
+    let file = free_name(&staged.dir, &staged.name);
+    let path = staged.dir.join(&file);
+    staged.waiting.keep_as(&path).map_err(|error| {
         t!("dict.unwritable", path = path.display(), error = error).into_owned()
     })?;
-    staged.is_kept = true;
     Ok(Added {
-        name: std::mem::take(&mut staged.name),
+        name: staged.name,
         entries: staged.entries,
         skipped: staged.skipped,
         path,

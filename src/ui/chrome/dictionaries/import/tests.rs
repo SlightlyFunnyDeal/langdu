@@ -10,7 +10,7 @@ use bevy_app::App;
 use bevy_input::keyboard::Key;
 use plurimus::widgets::file_picker;
 
-use super::{ImportName, ImportRoot};
+use super::{ImportName, ImportRoot, import_chosen};
 use crate::ui::book::dictionary::ImportingDictionary;
 use crate::ui::chrome::dictionaries::DictionariesRoot;
 use crate::ui::chrome::dictionaries::tests::{opened_with, shelf};
@@ -83,12 +83,7 @@ impl Scratch {
 
     /// The scratch DSL, compiled and staged as the thread would.
     fn staged(&self) -> Result<Staged, String> {
-        stage(
-            std::slice::from_ref(&self.dsl),
-            None,
-            None,
-            &self.dictionaries,
-        )
+        stage(std::slice::from_ref(&self.dsl), None, &self.dictionaries)
     }
 
     /// An import of the scratch DSL standing in flight, answered by
@@ -330,4 +325,29 @@ fn the_palette_opens_the_box_over_the_page() {
     assert!(!is_open::<ImportRoot>(app));
     assert!(!is_open::<DictionariesRoot>(app));
     assert_eq!(shelf(app).pop().map(|row| row.name).as_deref(), Some(TITLE));
+}
+
+/// A page's chooser hands over every file at once, with no box and no name:
+/// they are imported as one, and a second import waits for the first.
+#[test]
+fn files_chosen_in_a_browser_are_imported_together() {
+    let mut scratch = Scratch::cedict_alone("import-chosen");
+    let files = vec![scratch.dsl.clone()];
+    let world = scratch.app.world_mut();
+    let choose = |world: &mut bevy_ecs::prelude::World| {
+        world
+            .run_system_cached_with(import_chosen, files.clone())
+            .expect("it runs");
+    };
+
+    choose(world);
+    choose(world);
+    settled(&mut scratch.app);
+
+    let listed: Vec<String> = (shelf(&scratch.app).into_iter())
+        .map(|row| row.name)
+        .collect();
+    assert_eq!(listed, ["CC-CEDICT", TITLE]);
+    let tasks = scratch.app.world().resource::<Tasks>();
+    assert_eq!(tasks.rows().count(), 1);
 }

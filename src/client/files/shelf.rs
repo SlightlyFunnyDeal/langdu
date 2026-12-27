@@ -58,7 +58,7 @@ impl Shelf {
     }
 
     /// Keeps `bytes` at `at`, written at `modified`.
-    pub(super) fn write(&mut self, at: &Path, bytes: Vec<u8>, modified: SystemTime) {
+    pub(super) fn write(&mut self, at: &Path, bytes: &[u8], modified: SystemTime) {
         let bytes = bytes.into();
         self.kept.insert(at.to_owned(), Kept { bytes, modified });
     }
@@ -102,8 +102,8 @@ mod tests {
         let mut shelf = Shelf::new();
         let at = Path::new(".config/langdu/config.toml");
         let later = SystemTime::UNIX_EPOCH + Duration::from_secs(7);
-        shelf.write(at, b"one".to_vec(), SystemTime::UNIX_EPOCH);
-        shelf.write(at, b"two".to_vec(), later);
+        shelf.write(at, b"one", SystemTime::UNIX_EPOCH);
+        shelf.write(at, b"two", later);
 
         assert_eq!(
             read(&shelf, ".config/langdu/config.toml"),
@@ -124,7 +124,7 @@ mod tests {
     fn a_folder_lists_only_its_own_files() {
         let mut shelf = Shelf::new();
         for at in ["a/one", "a/two", "a/b/three", "four"] {
-            shelf.write(Path::new(at), Vec::new(), SystemTime::UNIX_EPOCH);
+            shelf.write(Path::new(at), &[], SystemTime::UNIX_EPOCH);
         }
         shelf.hold(PathBuf::from("a/book"), Vec::new());
 

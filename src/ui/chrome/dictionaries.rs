@@ -6,6 +6,7 @@
 //! disabling and removing change the words a text splits into, so the reader
 //! is built again from the list, which `ui::book::reread` does.
 
+use crate::client::files;
 use crate::client::shelf::Shelved;
 use crate::common::command::argument::Move;
 use crate::common::command::{Args, Outcome, spellings};
@@ -23,6 +24,8 @@ use rust_i18n::t;
 
 use details::DETAILS_ROWS;
 pub use details::{DictionaryDetails, show_details};
+#[cfg(target_arch = "wasm32")]
+pub use import::import_chosen;
 pub use import::{PickedFrom, open_import};
 use offered::{Category, Row, Rows, Widths, offered_status};
 
@@ -34,7 +37,7 @@ use crate::ui::chrome::mouse::pick_clicked;
 use crate::ui::chrome::overlay::{ListRows, ListTop, Pick, rows_in_view, spawn_pick_list};
 use crate::ui::chrome::theme::Look;
 use crate::ui::chrome::toast::Toasts;
-use crate::ui::settings::Preferences;
+use crate::ui::settings::{Preferences, Screen};
 
 /// What marks an enabled dictionary, and one that is not.
 const ENABLED: &str = "[x] ";
@@ -103,10 +106,11 @@ pub struct Cells {
 }
 
 impl Cells {
-    /// The cells of `listed`, over `shelf` and the fetches `pieces` holds.
-    fn of(listed: &Rows, shelf: &[Shelved], pieces: &Pieces) -> Self {
+    /// The cells of `listed` on `screen`, over `shelf` and the fetches `pieces`
+    /// holds.
+    fn of(listed: &Rows, shelf: &[Shelved], pieces: &Pieces, screen: Screen) -> Self {
         let rows: Vec<[String; 4]> = (listed.0.iter())
-            .map(|&row| cells_of(row, shelf, pieces))
+            .map(|&row| cells_of(row, shelf, pieces, screen))
             .collect();
         let widths = Widths::taking(&rows);
         Self { rows, widths }
@@ -139,7 +143,7 @@ pub fn show_dictionaries(
     let placed = fixed(*area);
     let (width, height) = (placed.width, placed.height);
     if is_stale || cells.rows.len() != listed.0.len() {
-        *cells = Cells::of(&listed, shelf, &pieces);
+        *cells = Cells::of(&listed, shelf, &pieces, preferences.screen());
     }
     let theme = look.theme();
     let Cells { rows, widths } = &*cells;
@@ -154,8 +158,9 @@ pub fn show_dictionaries(
 }
 
 /// The four cells of `row`: its mark, its name, its category and where it
-/// stands - installed, or what a fetch would take, or how far it has got.
-fn cells_of(row: Row, shelf: &[Shelved], pieces: &Pieces) -> [String; 4] {
+/// stands - installed, or what a fetch on `screen` would take, or how far it has
+/// got.
+fn cells_of(row: Row, shelf: &[Shelved], pieces: &Pieces, screen: Screen) -> [String; 4] {
     match row {
         Row::Listed(place) => shelf.get(place).map_or_else(Default::default, |row| {
             let mark = if row.is_enabled { ENABLED } else { DISABLED };
@@ -178,7 +183,7 @@ fn cells_of(row: Row, shelf: &[Shelved], pieces: &Pieces) -> [String; 4] {
             offered::Group::of(what)
                 .map(|group| group.label().into_owned())
                 .unwrap_or_default(),
-            offered_status(what, pieces),
+            offered_status(what, pieces, screen),
         ],
     }
 }
@@ -220,15 +225,24 @@ pub fn toggle_dictionary(_: In<Args>, mut shelving: Shelving) -> Outcome {
     Outcome::Done
 }
 
-/// Fetches the picked dictionary, where it is one the reader has not got.
+/// Fetches the picked dictionary, where it is one the reader has not got, or
+/// has their browser download it where only that may.
 pub fn fetch_dictionary(
     _: In<Args>,
     lists: Query<(&Pick, &Rows), With<DictionariesList>>,
+    preferences: Res<Preferences>,
     mut wants: MessageWriter<WantPiece>,
+    mut toasts: ResMut<Toasts>,
 ) -> Outcome {
     for (pick, listed) in &lists {
-        if let Some(Row::Offered(what)) = listed.0.get(pick.at()) {
-            wants.write(WantPiece::of(*what));
+        let Some(&Row::Offered(what)) = listed.0.get(pick.at()) else {
+            continue;
+        };
+        if what.is_offered(preferences.screen() == Screen::Page) {
+            wants.write(WantPiece::of(what));
+        } else if let Some(url) = what.dictionary_url() {
+            files::download_outside(url);
+            toasts.say(t!("dictionaries.by-hand.downloading"));
         }
     }
     Outcome::Done

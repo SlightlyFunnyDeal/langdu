@@ -5,6 +5,11 @@
 //! clips its cards name, since a text import carries no audio of its own and
 //! a reader copies the folder's files into Anki's media folder themselves.
 
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) mod archive;
+#[cfg_attr(target_arch = "wasm32", path = "words/bundle/page.rs")]
+mod bundle;
+
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -12,8 +17,9 @@ use crate::common::saved::Words;
 use crate::common::saved::anki::{self, Card};
 
 use crate::client::cache::{Located, Source};
-use crate::client::files::{read_text, write_whole};
+use crate::client::files::{read, read_text, write_whole};
 use crate::client::paths::data_dir;
+use bundle::Bundle;
 
 /// What the list's file is called, among what a reader brought in.
 const WORDS_FILE: &str = "words.tsv";
@@ -77,38 +83,40 @@ pub fn rewrite<T>(file: &Path, change: impl FnOnce(&mut Words) -> T) -> io::Resu
 /// What an export wrote.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Exported {
+    /// Where, which in a page is an archive's name.
+    pub to: PathBuf,
     /// How many of them with their sentence's audio.
     pub with_audio: usize,
     /// The folder the audio is in, where there is any.
     pub media: Option<PathBuf>,
 }
 
-/// Writes `cards` to `to` as Anki reads them, each clip that was found
-/// copied into a folder beside it and named in its card.
+/// Writes `cards`, one for each of `words`, to `to` as Anki reads them, each
+/// clip that was found copied into a folder beside it and named in its card.
 ///
 /// A clip that cannot be copied costs its card the audio and nothing else.
 ///
 /// # Errors
 ///
 /// The text file or the folder cannot be written.
-pub fn export(cards: Vec<(Card, Option<Located>)>, to: &Path) -> io::Result<Exported> {
+pub fn export(
+    cards: Vec<(Card, Option<Located>)>,
+    words: &Words,
+    to: &Path,
+) -> io::Result<Exported> {
     let media = media_beside(to);
-    if cards.iter().any(|(_, clip)| clip.is_some()) {
-        std::fs::create_dir_all(&media)?;
-    }
+    let has_clips = cards.iter().any(|(_, clip)| clip.is_some());
+    let mut bundle = Bundle::start(to.to_owned(), media.clone(), has_clips)?;
     let cards: Vec<Card> = cards
         .into_iter()
         .map(|(card, clip)| Card {
-            audio: clip.and_then(|clip| copied(&clip, &media)),
+            audio: clip.and_then(|clip| copied(&clip, &mut bundle)),
             ..card
         })
         .collect();
-    if let Some(dir) = to.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    std::fs::write(to, anki::rendered(&cards))?;
     let with_audio = cards.iter().filter(|card| card.audio.is_some()).count();
     Ok(Exported {
+        to: bundle.finish(&anki::rendered(&cards), words)?,
         with_audio,
         media: (with_audio > 0).then_some(media),
     })
@@ -122,17 +130,17 @@ fn media_beside(to: &Path) -> PathBuf {
     to.with_file_name(name)
 }
 
-/// Copies `clip` into `media`, answering the name it has there.
-fn copied(clip: &Located, media: &Path) -> Option<String> {
+/// Copies `clip` into `bundle`, answering the name it has there.
+fn copied(clip: &Located, bundle: &mut Bundle) -> Option<String> {
     let name = format!("{MEDIA_PREFIX}{}", clip.name);
-    let to = media.join(&name);
     let (source, _) = clip.open()?;
-    let written = match source {
-        Source::File(from) => std::fs::copy(from, &to).map(drop),
-        Source::Bytes(bytes) => std::fs::write(&to, bytes),
+    let bytes = match source {
+        Source::File(from) => read(&from),
+        Source::Bytes(bytes) => Ok(bytes),
     };
+    let written = bytes.and_then(|bytes| bundle.add(&name, &bytes));
     if let Err(why) = &written {
-        tracing::warn!(file = %to.display(), %why, "a saved word's audio was not copied");
+        tracing::warn!(%name, %why, "a saved word's audio was not copied");
     }
     written.is_ok().then_some(name)
 }

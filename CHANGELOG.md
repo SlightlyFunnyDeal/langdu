@@ -10,8 +10,11 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Try LangDu in the browser of a computer or a tablet, with nothing to install,
   at <https://slightlyfunnydeal.github.io/langdu/>. It opens your EPUBs and text
-  files, looks up words in CC-CEDICT, reads aloud with the Taiwan voices, and
-  keeps your books, your place and your saved words in that browser.
+  files, Wikipedia, and sites built with WordPress, whose news it follows. It
+  looks up words in CC-CEDICT, in eleven more dictionaries it can download and
+  in your own, reads aloud with the Taiwan voices, and saves your words for Anki
+  and your books with their audio. Your books, your place and your words stay in
+  that browser.
 
 ## [0.1.1] - 2026-12-24
 

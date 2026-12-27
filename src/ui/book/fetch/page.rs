@@ -59,8 +59,8 @@ impl PageFetch {
     ) -> Result<Self, String> {
         let task = tasks.start(TaskKind::Fetch { url: url.clone() });
         let fetched_from = url.clone();
-        let spawned = Answer::spawn("langdu-fetch", task, move || {
-            let fetched = fetch_kept(&web, &fetched_from, kept.as_ref());
+        let spawned = Answer::spawn_async("langdu-fetch", task, async move {
+            let fetched = fetch_kept(&web, &fetched_from, kept.as_ref()).await;
             tracing::info!(
                 url = fetched_from,
                 is_opened = fetched.is_ok(),

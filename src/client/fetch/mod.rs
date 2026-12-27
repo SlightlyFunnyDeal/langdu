@@ -38,6 +38,13 @@ use crate::common::command::IN_A_PAGE;
 /// be rewritten, once all of it has arrived.
 const NEARLY: u64 = 99;
 
+/// The sites that let a page of a browser read the dictionaries they publish.
+const OPEN_SITES: [&str; 3] = [
+    "https://glossaries.dila.edu.tw/",
+    "https://raw.githubusercontent.com/",
+    "https://simonwiles.net/",
+];
+
 /// What a file is called while it is still arriving.
 const PART: &str = "part";
 
@@ -144,7 +151,7 @@ impl Fetchable {
     /// The one `langdu fetch` takes `name` for.
     #[must_use]
     pub fn named(name: &str) -> Option<Self> {
-        (Self::ALL.into_iter()).find(|what| what.name() == name && what.is_offered())
+        (Self::ALL.into_iter()).find(|what| what.name() == name && what.is_offered(IN_A_PAGE))
     }
 
     /// The translator a fetch would leave in `folder`; none where neither
@@ -156,12 +163,17 @@ impl Fetchable {
             (TRANSLATOR_1_7B_DIR, Self::Translator1_7b),
         ]
         .into_iter()
-        .find_map(|(dir, what)| (in_data(dir) == folder && what.is_offered()).then_some(what))
+        .find_map(|(dir, what)| {
+            (in_data(dir) == folder && what.is_offered(IN_A_PAGE)).then_some(what)
+        })
     }
 
-    /// Whether this build fetches it: a page of a browser, only its voice.
-    fn is_offered(self) -> bool {
-        !IN_A_PAGE || self == Self::PrimeTts
+    /// Whether it is fetched, which `in_a_page` of a browser is only its voice
+    /// and the dictionaries whose publishers let a page read them.
+    #[must_use]
+    pub fn is_offered(self, in_a_page: bool) -> bool {
+        let is_open = |url: &str| OPEN_SITES.iter().any(|site| url.starts_with(site));
+        !in_a_page || self == Self::PrimeTts || self.dictionary_url().is_some_and(is_open)
     }
 
     /// Whether fetching this fetches `other`.

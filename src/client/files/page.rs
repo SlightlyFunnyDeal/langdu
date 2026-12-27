@@ -7,7 +7,6 @@
 //! is then [`hold`]'s.
 
 use std::cell::{Cell, RefCell};
-use std::fs::File;
 use std::io::{self, Cursor, Read, Seek};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -42,9 +41,18 @@ extern "C" {
     /// [`hold`] or [`none_came`].
     #[wasm_bindgen(js_name = askForBook)]
     fn ask_for_book(path: &str);
+    /// Has it download `bytes` as a file called `name`.
+    #[wasm_bindgen(js_name = saveOut)]
+    fn download(name: &str, bytes: &[u8]);
     /// Opens the browser's own chooser.
     #[wasm_bindgen(js_name = chooseFile)]
     fn choose_file();
+    /// Opens it for the files of a dictionary.
+    #[wasm_bindgen(js_name = chooseDictionary)]
+    fn open_chooser();
+    /// Has the browser download what is at `url`, as from a link.
+    #[wasm_bindgen(js_name = openOutside)]
+    fn open_outside(url: &str);
     /// Has the page fetch the text a first visit starts on, and hand it over.
     #[wasm_bindgen(js_name = openFirstText)]
     fn fetch_first_text();
@@ -59,7 +67,7 @@ thread_local! {
 /// Puts a file the browser kept, or another tab wrote, on the shelf.
 pub(crate) fn restore(path: &str, bytes: Vec<u8>, modified: f64) {
     let modified = SystemTime::UNIX_EPOCH + Duration::from_millis(modified.max(0.0) as u64);
-    SHELF.with_borrow_mut(|shelf| shelf.write(Path::new(path), bytes, modified));
+    SHELF.with_borrow_mut(|shelf| shelf.write(Path::new(path), &bytes, modified));
 }
 
 /// Takes a file another tab removed off the shelf.
@@ -70,7 +78,7 @@ pub(crate) fn dropped(path: &str) {
 /// Notes that there is a file at `at` that is kept elsewhere, for what only
 /// asks whether it is there.
 pub(crate) fn note(at: &Path) {
-    SHELF.with_borrow_mut(|shelf| shelf.write(at, Vec::new(), SystemTime::now()));
+    SHELF.with_borrow_mut(|shelf| shelf.write(at, &[], SystemTime::now()));
 }
 
 /// Holds `bytes` as the book at `at`, the one to be opened.
@@ -104,6 +112,19 @@ pub(crate) fn place_for(name: &str, bytes: &[u8]) -> PathBuf {
 pub(crate) fn choose() -> bool {
     choose_file();
     true
+}
+
+/// Has the browser's own chooser open for the files of a dictionary, whose
+/// names are then handed over.
+pub(crate) fn choose_dictionary() -> bool {
+    open_chooser();
+    true
+}
+
+/// Has the browser itself download what is at `url`, which the page may not
+/// read.
+pub(crate) fn download_outside(url: &str) {
+    open_outside(url);
 }
 
 /// Has the page's own text to start on open once it comes.
@@ -220,16 +241,6 @@ pub(crate) fn remove(at: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// Moves the file at `from` to `to`, in place of any there.
-///
-/// # Errors
-///
-/// As [`read`].
-pub(crate) fn rename(from: &Path, to: &Path) -> io::Result<()> {
-    write_whole(to, &held(from)?)?;
-    remove(from)
-}
-
 /// Adds `bytes` to the end of the file at `at`, making it where there is
 /// none.
 ///
@@ -256,7 +267,7 @@ pub(crate) fn write_bytes(at: &Path, bytes: &[u8]) -> bool {
 /// None here.
 pub(crate) fn write_whole(at: &Path, bytes: &[u8]) -> io::Result<()> {
     let now = SystemTime::now();
-    SHELF.with_borrow_mut(|shelf| shelf.write(at, bytes.to_vec(), now));
+    SHELF.with_borrow_mut(|shelf| shelf.write(at, bytes, now));
     let since = now
         .duration_since(SystemTime::UNIX_EPOCH)
         .unwrap_or_default();
@@ -264,14 +275,13 @@ pub(crate) fn write_whole(at: &Path, bytes: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
-/// Refused: what is written a part at a time is not kept here.
+/// Downloads `bytes` as a file called as `at` is, wherever the browser puts
+/// what it downloads.
 ///
 /// # Errors
 ///
-/// Always.
-pub(crate) fn create_locked(_: &Path) -> io::Result<File> {
-    Err(io::ErrorKind::Unsupported.into())
+/// None here.
+pub(crate) fn save_out(at: &Path, bytes: &[u8]) -> io::Result<()> {
+    download(&called(at).to_string(), bytes);
+    Ok(())
 }
-
-/// Nothing: no other writer's file is ever left here.
-pub(crate) const fn remove_if_dead(_: &Path) {}

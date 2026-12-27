@@ -1,14 +1,17 @@
 //! Saving the word in focus, and what the card and the file say of it.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use crate::client::fixtures::temp_dir;
+use crate::client::words::load;
 use crate::common::saved::Words;
 use crate::reader::Reader;
 use bevy_app::App;
 use bevy_input::keyboard::Key;
 
-use super::{SAVED_MARK, Saved};
+use super::{SAVED_MARK, Saved, take_in};
+use crate::ui::chrome::toast::Toasts;
 use crate::ui::test_harness::{
     character, composed_frame, fixture_session, focused, headless_app, headless_app_over,
     headless_session_app, press_key, press_shifted, read_text, said, settle,
@@ -103,5 +106,25 @@ fn a_saved_word_is_in_the_file_a_later_session_reads() {
     let kept = crate::client::words::load(&file).expect("the file reads");
     assert_eq!(&kept, words(&app));
     assert!(kept.holds("今天"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A list brought back is added to the one there, kept in its file and
+/// counted; anything else is left to be opened as a book.
+#[test]
+fn a_list_opened_joins_the_saved_words() {
+    let dir = temp_dir("saved-taken-in");
+    let file = dir.join("words.tsv");
+    let mut saved = Saved::kept_in(Words::default(), Some(file.clone()));
+    let mut toasts = Toasts::default();
+    let list = "一起\t我們一起去公園。\t小說\t第一章\t\t0\t6\t1795000000\n";
+    let mut take = |name: &str| take_in(Path::new(name), list.as_bytes(), &mut saved, &mut toasts);
+
+    assert!(take("words.tsv"));
+    assert!(!take("story.txt"));
+    assert!(take("words (1).tsv"));
+
+    assert!(saved.words().holds("一起"));
+    assert_eq!(load(&file).expect("it is kept").saved().len(), 1);
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -1,5 +1,6 @@
-//! The voice fetched in a page of a browser: its script downloads a file at a
-//! time, which the browser then keeps under the address it is published at.
+//! A piece fetched in a page of a browser: its script downloads a file at a
+//! time. The browser keeps the voice's under the address each is published at,
+//! and a dictionary is compiled from what came, which is not kept.
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -11,19 +12,23 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use rust_i18n::t;
 use wasm_bindgen::prelude::wasm_bindgen;
 
+use crate::client::background;
 use crate::client::fetch::manifest::File;
 use crate::client::fetch::{Fetchable, Said, convert, percent, unfetchable};
 use crate::client::files;
 use crate::client::paths::data_dir;
+use crate::client::shelf::Staged;
+use crate::client::shelf::apart::stage_fetched;
 use crate::client::wake::Waking;
 
 #[wasm_bindgen(raw_module = "../page.js")]
 extern "C" {
     /// Downloads what is at `url`, saying how much has come with [`arrived`],
-    /// and has the browser keep it where [`is_as_pinned`] says to, which is
-    /// answered with [`kept`], or anything else with [`failed`].
+    /// and answers with [`kept`] where it [`is_as_pinned`], or anything else
+    /// with [`failed`]. It is kept for the voice's worker where it
+    /// `is_the_voices`, or else for the next dictionary to be compiled from.
     #[wasm_bindgen(js_name = fetchFile)]
-    fn fetch_file(url: &str);
+    fn fetch_file(url: &str, is_the_voices: bool);
     /// Gives up on the download, which is answered with [`failed`].
     #[wasm_bindgen(js_name = stopFetching)]
     fn stop_fetching();
@@ -31,6 +36,9 @@ extern "C" {
 
 /// A fetch under way.
 struct Fetching {
+    what: Fetchable,
+    /// Where a dictionary is kept once it is compiled.
+    dir: PathBuf,
     stop: Arc<AtomicBool>,
     says: Waking<Said>,
     /// What is still to be downloaded, the file being so first.
@@ -45,7 +53,7 @@ thread_local! {
     static FETCHING: RefCell<Option<Fetching>> = const { RefCell::new(None) };
 }
 
-/// The one piece a page fetches.
+/// The one voice a page has.
 const VOICE: Fetchable = Fetchable::PrimeTts;
 
 /// The voice's file published at `url`, and where the voice looks for it.
@@ -77,20 +85,21 @@ pub fn unpacked(url: &str, bytes: Vec<u8>) -> Result<Option<(&'static str, Vec<u
     Ok(published_at(url).map(|(file, _)| (file.name, bytes)))
 }
 
-/// Fetches what is missing of the voice, the only thing a page fetches, until
-/// `stop` is set, and tells `says` how far it has got and how it ended.
+/// Fetches what is missing of `what` until `stop` is set, a dictionary then
+/// compiled to be kept in `dir`, and tells `says` how far it has got and how it
+/// ended.
 ///
 /// # Errors
 ///
 /// None here, where no thread is asked for.
 pub fn begin(
-    _: Fetchable,
+    what: Fetchable,
     root: PathBuf,
-    _: PathBuf,
+    dir: PathBuf,
     stop: Arc<AtomicBool>,
     says: Waking<Said>,
 ) -> io::Result<()> {
-    let contents = VOICE.contents();
+    let contents = what.contents();
     let left: VecDeque<_> = (contents.published(&root))
         .filter(|(_, at)| !files::exists(at))
         .map(|(file, _)| file)
@@ -98,6 +107,8 @@ pub fn begin(
     let whole = contents.bytes();
     let missing: u64 = left.iter().map(|file| file.bytes).sum();
     FETCHING.set(Some(Fetching {
+        what,
+        dir,
         stop,
         says,
         left,
@@ -109,22 +120,30 @@ pub fn begin(
     Ok(())
 }
 
-/// Has the next file fetched, or says that every one is here.
+/// Has the next file fetched, or, every one being here, a dictionary compiled
+/// or the voice said to have come.
 fn go_on() {
     let next = FETCHING.with_borrow(|fetching| {
-        fetching
-            .as_ref()
-            .and_then(|fetching| fetching.left.front().map(|file| file.url))
+        let fetching = fetching.as_ref()?;
+        let url = fetching.left.front().map(|file| file.url);
+        Some((fetching.what, url, fetching.dir.clone()))
     });
     match next {
-        Some(url) => fetch_file(url),
-        None => end(Ok(())),
+        Some((what, Some(url), _)) => fetch_file(url, what == VOICE),
+        Some((VOICE, None, _)) => end(Ok(None)),
+        Some((_, None, dir)) => {
+            let compiling = async move {
+                end(stage_fetched(&dir).await.map(Some));
+            };
+            let _ = background::start_async("langdu-dictionary", compiling);
+        }
+        None => {}
     }
 }
 
-fn end(how: Result<(), String>) {
+fn end(how: Result<Option<Staged>, String>) {
     if let Some(fetching) = FETCHING.take() {
-        let _ = fetching.says.send(Said::Ended(how.map(|()| None)));
+        let _ = fetching.says.send(Said::Ended(how));
     }
 }
 
@@ -156,11 +175,14 @@ pub fn arrived(bytes: u32) {
     });
 }
 
-/// Whether what came from `url`, whose SHA-256 is `held`, is what the voice
-/// pins; the fetch is over where it is not.
+/// Whether what came from `url`, whose SHA-256 is `held`, is what the piece
+/// being fetched pins; the fetch is over where it is not.
 pub fn is_as_pinned(url: &str, held: &str) -> bool {
-    let pinned = published_at(url)
-        .and_then(|(file, _)| file.sha256)
+    let pinned = FETCHING
+        .with_borrow(|fetching| {
+            let mut left = fetching.iter().flat_map(|fetching| &fetching.left);
+            left.find(|file| file.url == url)?.sha256
+        })
         .unwrap_or_default();
     if held != pinned {
         let why = t!("download.mismatch", url = url, pinned = pinned, held = held);
@@ -169,7 +191,7 @@ pub fn is_as_pinned(url: &str, held: &str) -> bool {
     held == pinned
 }
 
-/// Hears that the browser keeps what came from `url`.
+/// Hears that what came from `url` is to be read.
 pub fn kept(url: &str) {
     found(url);
     FETCHING.with_borrow_mut(|fetching| {

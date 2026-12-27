@@ -87,12 +87,50 @@ export const askForBook = async (path) => {
 
 export const chooseFile = () => document.getElementById('file').click();
 
+/** Has the browser download what is at `url`, as from a link pressed. */
+export const openOutside = (url) => {
+  const link = document.createElement('a');
+  Object.assign(link, { href: url, target: '_blank', rel: 'noreferrer' });
+  link.click();
+};
+
+/** Downloads `lent` as a file called `name`. */
+export const saveOut = (name, lent) => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([lent]));
+  link.download = name;
+  link.click();
+  // A browser starts reading it only once this call is over.
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+};
+
 /** Opens the text a first visit starts on, which a reader can do without. */
 export const openFirstText = async () => {
   try {
     const text = await fetch('./daodejing.epub');
     if (text.ok) app.open_file('道德經.epub', new Uint8Array(await text.arrayBuffer()));
   } catch {}
+};
+
+// The pages and the news a reader asks for, from the sites that let a page read
+// them.
+
+export const fetchPage = async (number, url, patience, most) => {
+  let come = 0;
+  const more = (bytes) => {
+    come += bytes;
+    if (come > most) throw new RangeError(`> ${most}`);
+  };
+  try {
+    const response = await fetch(url, { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(patience) });
+    if (!response.ok) throw new RangeError(response.status);
+    const bytes = await counted(response, more).arrayBuffer();
+    app.page_came(number, new Uint8Array(bytes), response.headers.get('content-type') ?? undefined);
+  } catch (why) {
+    // A browser says no more than TypeError of a site that lets no page read it.
+    const said = why instanceof TypeError ? undefined : String(why.message ?? why);
+    app.page_refused(number, said, !navigator.onLine);
+  }
 };
 
 // The voice: its files, downloaded by the page, whose
@@ -112,7 +150,12 @@ export const counted = (response, arrived) => {
 
 let fetching;
 
-export const fetchFile = async (url) => {
+// What the next dictionary is compiled from: the files the reader chose, and
+// the one downloaded.
+let picked = [];
+let downloaded = [];
+
+export const fetchFile = async (url, isTheVoices) => {
   fetching = new AbortController();
   try {
     const response = await fetch(url, { signal: fetching.signal });
@@ -120,7 +163,8 @@ export const fetchFile = async (url) => {
     const bytes = await counted(response, app.fetch_arrived).arrayBuffer();
     const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
     if (!app.fetch_checked(url, Array.from(sum, (byte) => byte.toString(16).padStart(2, '0')).join(''))) return;
-    await (await caches.open(VOICE)).put(url, new Response(bytes));
+    if (isTheVoices) await (await caches.open(VOICE)).put(url, new Response(bytes));
+    else downloaded = [new File([bytes], url.split('/').pop())];
     app.fetch_kept(url);
   } catch (why) {
     app.fetch_failed(url, String(why.message ?? why));
@@ -128,6 +172,33 @@ export const fetchFile = async (url) => {
 };
 
 export const stopFetching = () => fetching?.abort();
+
+export const chooseDictionary = () => document.getElementById('dictionary').click();
+
+/** Notes the files the reader chose, and names them to the program. */
+export const dictionaryChosen = (files) => {
+  picked = [...files];
+  if (picked.length) app.dictionary_chosen(picked.map(({ name }) => name));
+};
+
+// A worker of its own, so that neither the page nor the voice waits for it, and
+// what it takes of memory is given back.
+export const compileDictionary = (number, isPicked) => {
+  const compiler = new Worker(new URL('./compiler.js', import.meta.url), { type: 'module' });
+  const refuse = (why) => {
+    compiler.terminate();
+    app.dictionary_refused(number, String(why));
+  };
+  compiler.onerror = ({ message }) => refuse(message);
+  compiler.onmessage = ({ data: { why, name, entries, skipped, bytes } }) => {
+    if (!bytes) return refuse(why);
+    compiler.terminate();
+    app.dictionary_compiled(number, name, entries, skipped, bytes);
+  };
+  const files = isPicked ? picked : downloaded;
+  compiler.postMessage({ compiled, files, tag: document.documentElement.lang });
+  if (!isPicked) downloaded = [];
+};
 
 let worker;
 

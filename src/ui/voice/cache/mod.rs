@@ -5,7 +5,7 @@ use bevy_derive::{Deref, DerefMut};
 use bevy_ecs::prelude::{ResMut, Resource};
 use bevy_ecs::system::SystemParam;
 
-pub use crate::client::cache::{Depositor, TranslationDepositor};
+pub use crate::client::cache::{Deposited, Depositor, TranslationDepositor};
 
 /// The sentences spoken so far, in memory and on disk.
 #[derive(Debug, Default, Resource, Deref, DerefMut)]
@@ -41,8 +41,8 @@ impl Caches<'_> {
     }
 
     /// Takes an importing thread's word that a clip has landed.
-    pub fn deposited_clip(&mut self, name: u64) {
-        self.clips.deposited(name);
+    pub fn deposited_clip(&mut self, landed: Deposited) {
+        self.clips.deposited(landed);
     }
 
     /// The same for a sentence's English, `stored` being that thread's
