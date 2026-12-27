@@ -100,7 +100,9 @@ pub(super) fn wiki_page(answer: &[u8], url: &str) -> Result<String, String> {
     let text = text.replace(r#"href="/wiki/"#, &format!(r#"href="/{script}/"#));
     let title = parsed["displaytitle"].as_str().unwrap_or_default();
     let lang = if script == UNSCRIPTED { SCRIPT } else { script };
-    Ok(written(lang, title, None, &text))
+    // Under the heading its own page has, which an article is titled by.
+    let heading = format!(r#"<h1 id="firstHeading">{title}</h1>"#);
+    Ok(written(lang, title, None, &heading, &text))
 }
 
 /// Where the page at `url` is asked for as a post in this `hour`, should
@@ -126,7 +128,7 @@ pub(super) fn post_page(answer: &[u8], url: &str) -> Option<String> {
     };
     let post = (posts_in(answer)?.into_iter()).find(|post| path(&post.link) == path(url))?;
     let published = Some(post.published.as_str());
-    Some(written("", &post.title, published, &post.content))
+    Some(written("", &post.title, published, "", &post.content))
 }
 
 /// Where the newest posts of the site `url` is at are asked for in this
@@ -189,10 +191,10 @@ fn post_of(post: &Value) -> Option<Post> {
     })
 }
 
-/// An article as a page, its `title` and `body` in HTML.
-fn written(lang: &str, title: &str, published: Option<&str>, body: &str) -> String {
+/// An article as a page, its `title`, `body` and what stands over it in HTML.
+fn written(lang: &str, title: &str, published: Option<&str>, over: &str, body: &str) -> String {
     let title = Document::from(title).root().text().to_string();
-    let body = format!("<article>{body}</article>");
+    let body = format!("{over}<article>{body}</article>");
     page_of(lang, &title, &meta(PUBLISHED, published), &body)
 }
 

@@ -100,7 +100,7 @@ pub fn article(html: &str, url: &str) -> Result<Page, String> {
     page.doc.select_matcher(&NOTES).remove();
     // Read as text it is a line of its own, and as a title part of the book's.
     page.doc.select_matcher(&DRAWING_TITLES).remove();
-    let wiki_title = collapsed(&page.doc.select_matcher(&WIKI_TITLE).text());
+    let wiki_title = collapsed(&page.doc.select_single_matcher(&WIKI_TITLE).text());
     pictures::drop_captions(&page.doc.root());
     // Readability reads the time only as a property, and BBC sends a name.
     let named = format!(r#"meta[name="{}"]"#, copy::PUBLISHED);

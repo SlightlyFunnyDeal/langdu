@@ -12,8 +12,8 @@ const PARAGRAPHS: &str = "<p>《老子》，又稱《道德經》，是先秦時
 
 fn wiki_answer() -> String {
     serde_json::json!({ "parse": {
-        "title": "老子 (書)",
-        "displaytitle": "<span lang=\"zh-Hant-TW\" dir=\"ltr\"><span class=\"mw-page-title-main\">老子 (書)</span></span>",
+        "title": "老子 - 書",
+        "displaytitle": "<span lang=\"zh-Hant-TW\" dir=\"ltr\"><span class=\"mw-page-title-main\">老子 - 書</span></span>",
         "text": format!("<div class=\"mw-content-ltr mw-parser-output\" lang=\"zh-Hant-TW\" dir=\"ltr\">{PARAGRAPHS}</div>"),
     }})
     .to_string()
@@ -87,7 +87,7 @@ fn a_wiki_page_reads_as_an_article() {
         let page = opened(&url, &[(&asked, &wiki_answer())]).expect("an article");
         let book = page.book;
 
-        assert_eq!(book.title, "老子(書)");
+        assert_eq!(book.title, "老子-書");
         let blocks = &book.chapters[0].blocks;
         assert_eq!(blocks[2].kind, BlockKind::Heading(2), "{blocks:?}");
         assert_eq!(blocks.len(), 5);
@@ -136,9 +136,7 @@ fn a_post_is_asked_for_by_what_its_address_ends_in() {
 fn a_site_is_asked_at_another_address_each_hour() {
     let at = |hour| posts_address(POST, hour).expect("a site's");
 
-    assert_eq!(at(7), at(7));
-    let without = at(7).replace("&hour=7", "");
-    assert_eq!(at(8), format!("{without}&hour=8"));
+    assert_eq!(at(8), at(7).replace("&hour=7", "&hour=8"));
 }
 
 /// A post reads as an article, whether it is answered alone or in a list.
