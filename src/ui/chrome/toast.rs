@@ -166,7 +166,7 @@ impl Toasts {
     }
 
     /// Says `said` as `kind` until it is ended or clicked away, for what is
-    /// so for as long as it is: a voice missing, a download under way.
+    /// so for as long as it is: a voice broken, a download under way.
     pub fn stay(&mut self, kind: Kind, said: impl Into<String>) -> Told {
         self.stand(kind, said.into(), None)
     }

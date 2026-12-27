@@ -1,6 +1,9 @@
 //! What the voice's toasts say, and when they go.
 
+use std::time::Duration;
+
 use bevy_app::App;
+use bevy_time::{Real, Time};
 
 use crate::ui::book::pieces::{PieceDouble, Said as Heard};
 use crate::ui::chrome::toast::{Kind, Toasts};
@@ -133,6 +136,27 @@ fn a_download_put_away_is_not_said_again_as_it_moves() {
     settle(&mut app);
 
     assert_eq!(standing(&app), Vec::<String>::new());
+}
+
+/// A reader who wants no voice is left the corner the warning covers, and one
+/// whose voice is broken is not left to wonder.
+#[test]
+fn a_missing_voice_is_a_warning_that_goes_and_a_broken_one_stays() {
+    let later = |app: &mut App| {
+        settle(app);
+        (app.world_mut().resource_mut::<Time<Real>>()).advance_by(Duration::from_secs(9));
+        settle(app);
+        settle(app);
+        standing(app)
+    };
+    let mut app = headless_app();
+    without_voice(&mut app);
+    assert_eq!(standing(&app), ["沒有聲音"]);
+    assert_eq!(later(&mut app), Vec::<String>::new());
+
+    let mut app = headless_app();
+    speech_double(&app).failed("no device");
+    assert_eq!(later(&mut app), ["語音：no device"]);
 }
 
 /// A voice broken for any other reason is an error that stays, and goes
