@@ -12,8 +12,8 @@ const PARAGRAPHS: &str = "<p>《老子》，又稱《道德經》，是先秦時
 
 fn wiki_answer() -> String {
     serde_json::json!({ "parse": {
-        "title": "老子 (書)",
-        "displaytitle": "<span lang=\"zh-Hant-TW\" dir=\"ltr\"><span class=\"mw-page-title-main\">老子 (書)</span></span>",
+        "title": "老子 - 書",
+        "displaytitle": "<span lang=\"zh-Hant-TW\" dir=\"ltr\"><span class=\"mw-page-title-main\">老子 - 書</span></span>",
         "text": format!("<div class=\"mw-content-ltr mw-parser-output\" lang=\"zh-Hant-TW\" dir=\"ltr\">{PARAGRAPHS}</div>"),
     }})
     .to_string()
@@ -87,7 +87,7 @@ fn a_wiki_page_reads_as_an_article() {
         let page = opened(&url, &[(&asked, &wiki_answer())]).expect("an article");
         let book = page.book;
 
-        assert_eq!(book.title, "老子(書)");
+        assert_eq!(book.title, "老子-書");
         let blocks = &book.chapters[0].blocks;
         assert_eq!(blocks[2].kind, BlockKind::Heading(2), "{blocks:?}");
         assert_eq!(blocks.len(), 5);
@@ -123,17 +123,26 @@ fn a_post_is_asked_for_by_what_its_address_ends_in() {
             "https://site.example:8080/wp-json/wp/v2/posts?slug=a%2Bname&",
         ),
     ] {
-        let asked = post_address(url).expect("a page's");
-        let which = asked.strip_suffix("_fields=link,date_gmt,title,content");
+        let asked = post_address(url, 7).expect("a page's");
+        let which = asked.strip_suffix("_fields=link,date_gmt,title,content&hour=7");
         assert_eq!(which, Some(wanted));
     }
-    assert_eq!(post_address("https://site.example/"), None);
+    assert_eq!(post_address("https://site.example/", 0), None);
+}
+
+/// A cache in front of a site keeps an answer by its address, so the news is
+/// asked for at another each hour, which differs in nothing else.
+#[test]
+fn a_site_is_asked_at_another_address_each_hour() {
+    let at = |hour| posts_address(POST, hour).expect("a site's");
+
+    assert_eq!(at(8), at(7).replace("&hour=7", "&hour=8"));
 }
 
 /// A post reads as an article, whether it is answered alone or in a list.
 #[test]
 fn a_post_reads_as_an_article() {
-    let asked = post_address(POST).expect("a page's");
+    let asked = post_address(POST, 0).expect("a page's");
     let alone = post(POST);
     for answer in [alone.to_string(), format!("[{alone}]")] {
         let book = opened(POST, &[(&asked, &answer)]).expect("an article").book;
@@ -149,7 +158,7 @@ fn a_post_reads_as_an_article() {
 /// post of that number or name is another page.
 #[test]
 fn a_page_that_is_no_post_is_asked_for_itself() {
-    let asked = post_address(POST).expect("a page's");
+    let asked = post_address(POST, 0).expect("a page's");
     let itself = format!("<title>頁面本身</title><article>{PARAGRAPHS}</article>");
     let another = post("https://technews.tw/2020/01/01/webb-telescope/").to_string();
     for answer in ["[]", "<html>", r#"{"code":"rest_no_route"}"#, &another] {
@@ -164,8 +173,8 @@ fn a_page_that_is_no_post_is_asked_for_itself() {
 /// The installed reader asks for what it is given and nothing else.
 #[test]
 fn the_installed_reader_asks_for_the_page_itself() {
-    let asked = post_address(POST).expect("a page's");
-    let list = posts_address(POST).expect("a site's");
+    let asked = post_address(POST, 0).expect("a page's");
+    let list = posts_address(POST, 0).expect("a site's");
     let answer = post(POST).to_string();
     let web = Web::canned(&[(&asked, &answer), (&list, &answer)]);
 
@@ -178,8 +187,8 @@ fn the_installed_reader_asks_for_the_page_itself() {
 #[test]
 fn a_site_is_followed_by_the_posts_it_lists() {
     let site = "https://technews.tw/";
-    let list = posts_address(site).expect("a site's");
-    assert_eq!(posts_address(POST).as_ref(), Some(&list));
+    let list = posts_address(site, 0).expect("a site's");
+    assert_eq!(posts_address(POST, 0).as_ref(), Some(&list));
     let answer = format!("[{},{}]", post(POST), post("https://technews.tw/b/"));
     let web = Web::canned_in_a_page(&[(&list, &answer)]);
 

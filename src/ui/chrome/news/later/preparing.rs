@@ -9,6 +9,7 @@ use crate::client::news::Saved;
 use crate::ui::queue::jobs::{Job, JobKind, Jobs};
 use crate::ui::queue::kept::Kept;
 use crate::ui::queue::queueing::is_translating;
+use crate::ui::reading::welcome::Equipment;
 use crate::ui::settings::{Preferences, Screen};
 use crate::ui::voice::speech::Speech;
 
@@ -26,6 +27,7 @@ pub struct Preparing<'w> {
     pub jobs: ResMut<'w, Jobs>,
     preferences: Res<'w, Preferences>,
     speech: Res<'w, Speech>,
+    equipment: Res<'w, Equipment>,
 }
 
 impl Preparing<'_> {
@@ -44,7 +46,8 @@ impl Preparing<'_> {
 
     fn is_wanted(&self, kind: JobKind) -> bool {
         match kind {
-            JobKind::Speak => true,
+            // Looked for in its files, since at start-up it is still loading.
+            JobKind::Speak => self.equipment.voice.is_present,
             JobKind::Translate => is_translating(&self.preferences, &self.speech),
         }
     }

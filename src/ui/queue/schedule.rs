@@ -38,24 +38,24 @@ pub fn drive_jobs(
     }
     // One warning for every job a model fails at once: a voice that cannot
     // load fails each saved article still to be spoken.
-    let failed = queue.fail_unanswerable(speech.state(), speech.translator());
+    let kept = kept.kept();
+    let failed = queue.fail_unanswerable(speech.state(), speech.translator(), &kept);
     if let Some((first, rest)) = failed.split_first() {
         toasts.warn(match rest.len() {
             0 => t!("jobs.failed", title = first),
             more => t!("jobs.failed-more", title = first, more = more),
         });
     }
-    // Refused by the thread anyway, and both spare the walk below. A voice
-    // loading, or a thread that has gone, leaves it idle for as long as
-    // that lasts, so idleness alone would not stop this.
-    if !speech.is_serving() || !speech.is_idle() {
+    if !speech.is_idle() {
         return;
     }
-    let kept = kept.kept();
+    // Whether or not there is a voice: what is kept already needs none.
     for title in queue.settle(&kept) {
         toasts.say(t!("jobs.done", title = title));
     }
-
+    if !speech.is_serving() {
+        return;
+    }
     let Some((id, batch)) = queue.next_batch(&kept, &transport, speech.batch()) else {
         return;
     };

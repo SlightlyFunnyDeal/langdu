@@ -188,7 +188,11 @@ fn drive(
         if let Some(trouble) = speech.take_trouble() {
             told(Progress::Trouble(trouble));
         }
-        for title in jobs.fail_unanswerable(speech.state(), speech.translator()) {
+        let kept = Kept {
+            clips,
+            translations,
+        };
+        for title in jobs.fail_unanswerable(speech.state(), speech.translator(), &kept) {
             told(Progress::Failed(title.clone()));
             failed.push(title);
         }
@@ -196,10 +200,6 @@ fn drive(
             speech.keep(speech.wait_reply(), clips, translations);
             continue;
         }
-        let kept = Kept {
-            clips,
-            translations,
-        };
         for title in jobs.settle_pass(&kept) {
             told(Progress::Finished(title));
         }

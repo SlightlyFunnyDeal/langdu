@@ -16,12 +16,13 @@ use crate::ui::book::kept::Copies;
 use crate::ui::chrome::news::NewsReach;
 use crate::ui::chrome::news::later::{Preparing, ReadLater};
 use crate::ui::chrome::news::tests::{feed, opened};
+use crate::ui::chrome::toast::Toasts;
 use crate::ui::queue::jobs::{Job, JobKind, JobStatus, Jobs};
 use crate::ui::settings::Screen;
 use crate::ui::test_harness::{
     answer_speech, change_setting, character, composed_frame, confirm, fixture_english,
-    fixture_session, headless_session_app, press_key, run_command, said, settle, temp_dir, voiced,
-    without_translator,
+    fixture_session, headless_session_app, press_key, run_command, said, settle, speech_double,
+    temp_dir, voiced, without_translator,
 };
 use crate::ui::voice::cache::{ClipCache, TranslationCache};
 
@@ -104,6 +105,24 @@ fn start_up_prepares_the_newest_five_that_are_short() {
 
     assert_eq!(queued(&app, JobKind::Speak), [0, 2, 3, 4, 5]);
     assert_eq!(queued(&app, JobKind::Translate), NONE);
+}
+
+/// With no voice in its folder, one of the reader's own here that no download
+/// lands in, there is nothing to prepare them with, and nothing is said to have
+/// stopped.
+#[test]
+fn start_up_with_no_voice_prepares_nothing() {
+    let mut session = session("preparing-voiceless", []);
+    session.equipment.voice.is_present = false;
+    session.equipment.voice.fetch = None;
+    let mut app = started(session);
+    speech_double(&app).failed("no such directory");
+    settle(&mut app);
+
+    assert_eq!(queued(&app, JobKind::Speak), NONE);
+    let journal = app.world().resource::<Toasts>().journal();
+    let is_named = journal.iter().any(|said| said.text.contains("文章"));
+    assert!(!is_named, "{journal:?}");
 }
 
 /// A page of a browser prepares none of them, asked or not, and lists each

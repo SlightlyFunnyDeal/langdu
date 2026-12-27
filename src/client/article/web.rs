@@ -6,6 +6,7 @@ pub(crate) mod network;
 use std::time::Duration;
 
 use rust_i18n::t;
+use web_time::{SystemTime, UNIX_EPOCH};
 
 use self::network::get_typed;
 use super::{Page, article, charset, open_sites};
@@ -68,6 +69,18 @@ impl Web {
         }
     }
 
+    /// The whole hours since 1970, or none in a test.
+    fn hour(&self) -> u64 {
+        match self {
+            Self::Network => {
+                let since = SystemTime::now().duration_since(UNIX_EPOCH);
+                since.map_or(0, |since| since.as_secs() / 3600)
+            }
+            #[cfg(test)]
+            Self::Canned { .. } => 0,
+        }
+    }
+
     /// Fetches the page at `url` and reads the article out of it.
     ///
     /// # Errors
@@ -98,7 +111,7 @@ impl Web {
             let (answer, _) = self.typed(&asked).await?;
             return open_sites::wiki_page(&answer, url).map(Some);
         }
-        let Some(asked) = open_sites::post_address(url) else {
+        let Some(asked) = open_sites::post_address(url, self.hour()) else {
             return Ok(None);
         };
         let answer = self.typed(&asked).await.ok();
@@ -114,7 +127,7 @@ impl Web {
     /// success; the reason alone, for a caller to say where it was fetching.
     pub async fn get(&self, url: &str) -> Result<Vec<u8>, String> {
         if self.is_in_a_page()
-            && let Some(asked) = open_sites::posts_address(url)
+            && let Some(asked) = open_sites::posts_address(url, self.hour())
             && let Ok((posts, _)) = self.typed(&asked).await
             && let Some(feed) = open_sites::posts_feed(&posts)
         {

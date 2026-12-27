@@ -258,7 +258,7 @@ impl Jobs {
     fn finish_what_is_answered(&mut self, kept: &Kept<'_>) -> Vec<String> {
         let mut finished = Vec::new();
         for job in &mut self.queue {
-            if job.status.is_runnable() && job.unanswered_count(kept) == 0 {
+            if job.status.is_runnable() && job.is_answered(kept) {
                 job.status = JobStatus::Done;
                 finished.push(job.title.clone());
             }
@@ -305,16 +305,21 @@ impl Jobs {
             || self
                 .queue
                 .iter()
-                .any(|job| job.status.is_runnable() && job.unanswered(kept).next().is_none())
+                .any(|job| job.status.is_runnable() && job.is_answered(kept))
     }
 
     /// Whether some job would run that a model will never answer, which
     /// [`Jobs::fail_unanswerable`] fails.
     #[must_use]
-    pub fn has_unanswerable(&self, voice: &VoiceState, translator: &TranslatorState) -> bool {
+    pub fn has_unanswerable(
+        &self,
+        voice: &VoiceState,
+        translator: &TranslatorState,
+        kept: &Kept<'_>,
+    ) -> bool {
         self.queue
             .iter()
-            .any(|job| job.is_unanswerable(voice, translator))
+            .any(|job| job.is_unanswerable(voice, translator, kept))
     }
 
     /// Fails every job a model will never answer, and names them: those
@@ -326,10 +331,11 @@ impl Jobs {
         &mut self,
         voice: &VoiceState,
         translator: &TranslatorState,
+        kept: &Kept<'_>,
     ) -> Vec<String> {
         let mut failed = Vec::new();
         for job in &mut self.queue {
-            if job.is_unanswerable(voice, translator) {
+            if job.is_unanswerable(voice, translator, kept) {
                 job.status = JobStatus::Failed;
                 failed.push(job.title.clone());
             }
