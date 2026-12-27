@@ -299,4 +299,6 @@ fn what_is_answered_already_needs_no_voice() {
 
     assert_eq!(failed, ["缺"]);
     assert_eq!(jobs.settle_pass(&kept), ["全"]);
+    assert!(!jobs.has_unanswerable(&voice, &TranslatorState::Usable, &kept));
+    assert!(!jobs.has_news(&kept));
 }

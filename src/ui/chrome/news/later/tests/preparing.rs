@@ -107,12 +107,14 @@ fn start_up_prepares_the_newest_five_that_are_short() {
     assert_eq!(queued(&app, JobKind::Translate), NONE);
 }
 
-/// With no voice downloaded there is nothing to prepare them with, and nothing
-/// is said to have stopped.
+/// With no voice in its folder, one of the reader's own here that no download
+/// lands in, there is nothing to prepare them with, and nothing is said to have
+/// stopped.
 #[test]
 fn start_up_with_no_voice_prepares_nothing() {
     let mut session = session("preparing-voiceless", []);
     session.equipment.voice.is_present = false;
+    session.equipment.voice.fetch = None;
     let mut app = started(session);
     speech_double(&app).failed("no such directory");
     settle(&mut app);

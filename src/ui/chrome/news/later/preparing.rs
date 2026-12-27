@@ -47,7 +47,7 @@ impl Preparing<'_> {
     fn is_wanted(&self, kind: JobKind) -> bool {
         match kind {
             // Looked for in its files, since at start-up it is still loading.
-            JobKind::Speak => self.equipment.voice.lacking().is_none(),
+            JobKind::Speak => self.equipment.voice.is_present,
             JobKind::Translate => is_translating(&self.preferences, &self.speech),
         }
     }
