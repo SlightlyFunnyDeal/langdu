@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-27
+
 ### Added
 
 - The browser version has a loading screen that says what LangDu is and how to
