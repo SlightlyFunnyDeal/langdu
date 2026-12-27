@@ -270,7 +270,39 @@ fn a_failed_voice_fails_only_what_it_would_speak() {
     jobs.queue(0, JobKind::Translate, "譯", "今天天氣很好。");
 
     let voice = VoiceState::Failed("沒有聲音".to_owned());
-    let failed = jobs.fail_unanswerable(&voice, &TranslatorState::Usable);
+    let kept = Kept {
+        clips: &ClipCache::on_disk(None, "voice".to_owned()),
+        translations: &TranslationCache::on_disk(None, "translator".to_owned()),
+    };
+    let stopped = jobs.stop_unanswerable(&voice, &TranslatorState::Usable, &kept);
 
-    assert_eq!(failed, ["讀"]);
+    assert_eq!(stopped.failed, ["讀"]);
+    assert!(stopped.finished.is_empty(), "{stopped:?}");
+}
+
+/// A saved book brings its own audio, so with no voice a chapter it speaks
+/// whole is done, and only one short of a sentence fails.
+#[test]
+fn what_is_answered_already_needs_no_voice() {
+    let mut jobs = Jobs::default();
+    jobs.queue(0, JobKind::Speak, "全", "今天天氣很好。你好。");
+    jobs.queue(1, JobKind::Speak, "缺", "今天天氣很好。他也好。");
+    let mut clips = ClipCache::on_disk(None, "voice".to_owned());
+    for sentence in ["今天天氣很好。", "你好。"] {
+        let tone = fixture_tone(FIXTURE_SAMPLES, 440.0);
+        clips.insert(sentence.to_owned(), fixture_spoken(&tone));
+    }
+    let kept = Kept {
+        clips: &clips,
+        translations: &TranslationCache::on_disk(None, "translator".to_owned()),
+    };
+    let voice = VoiceState::Failed("沒有聲音".to_owned());
+
+    let stopped = jobs.stop_unanswerable(&voice, &TranslatorState::Usable, &kept);
+
+    assert_eq!(stopped.finished, ["全"]);
+    assert_eq!(stopped.failed, ["缺"]);
+    let states: Vec<_> = jobs.rows().iter().map(Job::status).collect();
+    assert_eq!(states, [JobStatus::Done, JobStatus::Failed]);
+    assert!(!jobs.has_unanswerable(&voice, &TranslatorState::Usable));
 }

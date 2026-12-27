@@ -8,7 +8,7 @@
 use bevy_ecs::prelude::{Res, ResMut, Resource};
 use bevy_ecs::system::SystemParam;
 
-use crate::client::queue::jobs::Lead;
+use crate::client::queue::jobs::{Lead, Stopped};
 use crate::client::queue::kept::Kept;
 use crate::ui::book::opened::Opened;
 
@@ -136,7 +136,8 @@ impl Queue<'_> {
     /// of any English, unless it is queued. Asked every frame, as
     /// [`Queue::queue`] is.
     pub fn queue_voice(&mut self, chapter: usize) {
-        if self.jobs.for_chapter(chapter, JobKind::Speak).is_some() {
+        let kind = JobKind::Speak;
+        if self.jobs.for_chapter(chapter, kind).is_some() {
             return;
         }
         let Some((title, text)) = self.chapter(chapter) else {
@@ -169,18 +170,19 @@ impl Queue<'_> {
         self.want(self.opened.index(), kind);
     }
 
-    /// Fails every job a model will never answer, answering with what each
-    /// was called - and taking the queue mutably only when there is one,
-    /// for the reason [`Queue::settle`] gives.
-    pub fn fail_unanswerable(
+    /// Stops every job whose model is gone, answering with what each was
+    /// called - and taking the queue mutably only when there is one, for the
+    /// reason [`Queue::settle`] gives.
+    pub fn stop_unanswerable(
         &mut self,
         voice: &VoiceState,
         translator: &TranslatorState,
-    ) -> Vec<String> {
+        kept: &Kept,
+    ) -> Stopped {
         if !self.jobs.has_unanswerable(voice, translator) {
-            return Vec::new();
+            return Stopped::default();
         }
-        self.jobs.fail_unanswerable(voice, translator)
+        self.jobs.stop_unanswerable(voice, translator, kept)
     }
 
     /// How many chapters there are to ask for.

@@ -184,6 +184,32 @@ fn a_lost_translator_fails_its_chapters_and_the_speaking_goes_on() {
     responder.asked(speech);
 }
 
+/// English kept from before needs no translator, so a chapter that has all of
+/// its own does not fail where there is none.
+#[test]
+fn a_chapter_whose_english_is_kept_needs_no_translator() {
+    let book = fixture_book(&CHAPTERS);
+    let (mut speech, double) = Speech::doubled(WIDTH);
+    double.translator_lost("gone");
+    let responder = Responder::start(double, Translating::IsLost);
+    let (mut clips, mut translations) = caches();
+    for sentence in ["我很好。", "他也好。"] {
+        translations.insert(sentence.to_owned(), "English".to_owned());
+    }
+
+    let failed = drive(
+        &book,
+        &mut speech,
+        (&mut clips, &mut translations),
+        true,
+        |_| {},
+    )
+    .expect("the voice answered");
+
+    assert_eq!(failed, vec!["第1章".to_owned()]);
+    responder.asked(speech);
+}
+
 /// What was spoken is what the book carries.
 #[test]
 fn the_written_book_carries_every_spoken_sentence() {

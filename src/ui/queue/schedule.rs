@@ -36,10 +36,14 @@ pub fn drive_jobs(
     {
         toasts.warn(trouble);
     }
+    let kept = kept.kept();
+    let stopped = queue.stop_unanswerable(speech.state(), speech.translator(), &kept);
+    for title in stopped.finished {
+        toasts.say(t!("jobs.done", title = title));
+    }
     // One warning for every job a model fails at once: a voice that cannot
     // load fails each saved article still to be spoken.
-    let failed = queue.fail_unanswerable(speech.state(), speech.translator());
-    if let Some((first, rest)) = failed.split_first() {
+    if let Some((first, rest)) = stopped.failed.split_first() {
         toasts.warn(match rest.len() {
             0 => t!("jobs.failed", title = first),
             more => t!("jobs.failed-more", title = first, more = more),
@@ -51,7 +55,6 @@ pub fn drive_jobs(
     if !speech.is_serving() || !speech.is_idle() {
         return;
     }
-    let kept = kept.kept();
     for title in queue.settle(&kept) {
         toasts.say(t!("jobs.done", title = title));
     }

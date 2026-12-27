@@ -296,7 +296,7 @@ impl Job {
         picked
     }
 
-    /// Whether it would run, but on a model that will never answer it.
+    /// Whether it would run, but on a model that is gone.
     pub(super) fn is_unanswerable(&self, voice: &VoiceState, translator: &TranslatorState) -> bool {
         let is_gone = match self.kind {
             JobKind::Speak => matches!(voice, VoiceState::Failed(_)),
