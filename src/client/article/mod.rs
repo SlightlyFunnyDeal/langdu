@@ -62,6 +62,11 @@ const HEADLINE: u8 = 1;
 /// What a page's title sets the site's name apart from the headline with.
 const TITLE_SEPARATORS: [&str; 5] = [" - ", " | ", "｜", " – ", " — "];
 
+/// The title `MediaWiki` writes over each of its pages, in the script the page
+/// was asked for in. What else names the page is in the script it was written
+/// in, or has the site's name beside it.
+static WIKI_TITLE: LazyLock<Matcher> = LazyLock::new(|| matcher("h1#firstHeading"));
+
 /// Whether what the reader named is a page rather than a file.
 #[must_use]
 pub fn is_url(named: &str) -> bool {
@@ -95,6 +100,7 @@ pub fn article(html: &str, url: &str) -> Result<Page, String> {
     page.doc.select_matcher(&NOTES).remove();
     // Read as text it is a line of its own, and as a title part of the book's.
     page.doc.select_matcher(&DRAWING_TITLES).remove();
+    let wiki_title = collapsed(&page.doc.select_matcher(&WIKI_TITLE).text());
     pictures::drop_captions(&page.doc.root());
     // Readability reads the time only as a property, and BBC sends a name.
     let named = format!(r#"meta[name="{}"]"#, copy::PUBLISHED);
@@ -111,7 +117,12 @@ pub fn article(html: &str, url: &str) -> Result<Page, String> {
     // rather than going with the site's lines there.
     teasers::demote(&found.root(), url);
     edges::trim(&found.root());
-    let kept = copy::written(&found, &headline_of(&found.metadata.title), url);
+    let title = if wiki_title.is_empty() {
+        headline_of(&found.metadata.title)
+    } else {
+        wiki_title
+    };
+    let kept = copy::written(&found, &title, url);
     let book = read_kept(&kept)?;
     Ok(Page { book, html: kept })
 }

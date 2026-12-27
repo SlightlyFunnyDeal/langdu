@@ -186,6 +186,25 @@ fn the_site_is_taken_off_either_end_of_the_title() {
     assert_eq!(headline_of("Typhoon nears - News Site"), "Typhoon nears");
 }
 
+/// A wiki names a page to search engines as its writer did, in Simplified
+/// here, and only its own heading is in the script asked for, whole.
+#[test]
+fn a_wiki_page_is_titled_by_its_own_heading() {
+    let named = r#"<script type="application/ld+json">{"@context":"https:\/\/schema.org","@type":"Article","name":"\u7ea2\u697c\u68a6","headline":"\u6e05\u4ee3\u5c0f\u8bf4"}</script>"#;
+    let heading = r#"<h1 id="firstHeading" class="firstHeading mw-first-heading"><span class="mw-page-title-main">紅樓夢 - 上</span></h1>"#;
+    let html = page("zh-Hant-TW", "")
+        .replace(
+            "<title>颱風來襲</title>",
+            "<title>紅樓夢 - 上 - 維基百科，自由的百科全書</title>",
+        )
+        .replace("</head>", &format!("{named}</head>"));
+    let title = |html: &str| article(html, URL).expect("an article").book.title;
+
+    assert_eq!(title(&html), "红楼梦");
+    let wiki = html.replace("<article>", &format!("{heading}<article>"));
+    assert_eq!(title(&wiki), "紅樓夢-上");
+}
+
 #[test]
 fn headings_with_nothing_after_them_are_not_read() {
     let html = page("zh-TW", "<h1>颱風來襲</h1>").replace(
