@@ -1,6 +1,6 @@
-// Tries the page out in Chrome: a first visit opens at a text, a word opens its
-// card, a dictionary is added, and a reload finds the text, the place in it and
-// the dictionary again.
+// Tries the page out in Chrome: a first visit opens at a text and names the tab
+// after it, About opens at its heading, a word opens its card, a dictionary is
+// added, and a reload finds the text, the place in it and the dictionary again.
 //
 //   node .github/scripts/web-smoke.mjs SITE
 //
@@ -115,6 +115,15 @@ const see = async (text) => {
   await leave(`never saw ${text}`, 1);
 };
 
+/** Waits until `expression` holds on the page, which `what` says in words. */
+const holds = async (what, expression) => {
+  for (const end = Date.now() + PATIENCE; Date.now() < end; await sleep(200)) {
+    const { result } = await ask('Runtime.evaluate', { expression });
+    if (result?.value === true) return console.log(what);
+  }
+  await leave(`never: ${what}`, 1);
+};
+
 const press = async (key, code, text) => {
   const pressed = { key, code: key, windowsVirtualKeyCode: code };
   await ask('Input.dispatchKeyEvent', { type: 'keyDown', ...pressed, text });
@@ -136,6 +145,11 @@ await ask('Page.enable');
 await ask('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/langdu/` });
 
 await see('道可道');
+await holds('the loading screen went', "!document.getElementById('cover')");
+await holds('the tab is named', "document.title === '道德經 · LangDu'");
+await ask('Runtime.evaluate', { expression: "document.getElementById('about').click()" });
+await holds('About opened at its heading', "document.activeElement.id === 'info-title' && document.getElementById('info').scrollTop === 0");
+await ask('Runtime.evaluate', { expression: "document.getElementById('info').close()" });
 await enter();
 await see('CC-CEDICT');
 await press('Escape', 27);

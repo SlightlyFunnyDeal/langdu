@@ -6,13 +6,14 @@ use std::borrow::Cow;
 use rust_i18n::t;
 
 /// Every name.
-const IDS: [&str; 20] = [
+const IDS: [&str; 21] = [
     "open",
     "about",
     "install",
     "about-title",
     "about-page",
     "about-kept",
+    "about-version",
     "about-install",
     "install-langdu",
     "close",
