@@ -7,15 +7,21 @@
 //! that it has been.
 
 use bevy_ecs::prelude::{MessageReader, MessageWriter, Res, ResMut};
+use bevy_ecs::system::SystemParam;
+use rust_i18n::t;
 
 use crate::common::command::Outcome;
 use crate::ui::book::library::Library;
+use crate::ui::book::pieces::WantPiece;
+use crate::ui::chrome::toast::Toasts;
 use crate::ui::reading::state::Reading;
+use crate::ui::reading::welcome::Equipment;
 use crate::ui::settings::Preferences;
 use crate::ui::voice::cache::ClipCache;
 use crate::ui::voice::drills::Drills;
 use crate::ui::voice::playback::ClipFinished;
 use crate::ui::voice::resting::Resting;
+use crate::ui::voice::speech::{Speech, VoiceState};
 use crate::ui::voice::timeline::timeline_for;
 use crate::ui::voice::transport::{Entry, Voice};
 
@@ -70,9 +76,38 @@ pub fn sentence_beside(library: &mut Library, current: usize, onward: bool) -> O
     }
 }
 
+/// What a reading comes to where its next sentence has no clip and no voice
+/// will speak one.
+#[derive(SystemParam)]
+pub struct Voiceless<'w> {
+    speech: Res<'w, Speech>,
+    equipment: Res<'w, Equipment>,
+    wants: MessageWriter<'w, WantPiece>,
+    toasts: ResMut<'w, Toasts>,
+}
+
+impl Voiceless<'_> {
+    /// Asks to download the voice where it is missing, and says why there is
+    /// none otherwise, answering whether there is none: one still loading is
+    /// waited for.
+    fn is_told(&mut self) -> bool {
+        let VoiceState::Failed(why) = self.speech.state() else {
+            return false;
+        };
+        match self.equipment.voice.lacking() {
+            Some(what) => {
+                self.wants.write(WantPiece::of(what));
+            }
+            None => self.toasts.warn(t!("voice.failed", message = why)),
+        }
+        true
+    }
+}
+
 /// Puts the wanted sentence in the sink once it has been synthesized, at
 /// the speed set as it starts: a speed changed while it sounds is the next
-/// sentence's, and so is a drill.
+/// sentence's, and so is a drill. With no voice to synthesize it, the reading
+/// stops there.
 ///
 /// A chapter with no sentence is rested on for its pictures, and with none
 /// is as good as finished: waiting there would stop the reading for good.
@@ -80,7 +115,7 @@ pub fn feed_player(
     (reading, preferences): (Res<Reading>, Res<Preferences>),
     resting: Resting,
     mut cache: ResMut<ClipCache>,
-    mut voice: Voice,
+    (mut voice, mut voiceless): (Voice, Voiceless),
     mut finished: MessageWriter<ClipFinished>,
 ) {
     if voice.is_paused() {
@@ -109,6 +144,9 @@ pub fn feed_player(
     // wait on a sentence the queue has yet to reach.
     let sentence = reading.word(&span);
     if !cache.holds(sentence) {
+        if voiceless.is_told() {
+            voice.stop();
+        }
         return;
     }
     let Some(clip) = cache.get(sentence) else {
@@ -130,10 +168,14 @@ pub fn feed_player(
 mod tests {
     use crate::client::settings::{Setting, Speed};
     use crate::common::clip::{Mark, Spoken};
+    use crate::ui::chrome::toast::Toasts;
+    use crate::ui::queue::jobs::Jobs;
     use crate::ui::test_harness::{
-        answer_speech, character, headless_app, press_alted, press_key, queue_text, read_text,
-        settle, speech_double, voiced,
+        answer_speech, chapter, character, fixture_book, fixture_spoken, headless_app,
+        headless_book_app, is_asking, press_alted, press_key, queue_text, read_text, settle,
+        speech_double, voiced, without_voice,
     };
+    use bevy_app::App;
     use bevy_input::keyboard::Key;
     use std::time::Duration;
 
@@ -160,6 +202,70 @@ mod tests {
         settle(&mut app);
 
         assert_eq!(transport(&app).reading_from(), Some(1));
+    }
+
+    /// With no voice a reading has nothing to wait for: it stops, asks to
+    /// download the voice, and queues nothing that could only fail.
+    #[test]
+    fn a_reading_with_no_voice_asks_to_download_it() {
+        let mut app = headless_app();
+        without_voice(&mut app);
+        read_text(&mut app, TWO_SENTENCES);
+
+        press_key(&mut app, character(' '));
+        settle(&mut app);
+
+        assert!(is_asking(&app), "it did not ask");
+        assert_eq!(transport(&app).reading_from(), None);
+        assert!(app.world().resource::<Jobs>().rows().is_empty());
+    }
+
+    /// A saved book plays the audio it brought with no voice there, and the
+    /// chapter after it, which brought none, is not queued to fail.
+    #[test]
+    fn a_reading_with_no_voice_plays_what_is_kept_and_stops_there() {
+        let book = fixture_book(&["今天天氣很好。", "你好世界。"]);
+        let mut app = headless_book_app(Some(book));
+        without_voice(&mut app);
+        let clip = fixture_spoken(&vec![0.0; 24_000]);
+        (app.world_mut().resource_mut::<ClipCache>()).insert("今天天氣很好。".to_owned(), clip);
+
+        press_key(&mut app, character(' '));
+        settle(&mut app);
+        assert!(app.world().resource::<Playing>().is_sounding());
+        assert!(!is_asking(&app), "it asked while there was audio");
+        assert!(app.world().resource::<Jobs>().rows().is_empty());
+
+        app.world().resource::<Player>().pretend_finished();
+        settle(&mut app);
+        settle(&mut app);
+        assert_eq!(chapter(&app), 1);
+        assert_eq!(transport(&app).reading_from(), None);
+        assert!(is_asking(&app), "it stopped without a word");
+    }
+
+    /// A voice that is there and would not load has nothing to download, so
+    /// the reading says why instead.
+    #[test]
+    fn a_reading_with_a_voice_that_would_not_load_says_why() {
+        let mut app = headless_app();
+        speech_double(&app).failed("out of memory");
+        read_text(&mut app, TWO_SENTENCES);
+        let told = |app: &App| {
+            let journal = app.world().resource::<Toasts>().journal();
+            let why = journal
+                .iter()
+                .filter(|said| said.text.contains("out of memory"));
+            why.count()
+        };
+        assert_eq!(told(&app), 1, "it is told as the voice fails");
+
+        press_key(&mut app, character(' '));
+        settle(&mut app);
+
+        assert!(!is_asking(&app));
+        assert_eq!(told(&app), 2, "it was not told again");
+        assert_eq!(transport(&app).reading_from(), None);
     }
 
     /// A sentence played at a speed lasts its length over the speed, which

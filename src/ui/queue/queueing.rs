@@ -11,6 +11,7 @@ use bevy_ecs::system::SystemParam;
 use crate::client::queue::jobs::{Lead, Stopped};
 use crate::client::queue::kept::Kept;
 use crate::ui::book::opened::Opened;
+use crate::ui::chrome::command::state::Available;
 
 use crate::common::batch::Batch;
 use crate::ui::queue::jobs::{Job, JobId, JobKind, Jobs};
@@ -47,7 +48,8 @@ pub fn is_translating(preferences: &Preferences, speech: &Speech) -> bool {
     preferences.settings().auto_translate && speech.translator().is_usable()
 }
 
-/// The queue, the book it works, and where in it the reader stands.
+/// The queue, the book it works, where in it the reader stands, and what there
+/// is to ask.
 ///
 /// A chapter's sentences have to be found through the book, and which of
 /// them a pass leads with has to be found through the reader, so all three
@@ -57,9 +59,17 @@ pub struct Queue<'w> {
     jobs: ResMut<'w, Jobs>,
     opened: Res<'w, Opened>,
     focused: Focused<'w>,
+    available: Res<'w, Available>,
 }
 
 impl Queue<'_> {
+    /// Whether there is anything to ask for `kind`. A chapter asked of a voice
+    /// that is not there can only fail, and would say so over a saved book
+    /// playing its own audio.
+    fn can_ask(&self, kind: JobKind) -> bool {
+        kind != JobKind::Speak || self.available.has_voice
+    }
+
     /// Settles the pass that has just ended, and answers with what became
     /// finished under it: what a job was asked for and did not bring back
     /// is what it stumbled on, and a job with nothing left to speak is
@@ -108,7 +118,7 @@ impl Queue<'_> {
     /// Asks for `kind` of `chapter` ahead of everything else, waking a job
     /// of its own that had stopped.
     pub fn want(&mut self, chapter: usize, kind: JobKind) {
-        if self.jobs.wake(chapter, kind) {
+        if !self.can_ask(kind) || self.jobs.wake(chapter, kind) {
             return;
         }
         let Some((title, text)) = self.chapter(chapter) else {
@@ -123,7 +133,7 @@ impl Queue<'_> {
     /// Asked before the chapter is fetched, since fetching copies the whole
     /// of it and this runs every frame a reading is under way.
     pub fn queue(&mut self, chapter: usize, kind: JobKind) {
-        if self.jobs.for_chapter(chapter, kind).is_some() {
+        if !self.can_ask(kind) || self.jobs.for_chapter(chapter, kind).is_some() {
             return;
         }
         let Some((title, text)) = self.chapter(chapter) else {
@@ -137,7 +147,7 @@ impl Queue<'_> {
     /// [`Queue::queue`] is.
     pub fn queue_voice(&mut self, chapter: usize) {
         let kind = JobKind::Speak;
-        if self.jobs.for_chapter(chapter, kind).is_some() {
+        if !self.can_ask(kind) || self.jobs.for_chapter(chapter, kind).is_some() {
             return;
         }
         let Some((title, text)) = self.chapter(chapter) else {
@@ -154,6 +164,9 @@ impl Queue<'_> {
     /// a voice switch every finished chapter of a book would otherwise be
     /// made again, the ones already read before the next.
     pub fn revive_lapsed(&mut self, chapter: usize, kind: JobKind, kept: &Kept) {
+        if !self.can_ask(kind) {
+            return;
+        }
         let lapsed = (self.jobs.for_chapter(chapter, kind)).filter(|job| job.has_lapsed(kept));
         if let Some(id) = lapsed.map(Job::id) {
             self.jobs.revive(id);
