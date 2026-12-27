@@ -18,24 +18,36 @@ const CELL_HEIGHT = 1.33;
 const by = (id) => document.getElementById(id);
 const words = navigator.language.startsWith('zh')
   ? {
-      loading: '正在載入朗讀…',
+      cover: {
+        what: '在瀏覽器裡閱讀與學習中文',
+        'by-mouse': '點一個詞就能查字典，按空白鍵就會朗讀。',
+        'by-touch': '點一個詞就能查字典。',
+      },
+      loading: '載入中',
       small: '朗讀需要電腦或平板的螢幕。請把視窗放大，或把平板轉為橫向。',
       old: '這個瀏覽器太舊，無法執行朗讀。請更新瀏覽器，或安裝朗讀。',
       failed: '朗讀無法載入。請檢查網路，再重新載入這一頁。',
       stopped: '朗讀出錯，已經停止。請重新載入這一頁。',
     }
   : {
-      loading: 'Loading LangDu…',
       small: 'LangDu needs the screen of a computer or a tablet. Make the window larger, or turn the tablet on its side.',
       old: 'This browser is too old for LangDu. Update it, or install LangDu.',
       failed: 'LangDu could not be loaded. Check your connection and reload the page.',
       stopped: 'LangDu ran into an error and stopped. Reload the page to go on.',
     };
 
-const status = by('status');
+const cover = by('cover');
+const bar = by('bar');
+if (words.cover) {
+  cover.lang = 'zh-Hant';
+  bar.ariaLabel = words.loading;
+  for (const [id, said] of Object.entries(words.cover)) by(id).textContent = said;
+}
+
+/** Says `said` over the reader, in the place of the loading bar. */
 const tell = (said) => {
-  status.textContent = said;
-  by('reader').prepend(status);
+  by('reader').append(cover);
+  cover.querySelector('#status').textContent = said;
 };
 
 /** The largest text that leaves room for every cell, if any does. */
@@ -56,6 +68,7 @@ const room = async () => {
     tell(words.small);
     await new Promise((turned) => addEventListener('resize', turned, { once: true }));
   }
+  tell('');
 };
 
 // A module of one function that needs SIMD, which is refused where there is none.
@@ -69,8 +82,7 @@ const program = async () => {
   if (!response.ok) throw new Error(`the program: ${response.status}`);
   const counting = counted(response, (bytes) => {
     arrived += bytes;
-    const percent = Math.min(99, Math.floor((100 * arrived) / PROGRAM_BYTES));
-    tell(`${words.loading} ${percent}%`);
+    bar.value = arrived / PROGRAM_BYTES;
   });
   // It is compiled as it comes, which a browser does for this type alone.
   counting.headers.set('Content-Type', 'application/wasm');
@@ -78,7 +90,6 @@ const program = async () => {
 };
 
 const load = async () => {
-  tell(words.loading);
   // One character of each of the font's two declarations.
   const [module] = await Promise.all([program(), document.fonts.load(`${SIZES[0]}px ${FONT}`, '朗↑')]);
   await init({ module_or_path: module });
@@ -157,7 +168,7 @@ const begin = async () => {
     if (error instanceof WebAssembly.RuntimeError) tell(words.stopped);
   });
   listen();
-  requestAnimationFrame(() => requestAnimationFrame(() => status.remove()));
+  requestAnimationFrame(() => requestAnimationFrame(() => cover.remove()));
 };
 
 begin();
