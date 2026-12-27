@@ -87,20 +87,19 @@ pub struct Voiceless<'w> {
 }
 
 impl Voiceless<'_> {
-    /// Asks to download the voice where it is missing, and says why there is
-    /// none otherwise, answering whether there is none: one still loading is
-    /// waited for.
-    fn is_told(&mut self) -> bool {
+    /// Ends the reading `voice` is on, unless a voice is there or loading: asks
+    /// to download one that is missing, and says why another would not load.
+    fn give_up(&mut self, voice: &mut Voice) {
         let VoiceState::Failed(why) = self.speech.state() else {
-            return false;
+            return;
         };
+        voice.stop();
         match self.equipment.voice.lacking() {
             Some(what) => {
                 self.wants.write(WantPiece::of(what));
             }
             None => self.toasts.warn(t!("voice.failed", message = why)),
         }
-        true
     }
 }
 
@@ -144,9 +143,7 @@ pub fn feed_player(
     // wait on a sentence the queue has yet to reach.
     let sentence = reading.word(&span);
     if !cache.holds(sentence) {
-        if voiceless.is_told() {
-            voice.stop();
-        }
+        voiceless.give_up(&mut voice);
         return;
     }
     let Some(clip) = cache.get(sentence) else {

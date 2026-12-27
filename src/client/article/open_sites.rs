@@ -141,8 +141,8 @@ pub(super) fn posts_address(url: &str, hour: u64) -> Option<String> {
 /// Where the site `url` is at is asked for `which` of its posts.
 ///
 /// `WordPress` ignores the hour. A cache in front of a site may keep an answer
-/// for hours, and with it the one other site it lets read that answer, so each
-/// hour has an address of its own.
+/// for hours, and with it which one site may read that answer, so each hour has
+/// an address of its own.
 fn asked_of(url: &Url, which: &str, hour: u64) -> String {
     format!("https://{}{POSTS}{which}{FIELDS}&hour={hour}", site_of(url))
 }
