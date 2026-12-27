@@ -36,15 +36,6 @@ pub struct Lead {
     pub in_hand: usize,
 }
 
-/// What became of the jobs whose model is gone, by what each was called.
-#[derive(Debug, Default, PartialEq, Eq)]
-pub struct Stopped {
-    /// Those with nothing left to answer for.
-    pub finished: Vec<String>,
-    /// Those the model will never answer.
-    pub failed: Vec<String>,
-}
-
 /// The queue, in the order it will be worked.
 #[derive(Debug, Default)]
 pub struct Jobs {
@@ -267,7 +258,7 @@ impl Jobs {
     fn finish_what_is_answered(&mut self, kept: &Kept<'_>) -> Vec<String> {
         let mut finished = Vec::new();
         for job in &mut self.queue {
-            if job.status.is_runnable() && job.unanswered_count(kept) == 0 {
+            if job.status.is_runnable() && job.is_answered(kept) {
                 job.status = JobStatus::Done;
                 finished.push(job.title.clone());
             }
@@ -314,44 +305,42 @@ impl Jobs {
             || self
                 .queue
                 .iter()
-                .any(|job| job.status.is_runnable() && job.unanswered(kept).next().is_none())
+                .any(|job| job.status.is_runnable() && job.is_answered(kept))
     }
 
-    /// Whether some job would run whose model is gone, which
-    /// [`Jobs::stop_unanswerable`] stops.
+    /// Whether some job would run that a model will never answer, which
+    /// [`Jobs::fail_unanswerable`] fails.
     #[must_use]
-    pub fn has_unanswerable(&self, voice: &VoiceState, translator: &TranslatorState) -> bool {
+    pub fn has_unanswerable(
+        &self,
+        voice: &VoiceState,
+        translator: &TranslatorState,
+        kept: &Kept<'_>,
+    ) -> bool {
         self.queue
             .iter()
-            .any(|job| job.is_unanswerable(voice, translator))
+            .any(|job| job.is_unanswerable(voice, translator, kept))
     }
 
-    /// Stops every job whose model is gone, and names them: those speaking
-    /// once the voice has gone, and those translating once there is no
-    /// translator to ask. One that `kept` already answers for, as a saved book
-    /// does with its own audio, is done; any other fails. A job that says so is
-    /// more use than a queue that looks as though it were still working - or
-    /// one that stands in front of the work that can still be done.
-    pub fn stop_unanswerable(
+    /// Fails every job a model will never answer, and names them: those
+    /// speaking once the voice has gone, and those translating once there
+    /// is no translator to ask. A job that says so is more use than a queue that
+    /// looks as though it were still working - or one that stands in front
+    /// of the work that can still be done.
+    pub fn fail_unanswerable(
         &mut self,
         voice: &VoiceState,
         translator: &TranslatorState,
         kept: &Kept<'_>,
-    ) -> Stopped {
-        let mut stopped = Stopped::default();
+    ) -> Vec<String> {
+        let mut failed = Vec::new();
         for job in &mut self.queue {
-            if !job.is_unanswerable(voice, translator) {
-                continue;
+            if job.is_unanswerable(voice, translator, kept) {
+                job.status = JobStatus::Failed;
+                failed.push(job.title.clone());
             }
-            let (status, named) = if job.unanswered(kept).next().is_none() {
-                (JobStatus::Done, &mut stopped.finished)
-            } else {
-                (JobStatus::Failed, &mut stopped.failed)
-            };
-            named.push(job.title.clone());
-            job.status = status;
         }
-        stopped
+        failed
     }
 
     /// The job owed the next pass, and the batch it asks for at most `width`

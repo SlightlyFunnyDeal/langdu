@@ -80,11 +80,12 @@ fn one_job_stands_for_a_sentence_at_a_time() {
     assert_eq!(jobs.rows().len(), 1);
     assert_eq!(jobs.rows()[0].id(), first);
 
+    let (clips, translations) = caches();
     let kept = Kept {
-        clips: &ClipCache::on_disk(None, "voice".to_owned()),
-        translations: &TranslationCache::on_disk(None, "translator".to_owned()),
+        clips: &clips,
+        translations: &translations,
     };
-    jobs.stop_unanswerable(&VoiceState::Ready, &TranslatorState::Absent, &kept);
+    jobs.fail_unanswerable(&VoiceState::Ready, &TranslatorState::Absent, &kept);
     assert!(!jobs.is_retranslating(SENTENCE));
     jobs.retranslate(SENTENCE);
 

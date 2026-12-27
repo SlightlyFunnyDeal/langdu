@@ -16,7 +16,7 @@ use crate::ui::test_harness::{
     voiced,
 };
 use crate::ui::voice::playback::Player;
-use crate::ui::voice::speech::Speech;
+use crate::ui::voice::speech::{Speech, SpeechDouble, VoiceState};
 use bevy_app::App;
 use bevy_input::keyboard::Key;
 
@@ -206,6 +206,27 @@ fn a_voice_that_failed_to_load_says_so_once_for_every_job() {
         .collect();
     assert_eq!(told.len(), 1, "{told:?}");
     assert!(told[0].contains("甲") && told[0].contains('2'), "{told:?}");
+}
+
+/// A chapter whose audio is all kept needs no voice, so it is done and not
+/// failed where the voice's thread ends as it loads.
+#[test]
+fn a_chapter_that_is_kept_is_done_though_the_voice_is_gone() {
+    let mut app = headless_app();
+    let clip = fixture_spoken(&[0.25; 240]);
+    (app.world_mut().resource_mut::<ClipCache>()).insert(FIRST.to_owned(), clip);
+    read_text(&mut app, FIRST);
+    press_key(&mut app, character(' '));
+    app.world_mut().remove_resource::<SpeechDouble>();
+    settle(&mut app);
+
+    assert!(matches!(
+        app.world().resource::<Speech>().state(),
+        VoiceState::Failed(_)
+    ));
+    let jobs = app.world().resource::<Jobs>().rows();
+    assert_eq!(jobs.len(), 1);
+    assert_eq!(jobs[0].status(), JobStatus::Done);
 }
 
 /// The device fails a pass for reasons the next pass does not have, so

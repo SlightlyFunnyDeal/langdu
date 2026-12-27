@@ -245,6 +245,11 @@ impl Job {
         (total - self.unanswered_count(kept), total)
     }
 
+    /// Whether nothing is left to answer for.
+    pub(super) fn is_answered(&self, kept: &Kept<'_>) -> bool {
+        self.unanswered(kept).next().is_none()
+    }
+
     /// How many are still to answer for.
     pub(super) fn unanswered_count(&self, kept: &Kept<'_>) -> usize {
         self.unanswered(kept).count()
@@ -254,7 +259,7 @@ impl Job {
     /// it finished on is gone.
     #[must_use]
     pub fn has_lapsed(&self, kept: &Kept<'_>) -> bool {
-        self.status == JobStatus::Done && self.unanswered(kept).next().is_some()
+        self.status == JobStatus::Done && !self.is_answered(kept)
     }
 
     /// What to ask for next, walking from `from` and picking up what was
@@ -296,13 +301,19 @@ impl Job {
         picked
     }
 
-    /// Whether it would run, but on a model that is gone.
-    pub(super) fn is_unanswerable(&self, voice: &VoiceState, translator: &TranslatorState) -> bool {
+    /// Whether it would run, but has something left to ask of a model that
+    /// will never answer it: a saved book brings its own audio, and needs none.
+    pub(super) fn is_unanswerable(
+        &self,
+        voice: &VoiceState,
+        translator: &TranslatorState,
+        kept: &Kept<'_>,
+    ) -> bool {
         let is_gone = match self.kind {
             JobKind::Speak => matches!(voice, VoiceState::Failed(_)),
             JobKind::Translate => !translator.is_usable(),
         };
-        self.status.is_runnable() && is_gone
+        self.status.is_runnable() && is_gone && !self.is_answered(kept)
     }
 
     /// Records that `sentence` did not come back, giving up on it if this

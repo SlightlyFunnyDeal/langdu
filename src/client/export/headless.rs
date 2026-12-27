@@ -192,11 +192,7 @@ fn drive(
             clips,
             translations,
         };
-        let stopped = jobs.stop_unanswerable(speech.state(), speech.translator(), &kept);
-        for title in stopped.finished {
-            told(Progress::Finished(title));
-        }
-        for title in stopped.failed {
+        for title in jobs.fail_unanswerable(speech.state(), speech.translator(), &kept) {
             told(Progress::Failed(title.clone()));
             failed.push(title);
         }

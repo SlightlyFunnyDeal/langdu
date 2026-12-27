@@ -8,7 +8,7 @@
 use bevy_ecs::prelude::{Res, ResMut, Resource};
 use bevy_ecs::system::SystemParam;
 
-use crate::client::queue::jobs::{Lead, Stopped};
+use crate::client::queue::jobs::Lead;
 use crate::client::queue::kept::Kept;
 use crate::ui::book::opened::Opened;
 use crate::ui::chrome::command::state::Available;
@@ -48,12 +48,12 @@ pub fn is_translating(preferences: &Preferences, speech: &Speech) -> bool {
     preferences.settings().auto_translate && speech.translator().is_usable()
 }
 
-/// The queue, the book it works, where in it the reader stands, and what there
-/// is to ask.
+/// The queue, the book it works, where in it the reader stands, and whether
+/// there is a voice.
 ///
 /// A chapter's sentences have to be found through the book, and which of
-/// them a pass leads with has to be found through the reader, so all three
-/// travel together as what everything above the model asks.
+/// them a pass leads with has to be found through the reader, so they travel
+/// together as what everything above the model asks.
 #[derive(SystemParam)]
 pub struct Queue<'w> {
     jobs: ResMut<'w, Jobs>,
@@ -63,9 +63,9 @@ pub struct Queue<'w> {
 }
 
 impl Queue<'_> {
-    /// Whether there is anything to ask for `kind`. A chapter asked of a voice
-    /// that is not there can only fail, and would say so over a saved book
-    /// playing its own audio.
+    /// Whether `kind` can be asked for: speaking needs a voice. A chapter asked
+    /// of none can only fail, and would say so over a saved book playing its
+    /// own audio.
     fn can_ask(&self, kind: JobKind) -> bool {
         kind != JobKind::Speak || self.available.has_voice
     }
@@ -146,8 +146,7 @@ impl Queue<'_> {
     /// of any English, unless it is queued. Asked every frame, as
     /// [`Queue::queue`] is.
     pub fn queue_voice(&mut self, chapter: usize) {
-        let kind = JobKind::Speak;
-        if !self.can_ask(kind) || self.jobs.for_chapter(chapter, kind).is_some() {
+        if !self.available.has_voice || self.jobs.for_chapter(chapter, JobKind::Speak).is_some() {
             return;
         }
         let Some((title, text)) = self.chapter(chapter) else {
@@ -183,19 +182,19 @@ impl Queue<'_> {
         self.want(self.opened.index(), kind);
     }
 
-    /// Stops every job whose model is gone, answering with what each was
-    /// called - and taking the queue mutably only when there is one, for the
-    /// reason [`Queue::settle`] gives.
-    pub fn stop_unanswerable(
+    /// Fails every job a model will never answer, answering with what each
+    /// was called - and taking the queue mutably only when there is one,
+    /// for the reason [`Queue::settle`] gives.
+    pub fn fail_unanswerable(
         &mut self,
         voice: &VoiceState,
         translator: &TranslatorState,
         kept: &Kept,
-    ) -> Stopped {
-        if !self.jobs.has_unanswerable(voice, translator) {
-            return Stopped::default();
+    ) -> Vec<String> {
+        if !self.jobs.has_unanswerable(voice, translator, kept) {
+            return Vec::new();
         }
-        self.jobs.stop_unanswerable(voice, translator, kept)
+        self.jobs.fail_unanswerable(voice, translator, kept)
     }
 
     /// How many chapters there are to ask for.
