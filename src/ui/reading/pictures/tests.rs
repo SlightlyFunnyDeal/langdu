@@ -1,10 +1,11 @@
 mod arriving;
 mod resting;
 mod turning;
+mod uncovered;
 
 use std::io::Cursor;
-use std::sync::Mutex;
 use std::sync::mpsc::{Sender, channel};
+use std::sync::{Arc, Mutex};
 
 use crate::client::settings::Setting;
 use crate::reader::{Block, Book, Chapter, Image};
@@ -12,7 +13,8 @@ use image::{DynamicImage, ImageFormat, Rgba, RgbaImage};
 use plurimus::ratatui_core::style::Color;
 use plurimus::terminal::TerminalSize;
 
-use super::{Decoded, Decoding, LONGEST_KEPT, Pictures, decode, size_of};
+use super::uncovered::Shown;
+use super::{CellShape, Decoded, Decoding, LONGEST_KEPT, Pictures, decode, size_of};
 use crate::ui::book::opened::Opened;
 use crate::ui::test_harness::{
     change_setting, composed_frame, frame_buffer, headless_book_app, run_command, settle,
@@ -88,7 +90,7 @@ pub(crate) fn hearing(app: &mut bevy_app::App) -> Sender<Decoded> {
 /// yet arrived.
 pub(crate) fn not_yet_arrived(app: &mut bevy_app::App, href: &str) -> RgbaImage {
     let held = &mut app.world_mut().resource_mut::<Pictures>().held;
-    held.remove(href).expect("the picture was decoded")
+    Arc::unwrap_or_clone(held.remove(href).expect("the picture was decoded"))
 }
 
 /// Ticks until the open chapter's pictures have been decoded.
@@ -98,6 +100,43 @@ pub(crate) fn decoded(app: &mut bevy_app::App) {
 
 fn held(app: &bevy_app::App, href: &str) -> bool {
     app.world().resource::<Pictures>().get(href).is_some()
+}
+
+/// A picture is drawn in its own shape, whatever shape the screen's cells
+/// have.
+#[test]
+fn a_picture_keeps_its_shape_on_cells_of_any_shape() {
+    let mut app = headless_book_app(Some(book_showing(png(320, 320, RED))));
+    decoded(&mut app);
+    for (tall, cells) in [(2.0, (40, 20)), (24.0 / 9.0, (40, 15))] {
+        app.insert_resource(CellShape::of(tall).expect("a cell"));
+        settle(&mut app);
+
+        let Shown(shown) = app.world().resource::<Shown>();
+        let area = shown[0].area;
+        assert_eq!((area.width, area.height), cells, "{tall}");
+    }
+    for none in [0.0, f32::NAN, f32::INFINITY] {
+        assert_eq!(CellShape::of(none), None);
+    }
+}
+
+/// A picture that is clear in places is laid on the ground once, however many
+/// sizes it is drawn at, and so are its pixels held once.
+#[test]
+fn a_clear_picture_is_held_once_at_every_size() {
+    let mut app = headless_book_app(Some(book_showing(png(320, 320, Rgba([0, 0, 0, 0])))));
+    decoded(&mut app);
+    let mut pixels = Vec::new();
+    for tall in [2.0, 3.0] {
+        app.insert_resource(CellShape::of(tall).expect("a cell"));
+        settle(&mut app);
+        let Shown(shown) = app.world().resource::<Shown>();
+        pixels.push((shown[0].area.height, Arc::clone(&shown[0].pixels)));
+    }
+
+    assert_ne!(pixels[0].0, pixels[1].0);
+    assert!(Arc::ptr_eq(&pixels[0].1, &pixels[1].1));
 }
 
 /// Its header gives the size a picture is laid out by, which is the size

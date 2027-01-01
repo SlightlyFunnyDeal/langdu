@@ -42,27 +42,37 @@ pub struct Loaded {
 /// Reads a book before a frontend starts, for the reason the dictionary
 /// is: a file that will not open is a message on the shell.
 ///
-/// What it is is read off the bytes rather than off the name, since a book
-/// is a book whatever it is called - but off four of them rather than all
-/// of them, since an EPUB is read through the file rather than out of it.
 /// A page is the one thing told by its name, there being no file to read:
-/// its copy under `kept` where one is kept, else fetched and kept there. A
-/// copy named directly is read as the book it keeps.
+/// its copy under `kept` where one is kept, else fetched and kept there, with
+/// its pictures where `has_pictures`.
 ///
 /// # Errors
 ///
-/// The file cannot be read, or is neither an EPUB nor UTF-8 text, or the
-/// page cannot be fetched.
-pub fn load_book(path: &Path, kept: Option<&Kept>) -> Result<Loaded, String> {
+/// As [`load_file`], or the page cannot be fetched.
+pub fn load_book(path: &Path, kept: Option<&Kept>, has_pictures: bool) -> Result<Loaded, String> {
+    match page_named(path) {
+        Some(url) => Ok(Loaded {
+            book: page(url, kept, has_pictures)?,
+            is_epub: false,
+        }),
+        None => load_file(path, kept),
+    }
+}
+
+/// Reads the book in the file at `path`; a copy under `kept` is read as the
+/// book it keeps.
+///
+/// What it is is read off the bytes rather than off the name, since a book
+/// is a book whatever it is called - but off four of them rather than all
+/// of them, since an EPUB is read through the file rather than out of it.
+///
+/// # Errors
+///
+/// The file cannot be read, or is neither an EPUB nor UTF-8 text.
+pub fn load_file(path: &Path, kept: Option<&Kept>) -> Result<Loaded, String> {
     if kept.is_some_and(|kept| kept.holds(path)) {
         return Ok(Loaded {
             book: crate::client::kept::open(path)?,
-            is_epub: false,
-        });
-    }
-    if let Some(url) = page_named(path) {
-        return Ok(Loaded {
-            book: page(url, kept)?,
             is_epub: false,
         });
     }
@@ -98,8 +108,8 @@ pub fn load_book(path: &Path, kept: Option<&Kept>) -> Result<Loaded, String> {
 }
 
 /// The page at `url`: its copy under `kept` where one is kept, else
-/// fetched, and kept there.
-fn page(url: &str, kept: Option<&Kept>) -> Result<Book, String> {
+/// fetched, and kept there, with its pictures where `has_pictures`.
+fn page(url: &str, kept: Option<&Kept>, has_pictures: bool) -> Result<Book, String> {
     // A copy that will not read is fetched past, as the reader's own opening
     // of an address does.
     if let Some(book) = kept
@@ -108,28 +118,48 @@ fn page(url: &str, kept: Option<&Kept>) -> Result<Book, String> {
     {
         return Ok(book);
     }
-    wait(fetch_kept(&Web::Network, url, kept)).map_err(|error| error.to_string())?
+    let source = PageSource {
+        web: Web::Network,
+        kept: kept.cloned(),
+        has_pictures,
+    };
+    wait(source.fetch(url)).map_err(|error| error.to_string())?
 }
 
-/// The page at `url` fetched through `web`, and kept under `kept` where
-/// copies are kept.
-///
-/// # Errors
-///
-/// What [`Web::page`] refuses with.
-pub async fn fetch_kept(web: &Web, url: &str, kept: Option<&Kept>) -> Result<Book, String> {
-    let page = web.page(url).await?;
-    if let Some(kept) = kept {
-        kept.keep_page(url, &page.html);
+/// How a page is fetched.
+#[derive(Debug, Clone)]
+pub struct PageSource {
+    /// What it is fetched through.
+    pub web: Web,
+    /// Where its copy is kept, where copies are.
+    pub kept: Option<Kept>,
+    /// Whether its pictures are fetched with it.
+    pub has_pictures: bool,
+}
+
+impl PageSource {
+    /// The page at `url`, fetched and kept.
+    ///
+    /// # Errors
+    ///
+    /// What [`Web::page`] refuses with.
+    pub async fn fetch(&self, url: &str) -> Result<Book, String> {
+        let mut page = self.web.page(url).await?;
+        if self.has_pictures {
+            page = self.web.pictured(page, url).await;
+        }
+        if let Some(kept) = &self.kept {
+            kept.keep_page(url, &page.html);
+        }
+        Ok(page.book)
     }
-    Ok(page.book)
 }
 
 #[cfg(test)]
 mod tests {
     use std::path::{Path, PathBuf};
 
-    use super::load_book;
+    use super::{load_book, load_file};
     use crate::client::article::article;
     use crate::client::kept::Kept;
     use crate::epub::TestBook;
@@ -148,7 +178,7 @@ mod tests {
     fn a_plain_text_opens_as_a_book_of_one_chapter() {
         let path = written("plain.epub", "床前明月光\n疑是地上霜".as_bytes());
 
-        let loaded = load_book(&path, None).expect("a book");
+        let loaded = load_file(&path, None).expect("a book");
 
         assert!(!loaded.is_epub, "a text named .epub was taken for one");
         assert_eq!(loaded.book.chapters.len(), 1);
@@ -166,7 +196,7 @@ mod tests {
             .chapter("two.xhtml", "<p>白日依山盡</p>");
         let path = written("book.txt", &book.bytes());
 
-        let loaded = load_book(&path, None).expect("a book");
+        let loaded = load_file(&path, None).expect("a book");
 
         assert!(loaded.is_epub, "an EPUB named .txt was read as text");
         let texts: Vec<&str> = loaded
@@ -183,13 +213,13 @@ mod tests {
     fn bytes_that_are_neither_an_epub_nor_text_are_refused() {
         let path = written("bytes.txt", &[0xff, 0xfe, 0x00]);
 
-        assert!(load_book(&path, None).is_err());
+        assert!(load_file(&path, None).is_err());
         std::fs::remove_file(path).ok();
     }
 
     #[test]
     fn a_file_that_is_not_there_is_refused() {
-        assert!(load_book(Path::new("no/such/book.epub"), None).is_err());
+        assert!(load_file(Path::new("no/such/book.epub"), None).is_err());
     }
 
     /// A page kept opens from its copy, so naming it at the start reaches
@@ -206,7 +236,7 @@ mod tests {
         let kept = Kept::at(crate::client::fixtures::temp_dir("open-kept"));
         kept.keep_page(url, &page.html);
 
-        let loaded = load_book(Path::new(url), Some(&kept)).expect("the copy");
+        let loaded = load_book(Path::new(url), Some(&kept), true).expect("the copy");
 
         assert_eq!(loaded.book.chapters[0].text, page.book.chapters[0].text);
     }

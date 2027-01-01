@@ -12,7 +12,7 @@ use crate::common::command::{Args, Outcome};
 use crate::ui::chrome::layout::{Slot, fixed, placement};
 use crate::ui::reading::layout::{Grouped, Laid, Orientation, Page, glyphs};
 use crate::ui::reading::navigate::word_starting_in;
-use crate::ui::reading::pictures::PictureSizes;
+use crate::ui::reading::pictures::{CellShape, PictureSizes};
 use crate::ui::reading::state::Reading;
 use crate::ui::settings::Preferences;
 
@@ -208,7 +208,7 @@ pub fn toggle_orientation(_: In<Args>, mut flow: ResMut<Flow>) -> Outcome {
 /// Lays the text out again whenever what it is laid out against changes.
 pub fn repaginate(
     reading: Res<Reading>,
-    sizes: Res<PictureSizes>,
+    (sizes, shape): (Res<PictureSizes>, Res<CellShape>),
     screen: Dividing,
     preferences: Res<Preferences>,
     mut pages: ResMut<Pages>,
@@ -218,6 +218,7 @@ pub fn repaginate(
     let (last_area, last_orientation, was_annotated) = pages.laid_for;
     let is_regrouped = reading.is_changed()
         || sizes.is_changed()
+        || shape.is_changed()
         || (last_orientation, was_annotated) != (orientation, is_annotated);
     if !is_regrouped && last_area == area {
         return;
@@ -229,7 +230,7 @@ pub fn repaginate(
             syllables: is_annotated.then(|| reading.syllables()),
             ..reading.laid()
         };
-        pages.grouped = Grouped::new(text, laid, orientation, &|href| sizes.get(href));
+        pages.grouped = Grouped::new(text, laid, orientation, &|href| sizes.cells(href, *shape));
     }
     pages.laid_for = (area, orientation, is_annotated);
     pages.laid = pages.grouped.paginate(text, area);

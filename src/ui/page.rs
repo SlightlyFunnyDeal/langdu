@@ -1,12 +1,14 @@
 //! The reader in a page of a browser: the terminal's cells on a canvas, under
 //! a bar of the page's own, which is told what to say and in which colours.
 
+mod pictures;
+
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use bevy_app::{AppExit, First, Last, Update};
-use bevy_ecs::change_detection::DetectChanges;
+use bevy_ecs::change_detection::{DetectChanges, DetectChangesMut};
 use bevy_ecs::prelude::{Commands, IntoScheduleConfigs, Local, Res, ResMut};
 use bevy_input::keyboard::Key;
 use bevy_window::WindowTheme;
@@ -34,9 +36,12 @@ use crate::ui::chrome::open::{Opening, add_open_at_start};
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::chrome::words::land_on_word;
 use crate::ui::halves::draw_halves_again;
+use crate::ui::reading::pictures::CellShape;
 use crate::ui::reading::saved::{Saved, take_in};
 use crate::ui::settings::{Preferences, SaidIn, Screen};
 use crate::ui::voice::playback::sink;
+
+use pictures::add_pictures;
 
 #[wasm_bindgen(raw_module = "../page.js")]
 extern "C" {
@@ -46,8 +51,9 @@ extern "C" {
     #[wasm_bindgen(js_name = sayIn)]
     fn say_in(tag: &str);
     /// Leaves out of sight what of the canvas is beyond its `columns` by
-    /// `rows` cells, which its renderer always clears to black.
-    fn trim(columns: u16, rows: u16);
+    /// `rows` cells of `font` at `px`, which its renderer always clears to
+    /// black. Answers how many times as tall as it is wide a cell is.
+    fn trim(columns: u16, rows: u16, font: &str, px: f32) -> f32;
     /// Gives the page the CSS `colour` for the role `name`.
     fn dress(name: &str, colour: &str);
     /// Names the tab after the book called `title`, or after the page alone
@@ -113,7 +119,7 @@ pub fn run(
     (app.world_mut().resource_mut::<Preferences>()).draw_on(Screen::Page);
     let web = WebPlugin::new()
         .parent(PARENT)
-        .font(canvas.font)
+        .font(canvas.font.clone())
         .fit(GridFit::Px(canvas.px))
         .passthrough(zoom_keys());
     app.add_plugins(web);
@@ -128,9 +134,10 @@ pub fn run(
         say_in_the_bar,
         name_the_tab,
         colour_the_bar,
-        trim_the_canvas,
+        trim_the_canvas(canvas),
     );
     app.add_systems(Last, dressings);
+    add_pictures(&mut app);
     app.add_terminal_systems(CompositeSystems::PostProcess, leave_no_halves);
     app.add_terminal_systems(TerminalRenderSystems::Cleanup, note_what_is_drawn);
     app.run()
@@ -164,9 +171,15 @@ fn note_what_is_drawn(frame: Res<FrameBuffer>) {
     }
 }
 
-fn trim_the_canvas(size: Res<TerminalSize>) {
-    if size.is_changed() {
-        trim(size.cols, size.rows);
+/// Trims the canvas, and lays pictures out by its cells.
+fn trim_the_canvas(canvas: Canvas) -> impl FnMut(Res<TerminalSize>, ResMut<CellShape>) {
+    move |size, mut shape| {
+        if size.is_changed() {
+            let tall = trim(size.cols, size.rows, &canvas.font, canvas.px);
+            if let Some(is) = CellShape::of(tall) {
+                shape.set_if_neq(is);
+            }
+        }
     }
 }
 

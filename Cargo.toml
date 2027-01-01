@@ -147,6 +147,8 @@ dom_smoothie = "0.20.0"
 dom_query = "0.30.0"
 # A page not in UTF-8 - Big5, GBK - read in the encoding it names.
 encoding_rs = "0.8.44"
+# The pictures a kept article carries, each in its own address.
+base64 = "0.22.1"
 # A followed news source read: RSS 0.9-2.0, Atom and JSON Feed alike, and
 # the address a feed's link or a page's alternate is resolved against.
 feed-rs = "3.1.0"
@@ -197,6 +199,10 @@ burn = { version = "0.22.1", default-features = false, features = [
 plurimus = { version = "1.2.0", default-features = false, features = [
   "crossterm",
 ] }
+# Asks the terminal whether it draws pictures, and encodes them as sixel, kitty's
+# or iTerm2's. Default-free drops chafa, a C library, and every format `image`
+# is not asked for above.
+ratatui-image = { version = "12.0.0", default-features = false }
 # The window: Bevy's own renderer, text and UI drawing over winit. winit opens
 # libwayland and the X11 libraries at run time, so a build needs neither's
 # headers.

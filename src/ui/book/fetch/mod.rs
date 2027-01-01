@@ -18,10 +18,11 @@ use rust_i18n::t;
 use crate::ui::chrome::news::NewsReach;
 use crate::ui::chrome::open::Opening;
 use crate::ui::queue::tasks::{Heard, TaskStatus};
+use crate::ui::settings::Preferences;
 
 use crate::client::article::is_url;
 use crate::client::files;
-use crate::client::open::page_named;
+use crate::client::open::{PageSource, page_named};
 use crate::common::naming::book_name;
 use crate::ui::chrome::toast::{Kind, Toasts};
 
@@ -109,6 +110,7 @@ pub struct Starting<'w, 's> {
     running: Option<Res<'w, Fetching>>,
     opening: Opening<'w, 's>,
     reach: Res<'w, NewsReach>,
+    preferences: Res<'w, Preferences>,
     pub(crate) toasts: ResMut<'w, Toasts>,
 }
 
@@ -158,9 +160,12 @@ impl Starting<'_, '_> {
     /// Starts a thread fetching the page at `url`, which keeps the page it
     /// read: the fetch is a row on the jobs from here.
     fn fetch(&mut self, url: String, fallback: Option<Fallback>, was: Option<Book>) -> Outcome {
-        let kept = self.opening.library().copies().as_kept().cloned();
-        let web = self.reach.web().clone();
-        match PageFetch::start(url, fallback, kept, web, self.opening.tasks_mut()) {
+        let source = PageSource {
+            web: self.reach.web().clone(),
+            kept: self.opening.library().copies().as_kept().cloned(),
+            has_pictures: self.preferences.settings().pictures,
+        };
+        match PageFetch::start(url, fallback, source, self.opening.tasks_mut()) {
             Ok(page) => {
                 self.opening.begin_fetch(Fetching { page, was });
                 Outcome::Done

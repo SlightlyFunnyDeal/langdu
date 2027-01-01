@@ -10,7 +10,6 @@ use std::ops::Range;
 
 use bevy_ecs::change_detection::DetectChanges;
 use bevy_ecs::prelude::Res;
-use plurimus::raster::{HalfblockGrid, PixelGrid, blit_halfblocks};
 use plurimus::ratatui_core::buffer::Buffer;
 use plurimus::ratatui_core::layout::{Position, Rect};
 use plurimus::ratatui_core::style::Style;
@@ -239,25 +238,9 @@ impl TerminalWidget for PageView {
             }
         }
         for picture in &self.pictures {
-            draw_picture(picture, area, buffer);
+            picture.clone().on(area).draw_in(buffer);
         }
     }
-}
-
-/// Draws `picture` in half-blocks, a pixel to each half of a cell, over the
-/// page that starts at `area`.
-fn draw_picture(picture: &DrawnPicture, area: Rect, buffer: &mut Buffer) {
-    let cells = Rect {
-        x: area.x + picture.area.x,
-        y: area.y + picture.area.y,
-        ..picture.area
-    };
-    let (width, height) = picture.pixels.dimensions();
-    let pixels = PixelGrid::rgba8(picture.pixels.as_raw(), width as usize, height as usize);
-    let mut grid = HalfblockGrid::new(cells);
-    let fit = grid.subcell_area();
-    blit_halfblocks(&mut grid, &pixels, fit);
-    grid.resolve_into(buffer);
 }
 
 #[cfg(test)]

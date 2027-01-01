@@ -8,6 +8,7 @@ mod charset;
 mod copy;
 mod direct;
 mod edges;
+mod fetching;
 mod links;
 pub(crate) mod open_sites;
 mod pictures;
@@ -17,13 +18,14 @@ mod tests;
 pub(crate) mod web;
 mod wording;
 
-pub use copy::{head_of, read_kept};
+pub use copy::{HEAD_END, head_of, read_kept};
+pub use fetching::LONGEST_KEPT;
 pub use web::Web;
 
 use std::sync::LazyLock;
 
 use crate::common::text::LANGUAGE;
-use crate::reader::{Block, BlockKind, Book, Chapter};
+use crate::reader::{Block, BlockKind, Book, Chapter, Image};
 use dom_query::{Matcher, NodeRef};
 use dom_smoothie::{Readability, ReadabilityError};
 use rust_i18n::t;
@@ -102,6 +104,7 @@ pub fn article(html: &str, url: &str) -> Result<Page, String> {
     page.doc.select_matcher(&DRAWING_TITLES).remove();
     let wiki_title = collapsed(&page.doc.select_single_matcher(&WIKI_TITLE).text());
     pictures::drop_captions(&page.doc.root());
+    pictures::bring_in_late(&page.doc);
     // Readability reads the time only as a property, and BBC sends a name.
     let named = format!(r#"meta[name="{}"]"#, copy::PUBLISHED);
     page.doc
@@ -132,24 +135,41 @@ fn matcher(selector: &str) -> Matcher {
     Matcher::new(selector).unwrap_or_else(|_| unreachable!("{selector} is a valid selector"))
 }
 
-/// The blocks under `content` in the order they read, each with its text.
+/// The blocks under `content` in the order they read, each with its text, and
+/// the pictures among them, which have none.
 ///
 /// An element holding another one is skipped for the one it holds, so a
 /// paragraph inside a quotation or a list item is one block, not two. A
 /// byline is readability's to take out, which it does when it finds one.
-fn blocks_of(content: &NodeRef) -> Vec<(BlockKind, String)> {
-    let mut blocks: Vec<_> = block_nodes(content)
-        .map(|(node, text)| (kind_of(&node), text))
-        .collect();
-    // A heading with nothing after it is the site's own links, not the
-    // article's.
-    while blocks
-        .last()
-        .is_some_and(|(kind, _)| matches!(kind, BlockKind::Heading(_)))
-    {
-        blocks.pop();
+fn blocks_of(content: &NodeRef) -> (Vec<(BlockKind, String)>, Vec<Image>) {
+    let mut images = Vec::new();
+    let mut blocks = Vec::new();
+    for node in content.descendants_it() {
+        if let Some(text) = block_text(&node) {
+            blocks.push((kind_of(&node), text));
+        } else if let Some(image) = pictures::carried(&node, images.len() + 1) {
+            let href = image.href.clone();
+            let alt = collapsed(&node.attr_or("alt", ""));
+            images.push(image);
+            blocks.push((BlockKind::Image { href, alt }, String::new()));
+        }
     }
-    blocks
+    // A heading with no text after it is the site's own links, not the
+    // article's, and so is a picture under it.
+    let is_heading = |(kind, _): &(BlockKind, _)| matches!(kind, BlockKind::Heading(_));
+    let is_text = |block: &(BlockKind, _)| !is_heading(block) && !is_picture(&block.0);
+    let Some(last) = blocks.iter().rposition(is_text) else {
+        return Default::default();
+    };
+    if let Some(after) = blocks[last..].iter().position(is_heading) {
+        blocks.truncate(last + after);
+    }
+    images.truncate(blocks.iter().filter(|(kind, _)| is_picture(kind)).count());
+    (blocks, images)
+}
+
+const fn is_picture(kind: &BlockKind) -> bool {
+    matches!(kind, BlockKind::Image { .. })
 }
 
 /// The elements under `content` a block is read from, in the order they
@@ -157,11 +177,15 @@ fn blocks_of(content: &NodeRef) -> Vec<(BlockKind, String)> {
 fn block_nodes<'a>(content: &NodeRef<'a>) -> impl Iterator<Item = (NodeRef<'a>, String)> {
     content
         .descendants_it()
-        .filter(|node| node.is_match(&BLOCKS) && is_article_text(node))
-        .filter_map(|node| {
-            let text = collapsed(&node.text());
-            (!text.is_empty()).then_some((node, text))
-        })
+        .filter_map(|node| block_text(&node).map(|text| (node, text)))
+}
+
+/// The text of `node` where a block is read from it.
+fn block_text(node: &NodeRef) -> Option<String> {
+    if !node.is_match(&BLOCKS) || !is_article_text(node) {
+        return None;
+    }
+    Some(collapsed(&node.text())).filter(|text| !text.is_empty())
 }
 
 /// Takes the blocks under `root` that are the site's out of the article, unless
@@ -224,12 +248,13 @@ fn headline_of(title: &str) -> String {
     collapsed(headline)
 }
 
-/// The blocks joined by newlines, each span over its own text.
+/// The blocks joined by newlines, each span over its own text, and a
+/// picture's over none.
 fn chapter_of(blocks: impl IntoIterator<Item = (BlockKind, String)>, title: &str) -> Chapter {
     let mut text = String::new();
     let mut laid = Vec::new();
     for (kind, block) in blocks {
-        if !text.is_empty() {
+        if !text.is_empty() && !is_picture(&kind) {
             text.push('\n');
         }
         let start = text.len();

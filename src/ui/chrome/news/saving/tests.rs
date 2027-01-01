@@ -6,6 +6,7 @@ use std::time::Duration;
 use crate::client::kept::Kept;
 use crate::client::news::default_feeds;
 use crate::client::queue::job::{Belongs, Job};
+use crate::client::settings::Setting;
 use crate::common::text::as_book;
 use crate::reader::Book;
 use bevy_app::App;
@@ -15,6 +16,7 @@ use bevy_input::keyboard::Key;
 use super::Saving;
 use crate::ui::book::fetch::PageFetch;
 use crate::ui::book::kept::Copies;
+use crate::ui::book::kept::tests::{PICTURE, pictured_page};
 use crate::ui::chrome::news::later::ReadLater;
 use crate::ui::chrome::news::tests::{NOWHERE, answered, feed, opened};
 use crate::ui::chrome::news::{NewsList, NewsReach, NewsRoot};
@@ -22,8 +24,8 @@ use crate::ui::chrome::overlay::Pick;
 use crate::ui::queue::jobs::Jobs;
 use crate::ui::queue::tasks::Tasks;
 use crate::ui::test_harness::{
-    character, composed_frame, fixture_session, has_quit, headless_app, headless_session_app,
-    is_open, opened_title, press_key, run_command, said, settle, temp_dir,
+    change_setting, character, composed_frame, fixture_session, has_quit, headless_app,
+    headless_session_app, is_open, opened_title, press_key, run_command, said, settle, temp_dir,
 };
 
 /// The news's first item, which links to a page that never answers.
@@ -63,6 +65,30 @@ fn saves_settled(app: &mut App) {
         std::thread::sleep(Duration::from_millis(1));
     }
     panic!("the saves never ended");
+}
+
+/// A page saved has its pictures in its copy, where pictures are shown at all.
+#[test]
+fn a_saved_pages_pictures_are_fetched_where_they_are_shown() {
+    let (html, picture) = pictured_page();
+    for (is_shown, come) in [(true, 1), (false, 0)] {
+        let kept = Kept::at(temp_dir("saving-pictured"));
+        let mut app = answered(&[(TYPHOON, 3)], &[]);
+        opened(&mut app);
+        app.insert_resource(Copies::new(Some(kept.clone())));
+        change_setting(&mut app, &Setting::Pictures(is_shown));
+        app.insert_resource(NewsReach::canned(&[
+            (&typhoon_page(), html.as_bytes()),
+            (PICTURE, &picture),
+        ]));
+
+        press_key(&mut app, character('l'));
+        saves_settled(&mut app);
+
+        let copy = kept.find(&typhoon_page()).expect("a copy");
+        let book = crate::client::kept::open(&copy).expect("it reads");
+        assert_eq!(book.images.len(), come, "{is_shown}");
+    }
 }
 
 /// A save of `url` standing in flight, answered by what the returned end

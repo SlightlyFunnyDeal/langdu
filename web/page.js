@@ -240,22 +240,64 @@ export const entitle = (title) => {
 
 export const dress = (name, colour) => document.documentElement.style.setProperty(`--${name}`, colour);
 
-// The renderer clears to black what is left beside and under its cells.
+// The canvas's renderer makes a cell as large as the ink of a full block, and
+// tells no one how large that is, so it is measured here as it is there: 16
+// pixels into 128 square, by what is half inked or more.
 
-let cell;
-
-export const clipCanvas = () => {
-  const canvas = document.querySelector('#reader canvas');
-  if (!cell || !canvas) return;
-  const left = (extent, at) => ((extent * devicePixelRatio) % cell[at]) / devicePixelRatio;
-  canvas.style.clipPath = `inset(0 ${left(canvas.clientWidth, 0)}px ${left(canvas.clientHeight, 1)}px 0)`;
+const SIDE = 128;
+const cellOf = ({ font, px }) => {
+  const pen = new OffscreenCanvas(SIDE, SIDE).getContext('2d');
+  pen.textBaseline = 'top';
+  // A browser smooths an edge by the colour too.
+  pen.fillStyle = 'white';
+  pen.font = `${px * devicePixelRatio}px '${font}', monospace`;
+  pen.fillText('█', 16, 16);
+  const ink = pen.getImageData(0, 0, SIDE, SIDE).data;
+  const [columns, rows] = [new Set(), new Set()];
+  for (let at = 0; at < SIDE * SIDE; at++) {
+    if (ink[4 * at + 3] < 128) continue;
+    columns.add(at % SIDE);
+    rows.add(Math.floor(at / SIDE));
+  }
+  return [columns.size / devicePixelRatio, rows.size / devicePixelRatio];
 };
 
-export const trim = (columns, rows) => {
-  const canvas = document.querySelector('#reader canvas');
-  const [width, height] = [canvas.clientWidth, canvas.clientHeight].map((extent) => extent * devicePixelRatio);
-  cell = [Math.floor(width / columns), Math.floor(height / rows)];
-  clipCanvas();
+let grid;
+
+/** Leaves out of sight what is left beside and under the cells, which the renderer clears to black.
+    Answers how many times as tall as it is wide a cell is. */
+export const clipCanvas = () => {
+  const reader = document.getElementById('reader');
+  const canvas = reader.querySelector('canvas');
+  if (!grid || !canvas) return;
+  const [across, down] = cellOf(grid);
+  const [right, bottom] = [canvas.clientWidth - grid.columns * across, canvas.clientHeight - grid.rows * down];
+  canvas.style.clipPath = `inset(0 ${Math.max(right, 0)}px ${Math.max(bottom, 0)}px 0)`;
+  reader.style.setProperty('--across', `${across}px`);
+  reader.style.setProperty('--down', `${down}px`);
+  return down / across;
+};
+
+export const trim = (columns, rows, font, px) => {
+  grid = { columns, rows, font, px };
+  return clipCanvas();
+};
+
+// A book's pictures, each on a canvas of its own over the cells that have it in
+// half-blocks.
+
+export const clearPictures = () => {
+  for (const picture of document.querySelectorAll('#reader .picture')) picture.remove();
+};
+
+export const layPicture = ([column, row, columns, rows], across, pixels) => {
+  const picture = document.createElement('canvas');
+  const image = new ImageData(new Uint8ClampedArray(pixels), across);
+  Object.assign(picture, { className: 'picture', width: image.width, height: image.height });
+  picture.getContext('2d').putImageData(image, 0, 0);
+  const placed = { left: [column, 'across'], top: [row, 'down'], width: [columns, 'across'], height: [rows, 'down'] };
+  for (const [side, [cells, size]] of Object.entries(placed)) picture.style[side] = `calc(${cells} * var(--${size}))`;
+  document.getElementById('reader').append(picture);
 };
 
 // A browser draws no frame of a page out of sight, and a reading aloud would

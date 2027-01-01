@@ -1,10 +1,12 @@
 //! The network as a page of a browser has it: its script asks, and only what
 //! a site lets any other read is answered.
 
+use std::time::Duration;
+
 use rust_i18n::t;
 use wasm_bindgen::prelude::wasm_bindgen;
 
-use super::{MOST, TIMEOUT, Typed};
+use super::Typed;
 use crate::client::background::{Answers, answered};
 
 #[wasm_bindgen(raw_module = "../page.js")]
@@ -20,10 +22,11 @@ thread_local! {
 }
 
 /// The bytes the network has at `url`, with the type its answer says they
-/// are, once the browser has them.
-pub(super) async fn get_typed(url: &str) -> Result<Typed, String> {
-    let patience = TIMEOUT.as_millis() as u32;
-    answered(&ANSWERS, |number| fetch_page(number, url, patience, MOST)).await
+/// are, once the browser has them, if they come in `patience` and are no more
+/// than `most`.
+pub(super) async fn get_typed(url: &str, patience: Duration, most: u32) -> Result<Typed, String> {
+    let patience = patience.as_millis() as u32;
+    answered(&ANSWERS, |number| fetch_page(number, url, patience, most)).await
 }
 
 /// Hears what is at the address asked for under `number`.

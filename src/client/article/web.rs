@@ -138,11 +138,22 @@ impl Web {
 
     /// The bytes at `url`, with the type its answer says they are.
     async fn typed(&self, url: &str) -> Result<Typed, String> {
+        self.within(url, TIMEOUT, MOST).await
+    }
+
+    /// The same, if they come in `patience` and are no more than `most`.
+    pub(super) async fn within(
+        &self,
+        url: &str,
+        patience: Duration,
+        most: u32,
+    ) -> Result<Typed, String> {
         match self {
-            Self::Network => get_typed(url).await,
+            Self::Network => get_typed(url, patience, most).await,
             #[cfg(test)]
             Self::Canned { answers, .. } => answers
                 .get(url)
+                .filter(|body| body.len() <= most as usize)
                 .map(|body| (body.clone(), None))
                 .ok_or_else(|| format!("{url} is not canned")),
         }

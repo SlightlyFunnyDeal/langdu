@@ -4,18 +4,19 @@
 use std::collections::HashMap;
 
 use bevy_asset::{Assets, Handle, RenderAssetUsages};
-use bevy_ecs::change_detection::DetectChanges;
+use bevy_ecs::change_detection::{DetectChanges, DetectChangesMut};
 use bevy_ecs::prelude::{Commands, Component, Entity, Local, Query, Res, ResMut};
 use bevy_ecs::system::SystemParam;
 use bevy_image::Image;
 use bevy_render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use image::RgbaImage;
 use plurimus::ratatui_core::layout::Rect;
+use plurimus::terminal::CellSize;
 
 use crate::ui::chrome::layout::Slot;
 use crate::ui::reading::layout::PlacedUnit;
 use crate::ui::reading::page::Paged;
-use crate::ui::reading::pictures::{PictureSizes, Pictures};
+use crate::ui::reading::pictures::{CellShape, PictureSizes, Pictures};
 
 /// The pictures a widget shows, each over its cells from the widget's
 /// corner.
@@ -70,6 +71,14 @@ pub fn picture_the_page(
         if *slot == Slot::Page && was != Some(&shown) {
             commands.entity(page).insert(shown.clone());
         }
+    }
+}
+
+/// Lays pictures out by the window's cells, which are taller than a
+/// terminal's most often are.
+pub fn fit_pictures(cell: Res<CellSize>, mut shape: ResMut<CellShape>) {
+    if let Some(is) = CellShape::of(cell.y / cell.x) {
+        shape.set_if_neq(is);
     }
 }
 

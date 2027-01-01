@@ -2,10 +2,8 @@
 //! is heard from or its row on the jobs is cancelled - what opening a page
 //! and saving one for later both wait on.
 
-use crate::client::article::Web;
-use crate::client::kept::Kept;
 use crate::client::news::Item;
-use crate::client::open::fetch_kept;
+use crate::client::open::PageSource;
 use crate::common::text::as_book;
 use crate::reader::Book;
 use rust_i18n::t;
@@ -44,8 +42,8 @@ pub struct PageFetch {
 }
 
 impl PageFetch {
-    /// Starts a thread fetching the page at `url` through `web`, keeping it
-    /// under `kept`, and lists it in `tasks`.
+    /// Starts a thread fetching the page at `url` from `source`, and lists it
+    /// in `tasks`.
     ///
     /// # Errors
     ///
@@ -53,14 +51,13 @@ impl PageFetch {
     pub fn start(
         url: String,
         fallback: Option<Fallback>,
-        kept: Option<Kept>,
-        web: Web,
+        source: PageSource,
         tasks: &mut Tasks,
     ) -> Result<Self, String> {
         let task = tasks.start(TaskKind::Fetch { url: url.clone() });
         let fetched_from = url.clone();
         let spawned = Answer::spawn_async("langdu-fetch", task, async move {
-            let fetched = fetch_kept(&web, &fetched_from, kept.as_ref()).await;
+            let fetched = source.fetch(&fetched_from).await;
             tracing::info!(
                 url = fetched_from,
                 is_opened = fetched.is_ok(),

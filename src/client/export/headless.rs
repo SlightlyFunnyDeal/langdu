@@ -101,7 +101,7 @@ fn asked_for(
     copies: &kept::Kept,
 ) -> Result<(Book, PathBuf), String> {
     let copies = copies.holds(path).then_some(copies);
-    let book = load_book(path, copies)?.book;
+    let book = load_book(path, copies, true)?.book;
     let to = to.map_or_else(|| beside(source_of(path, copies), &book), Path::to_owned);
     Ok((book, to))
 }

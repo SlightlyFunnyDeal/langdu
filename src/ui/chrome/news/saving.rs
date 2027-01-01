@@ -4,7 +4,7 @@
 
 use std::collections::VecDeque;
 
-use crate::client::open::page_named;
+use crate::client::open::{PageSource, page_named};
 use crate::common::command::{Args, Outcome};
 use crate::reader::Book;
 use bevy_ecs::prelude::{Query, Res, ResMut, Resource, With};
@@ -25,6 +25,7 @@ use crate::ui::chrome::overlay::Pick;
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::queue::jobs::JobKind;
 use crate::ui::queue::tasks::{Heard, TaskStatus, Tasks};
+use crate::ui::settings::Preferences;
 
 /// A page waiting its turn to be fetched and saved, with the text its feed
 /// carried should it not read.
@@ -173,6 +174,7 @@ pub struct Settling<'w> {
     tasks: ResMut<'w, Tasks>,
     copies: Res<'w, Copies>,
     reach: Res<'w, NewsReach>,
+    preferences: Res<'w, Preferences>,
     toasts: ResMut<'w, Toasts>,
 }
 
@@ -239,9 +241,12 @@ impl Settling<'_> {
         let Some(next) = self.saving.waiting.pop_front() else {
             return;
         };
-        let kept = self.copies.as_kept().cloned();
-        let web = self.reach.web().clone();
-        match PageFetch::start(next.url, next.fallback, kept, web, &mut self.tasks) {
+        let source = PageSource {
+            web: self.reach.web().clone(),
+            kept: self.copies.as_kept().cloned(),
+            has_pictures: self.preferences.settings().pictures,
+        };
+        match PageFetch::start(next.url, next.fallback, source, &mut self.tasks) {
             Ok(page) => self.saving.running = Some(page),
             Err(why) => self.toasts.warn(why),
         }

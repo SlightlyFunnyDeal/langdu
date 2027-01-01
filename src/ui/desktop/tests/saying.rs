@@ -62,7 +62,9 @@ fn a_window_scales_no_picture_into_cells() {
     let drawn = app
         .world_mut()
         .run_system_once(|screen: Paged, mut picturing: Picturing| {
-            screen.page().map(|page| picturing.drawn(page).len())
+            screen
+                .page()
+                .map(|page| picturing.drawn(page, screen.drawn_at()).len())
         })
         .expect("the system runs");
 

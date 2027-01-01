@@ -1,6 +1,7 @@
 // Tries the page out in Chrome: a first visit opens at a text and names the tab
 // after it, About opens at its heading, a word opens its card, a dictionary is
-// added, and a reload finds the text, the place in it and the dictionary again.
+// added, a reload finds the text, the place in it and the dictionary again, and
+// a picture is drawn in its own pixels while nothing covers it.
 //
 //   node .github/scripts/web-smoke.mjs SITE
 //
@@ -13,6 +14,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { crc32, deflateSync } from 'node:zlib';
 
 const [site] = process.argv.slice(2);
 const PATIENCE = 60_000;
@@ -133,13 +135,74 @@ const press = async (key, code, text) => {
 };
 const enter = () => press('Enter', 13, '\r');
 
-/** Chooses a dictionary of one word, as from the browser's own chooser. */
-const choose = `(() => {
+/** Chooses the file called `name` and holding `bytes`, as from the browser's own chooser `id`. */
+const choose = (id, name, bytes) => `(() => {
   const chosen = new DataTransfer();
-  chosen.items.add(new File(['#NAME "Smoke"\\n二\\n\\t[m1]the smoke test[/m]\\n'], 'smoke.dsl'));
-  const chooser = document.getElementById('dictionary');
+  const bytes = Uint8Array.from(atob('${Buffer.from(bytes).toString('base64')}'), (byte) => byte.charCodeAt(0));
+  chosen.items.add(new File([bytes], '${name}'));
+  const chooser = document.getElementById('${id}');
   chooser.files = chosen.files;
   chooser.dispatchEvent(new Event('change'));
+})()`;
+
+const dictionary = '#NAME "Smoke"\n二\n\t[m1]the smoke test[/m]\n';
+
+const word = (...values) => Buffer.concat(values.map((value) => Buffer.from(Uint32Array.of(value).buffer)));
+
+/** A PNG of `across` by `down` pixels, red on its left half and blue on its right. */
+const png = (across, down) => {
+  const line = Buffer.from([0, ...Array.from({ length: across }, (_, at) => (at < across / 2 ? [255, 0, 0] : [0, 0, 255])).flat()]);
+  const chunk = (name, held) => {
+    const named = Buffer.concat([Buffer.from(name), held]);
+    return [word(held.length).swap32(), named, word(crc32(named)).swap32()];
+  };
+  const header = Buffer.concat([word(across, down).swap32(), Buffer.from([8, 2, 0, 0, 0])]);
+  const lines = deflateSync(Buffer.concat(Array(down).fill(line)));
+  const signature = Buffer.from('\x89PNG\r\n\x1a\n', 'latin1');
+  return Buffer.concat([signature, ...chunk('IHDR', header), ...chunk('IDAT', lines), ...chunk('IEND', Buffer.alloc(0))]);
+};
+
+/** A zip of `files`, by name, none of them compressed. */
+const zip = (files) => {
+  const [local, central] = [[], []];
+  let at = 0;
+  for (const [name, content] of Object.entries(files)) {
+    const held = Buffer.from(content);
+    const sizes = Buffer.concat([Buffer.alloc(8), word(crc32(held), held.length, held.length, name.length)]);
+    const entry = Buffer.concat([Buffer.from('PK\x03\x04\x0a\0'), sizes, Buffer.from(name), held]);
+    central.push(Buffer.from('PK\x01\x02\x0a\0\x0a\0'), sizes, Buffer.alloc(10), word(at), Buffer.from(name));
+    local.push(entry);
+    at += entry.length;
+  }
+  const count = Object.keys(files).length;
+  const names = Buffer.concat(central);
+  const end = [Buffer.from('PK\x05\x06\0\0\0\0'), word(count * 0x10001, names.length, at), Buffer.alloc(2)];
+  return Buffer.concat([...local, names, ...end]);
+};
+
+const pictured = zip({
+  mimetype: 'application/epub+zip',
+  'META-INF/container.xml':
+    '<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="b.opf" media-type="application/oebps-package+xml"/></rootfiles></container>',
+  'b.opf': `<package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>畫</dc:title></metadata>
+<manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/><item id="p" href="p.png" media-type="image/png"/></manifest>
+<spine><itemref idref="a"/></spine></package>`,
+  'a.xhtml': '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>看圖說話。</p><p><img src="p.png" alt=""/></p></body></html>',
+  'p.png': png(400, 200),
+});
+
+/** Whether the picture is out, over the cells it is drawn in, with its red on the left. */
+const isPictured = `(async () => {
+  const [picture, ...others] = document.querySelectorAll('#reader .picture');
+  if (!picture || others.length) return false;
+  const rows = (await ${DRAWN}).split('\\n');
+  const row = rows.findIndex((line) => line.includes('▀'));
+  const placed = [picture.style.top, picture.style.height];
+  const down = rows.filter((line) => line.includes('▀')).length;
+  const { width, height } = picture.getBoundingClientRect();
+  const at = (x) => String(picture.getContext('2d').getImageData(x, picture.height / 2, 1, 1).data);
+  return String(placed) === \`calc(\${row} * var(--down)),calc(\${down} * var(--down))\`
+    && Math.abs(width / height / 2 - 1) < 0.1 && at(10) === '255,0,0,255' && at(picture.width - 10) === '0,0,255,255';
 })()`;
 
 await ask('Runtime.enable');
@@ -157,7 +220,7 @@ await see('CC-CEDICT');
 await press('Escape', 27);
 await press('PageDown', 34);
 await see('天下皆知');
-await evaluate(choose);
+await evaluate(choose('dictionary', 'smoke.dsl', dictionary));
 await see('Imported Smoke');
 // The place is written every other second.
 await sleep(3000);
@@ -168,5 +231,13 @@ await enter();
 await see('天下皆知');
 await enter();
 await see('CC-CEDICT  1/2');
+await press('Escape', 27);
+await evaluate(choose('file', 'picture.epub', pictured));
+await see('看圖說話');
+await holds('the picture is drawn over its cells', isPictured);
+await press('?', 191, '?');
+await holds('what covers the picture takes it away', "!document.querySelector('#reader .picture')");
+await press('Escape', 27);
+await holds('the picture is drawn again', isPictured);
 
 await leave(wrong.length ? 'the page went wrong' : 'the page works', wrong.length ? 1 : 0);

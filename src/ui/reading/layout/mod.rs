@@ -137,9 +137,9 @@ impl<P> StandIn<P> {
     }
 }
 
-/// The size as stored, in pixels, of the picture a book keeps at an
-/// `href`, where it can be drawn.
-pub type Sizes<'a> = &'a dyn Fn(&str) -> Option<(u32, u32)>;
+/// The cells, across and down, that the picture a book keeps at an `href`
+/// takes at its natural size, where it can be drawn.
+pub type Sizes<'a> = &'a dyn Fn(&str) -> Option<(f64, f64)>;
 
 /// A picture on the page: which, and the cells it is drawn into.
 #[derive(Debug, Clone, PartialEq, Eq)]

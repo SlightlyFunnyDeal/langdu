@@ -47,11 +47,14 @@ pub(super) fn meta(name: &str, value: Option<&str>) -> String {
 const SITE: &str = "og:site_name";
 pub(super) const PUBLISHED: &str = "article:published_time";
 
-/// The headline of a kept article and the address it was read from, without
-/// reading the article.
+/// What ends a copy's head.
+pub const HEAD_END: &str = "</head>";
+
+/// The headline of a kept article and the address it was read from, out of the
+/// `head` of its copy, which is all of it this needs.
 #[must_use]
-pub fn head_of(html: &str) -> (String, Option<String>) {
-    head_in(&Document::from(html))
+pub fn head_of(head: &str) -> (String, Option<String>) {
+    head_in(&Document::from(head))
 }
 
 fn head_in(document: &Document) -> (String, Option<String>) {
@@ -63,9 +66,9 @@ fn head_in(document: &Document) -> (String, Option<String>) {
 }
 
 /// The book a kept article reads as: its body walked for headings,
-/// paragraphs, list items and quotations, with the headline put back first,
-/// and for the pages it links to; its site and time of publication from its
-/// head, else from its address.
+/// paragraphs, list items, quotations and the pictures it carries, with the
+/// headline put back first, and for the pages it links to; its site and time
+/// of publication from its head, else from its address.
 ///
 /// # Errors
 ///
@@ -87,7 +90,7 @@ pub fn read_kept(html: &str) -> Result<Book, String> {
     };
     let body = document.select("body");
     let body = body.nodes().first();
-    let blocks = body.map(blocks_of).unwrap_or_default();
+    let (blocks, images) = body.map(blocks_of).unwrap_or_default();
     if blocks.is_empty() {
         return Err(t!("article.not-found", url = url).into_owned());
     }
@@ -105,6 +108,7 @@ pub fn read_kept(html: &str) -> Result<Book, String> {
         site,
         published,
         links,
+        images,
         ..Book::default()
     })
 }

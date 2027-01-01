@@ -51,14 +51,14 @@ impl NewsReach {
     #[cfg(test)]
     #[must_use]
     pub fn offline() -> Self {
-        Self::canned(&[])
+        Self::canned(&[] as &[(&str, &str)])
     }
 
     /// Answering each address in `answers` with its body and anything else
     /// with a failure, keeping nothing.
     #[cfg(test)]
     #[must_use]
-    pub fn canned(answers: &[(&str, &str)]) -> Self {
+    pub fn canned(answers: &[(&str, impl AsRef<[u8]>)]) -> Self {
         Self {
             web: Web::canned(answers),
             bodies: None,
