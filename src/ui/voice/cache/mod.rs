@@ -6,6 +6,7 @@ use bevy_ecs::prelude::{ResMut, Resource};
 use bevy_ecs::system::SystemParam;
 
 pub use crate::client::cache::{Deposited, Depositor, TranslationDepositor};
+use crate::client::queue::kept::Kept;
 
 /// The sentences spoken so far, in memory and on disk.
 #[derive(Debug, Default, Resource, Deref, DerefMut)]
@@ -15,11 +16,11 @@ pub struct ClipCache(pub crate::client::cache::ClipCache);
 #[derive(Debug, Default, Resource, Deref, DerefMut)]
 pub struct TranslationCache(pub crate::client::cache::TranslationCache);
 
-/// Both caches, for a clear, which takes what a sentence has been given
-/// without caring which kind it is.
+/// Both caches, for what changes the two without caring which kind of thing a
+/// sentence has been given: a clear, an import, and catching up with the disk.
 ///
-/// Mutable throughout, since emptying is the only thing asked of it here;
-/// what counts a job's progress against the two reads them instead.
+/// Taken mutably, so what only counts a job's progress against the two reads
+/// them instead.
 #[derive(SystemParam)]
 pub struct Caches<'w> {
     clips: ResMut<'w, ClipCache>,
@@ -27,6 +28,22 @@ pub struct Caches<'w> {
 }
 
 impl Caches<'_> {
+    /// Both caches as the client's queue asks them, which marks neither
+    /// changed.
+    pub fn kept(&self) -> Kept<'_> {
+        Kept {
+            clips: &self.clips,
+            translations: &self.translations,
+        }
+    }
+
+    /// Takes up what another langdu has written and cleared since the two
+    /// were read.
+    pub fn catch_up(&mut self) {
+        self.clips.catch_up();
+        self.translations.catch_up();
+    }
+
     /// Forgets everything one sentence has been given.
     pub fn forget(&mut self, sentence: &str) {
         self.clips.forget(sentence);

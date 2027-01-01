@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 use web_time::SystemTime;
 
-use crate::client::files::{PARTIAL, modified, write_bytes};
+use crate::client::files::{PARTIAL, exists, modified, write_bytes};
 use crate::common::clip::opus;
 use crate::common::naming::named;
 
@@ -43,8 +43,9 @@ const ABANDONED: Duration = Duration::from_hours(1);
 pub(super) struct Store {
     /// Where files are kept between sessions, if they are.
     dir: Option<PathBuf>,
-    /// What that directory holds, read once. Asking the filesystem instead
-    /// would be a syscall on every frame of every sentence.
+    /// What that directory held when it was last read, and what was written
+    /// here since. Asking the filesystem instead would be a syscall on every
+    /// frame of every sentence.
     stored: HashSet<u64>,
     extension: &'static str,
 }
@@ -53,15 +54,27 @@ impl Store {
     /// The files under `dir` called `extension`, or none and nowhere to put
     /// one without a directory.
     pub(super) fn open(dir: Option<PathBuf>, extension: &'static str) -> Self {
-        let stored = dir
-            .as_deref()
-            .map(|dir| stored_in(dir, extension))
-            .unwrap_or_default();
-        Self {
+        let mut store = Self {
             dir,
-            stored,
+            stored: HashSet::new(),
             extension,
+        };
+        store.catch_up();
+        store
+    }
+
+    /// Reads the directory again, for what another langdu has written and
+    /// cleared since.
+    pub(super) fn catch_up(&mut self) {
+        if let Some(dir) = self.dir.as_deref() {
+            self.stored = stored_in(dir, self.extension);
         }
+    }
+
+    /// Whether a file is there under `name` that this does not hold, as one
+    /// another langdu wrote since is. Asks the filesystem.
+    pub(super) fn has_missed(&self, name: u64) -> bool {
+        !self.holds(name) && self.file(name).is_some_and(|at| exists(&at))
     }
 
     /// Whether a file is kept under `name`.
@@ -169,9 +182,8 @@ impl Deposits {
 /// under.
 ///
 /// Sweeps what an interrupted write left behind as it goes, on the walk it
-/// was making anyway: the directory is read once a session per kind, and an
-/// import copying a book's worth of clips is long enough to be killed part
-/// way through one.
+/// was making anyway: an import copying a book's worth of clips is long
+/// enough to be killed part way through one.
 fn stored_in(dir: &Path, extension: &str) -> HashSet<u64> {
     let suffix = format!(".{extension}");
     let mut stored = HashSet::new();

@@ -66,6 +66,18 @@ impl TranslationCache {
         self.held.contains_key(sentence) || self.store.holds(self.fingerprint(sentence))
     }
 
+    /// Whether another langdu has translated `sentence` since the directory
+    /// was read. Asks the filesystem, so not for every frame.
+    pub(in crate::client) fn has_missed(&self, sentence: &str) -> bool {
+        self.store.has_missed(self.fingerprint(sentence))
+    }
+
+    /// Reads the directory again, for what another langdu has translated and
+    /// cleared since.
+    pub fn catch_up(&mut self) {
+        self.store.catch_up();
+    }
+
     /// The English of `sentence`, if it is in hand.
     ///
     /// Memory alone, so that whatever draws this touches no file and takes

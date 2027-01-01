@@ -129,6 +129,18 @@ impl ClipCache {
             || self.store.holds(self.fingerprint(sentence))
     }
 
+    /// Whether another langdu has spoken `sentence` since the directory was
+    /// read. Asks the filesystem, so not for every frame.
+    pub(in crate::client) fn has_missed(&self, sentence: &str) -> bool {
+        self.store.has_missed(self.fingerprint(sentence))
+    }
+
+    /// Reads the directory again, for what another langdu has spoken and
+    /// cleared since.
+    pub fn catch_up(&mut self) {
+        self.store.catch_up();
+    }
+
     /// The clip that reads `sentence`, ready for the sink.
     ///
     /// Memory first, then disk, which is then held in memory. A file that

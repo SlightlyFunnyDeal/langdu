@@ -2,6 +2,7 @@
 
 mod following;
 mod lapsed;
+mod shared;
 mod translating;
 
 use crate::client::queue::job::sentences_of;
