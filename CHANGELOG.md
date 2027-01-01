@@ -6,6 +6,25 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- In a terminal that can show pictures, a book's are drawn in real pixels
+  instead of coloured blocks. This works with sixel, kitty's and iTerm2's
+  pictures, and inside tmux when the terminal around it has sixel. While a popup
+  or a notice covers part of a picture, the picture is in blocks.
+- The browser version draws pictures in real pixels too.
+- A web article is opened and saved with its pictures. It waits up to 5 seconds
+  for them, then opens without those that have not come. An article saved before
+  has none until it is fetched again, and turning Pictures off in the settings
+  fetches none. The browser version shows only the pictures a site lets other
+  pages read, which most news sites do not.
+
+### Fixed
+
+- Pictures keep their shape. They were drawn a quarter too tall in the window, a
+  third too tall in the browser, and stretched in a terminal whose characters
+  are not twice as tall as they are wide.
+
 ## [0.2.1] - 2026-12-27
 
 ### Added

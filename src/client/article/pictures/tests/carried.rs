@@ -1,11 +1,14 @@
 //! The pictures a kept article carries, read back out of its copy.
 
+use std::io::Cursor;
+
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 
 use crate::client::article::read_kept;
 use crate::client::fixtures::png;
 use crate::common::naming::book_name;
+use crate::epub::{Credits, Narration, Narrator, read_book, write_book};
 use crate::reader::{BlockKind, Book};
 
 /// The copy of an article of four paragraphs, with `between` after the
@@ -108,4 +111,30 @@ fn pictures_with_no_text_are_no_article() {
     let picture = img("image/png", &png(300, 200));
 
     assert!(read_kept(&format!("<html><body>{picture}</body></html>")).is_err());
+}
+
+/// An article written out as an EPUB has its pictures in it.
+#[test]
+fn an_exported_article_carries_its_pictures() {
+    let bytes = png(300, 200);
+    let book = read(&copy(&img("image/png", &bytes), ""));
+    let credits = Credits {
+        narrator: Narrator {
+            speaker: "speaker".to_owned(),
+            checkpoint: "checkpoint".to_owned(),
+        },
+        translator: None,
+    };
+
+    let mut epub = Vec::new();
+    let unread = |_: &str| None::<Narration>;
+    write_book(book, &credits, unread, &mut epub).expect("the book is written");
+    let again = read_book(Cursor::new(epub)).expect("the book reads back");
+
+    assert_eq!(again.images.len(), 1);
+    assert_eq!(again.images[0].bytes, bytes);
+    let BlockKind::Image { href, .. } = &again.chapters[0].blocks[3].kind else {
+        panic!("{:?} is no picture", again.chapters[0].blocks[3]);
+    };
+    assert_eq!(again.images[0].href, *href);
 }

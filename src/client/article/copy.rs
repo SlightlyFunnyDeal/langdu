@@ -67,8 +67,8 @@ fn head_in(document: &Document) -> (String, Option<String>) {
 
 /// The book a kept article reads as: its body walked for headings,
 /// paragraphs, list items, quotations and the pictures it carries, with the
-/// headline put back first, and for the pages it links to; its site and time of publication from its
-/// head, else from its address.
+/// headline put back first, and for the pages it links to; its site and time
+/// of publication from its head, else from its address.
 ///
 /// # Errors
 ///

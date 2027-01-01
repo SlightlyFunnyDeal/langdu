@@ -227,7 +227,7 @@ pub struct Settings {
     /// `card_reading`: what the card shows of a word's reading.
     pub card_reading: CardReading,
     /// `pictures`: whether a book's pictures are drawn, rather than marked
-    /// by what they show.
+    /// by what they show, and a web article's are fetched with it.
     pub pictures: bool,
     /// `picture_pause`: whether the voice rests on a page that holds only a
     /// picture, rather than turning past it.
