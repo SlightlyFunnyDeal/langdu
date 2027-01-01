@@ -18,9 +18,8 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
-use web_time::SystemTime;
 
-use crate::client::files::{PARTIAL, exists, modified, write_bytes};
+use crate::client::files::{PARTIAL, exists, modified, write_shared};
 use crate::common::clip::opus;
 use crate::common::naming::named;
 
@@ -104,7 +103,7 @@ impl Store {
 
     /// Keeps `bytes` under `name`, which is held only if they were written.
     pub(super) fn write(&mut self, name: u64, bytes: &[u8]) {
-        if self.file(name).is_some_and(|at| write_bytes(&at, bytes)) {
+        if self.file(name).is_some_and(|at| write_shared(&at, bytes)) {
             self.claim(name);
         }
     }
@@ -204,7 +203,7 @@ fn stored_in(dir: &Path, extension: &str) -> HashSet<u64> {
 /// that does not say when it was written, or says a time to come, was not.
 fn is_abandoned(at: &Path) -> bool {
     modified(at)
-        .and_then(|written| SystemTime::now().duration_since(written).ok())
+        .and_then(|written| written.elapsed().ok())
         .is_some_and(|age| age > ABANDONED)
 }
 

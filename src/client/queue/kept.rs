@@ -54,24 +54,25 @@ mod tests {
         let clips = ClipCache::default();
         let opened = || TranslationCache::on_disk(Some(dir.clone()), "translator".to_owned());
         let (mut ours, mut theirs) = (opened(), opened());
-        let asked = vec!["你好。".to_owned()];
+        let sentences = vec!["你好。".to_owned()];
+        let anew = Batch::Retranslate(sentences.clone());
+        let asked = Batch::Translate(sentences);
         let is_behind = |translations: &TranslationCache, batch: &Batch| {
-            let clips = &clips;
             Kept {
-                clips,
+                clips: &clips,
                 translations,
             }
             .is_behind(batch)
         };
-        assert!(!is_behind(&ours, &Batch::Translate(asked.clone())));
+        assert!(!is_behind(&ours, &asked));
 
         theirs.insert("你好。".to_owned(), "Hello.".to_owned());
 
-        assert!(is_behind(&ours, &Batch::Translate(asked.clone())));
-        assert!(!is_behind(&ours, &Batch::Retranslate(asked.clone())));
+        assert!(is_behind(&ours, &asked));
+        assert!(!is_behind(&ours, &anew));
         ours.catch_up();
         assert!(ours.holds("你好。"), "it was not taken up");
-        assert!(!is_behind(&ours, &Batch::Translate(asked)));
+        assert!(!is_behind(&ours, &asked));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

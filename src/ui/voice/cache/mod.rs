@@ -19,8 +19,8 @@ pub struct TranslationCache(pub crate::client::cache::TranslationCache);
 /// Both caches, for what changes the two without caring which kind of thing a
 /// sentence has been given: a clear, an import, and catching up with the disk.
 ///
-/// Taken mutably, so what only counts a job's progress against the two reads
-/// them instead.
+/// Taken mutably; what only reads the two takes
+/// [`Kept`](crate::ui::queue::kept::Kept).
 #[derive(SystemParam)]
 pub struct Caches<'w> {
     clips: ResMut<'w, ClipCache>,

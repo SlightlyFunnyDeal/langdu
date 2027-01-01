@@ -7,13 +7,15 @@ use std::sync::mpsc::Sender;
 
 use crate::epub::Imported;
 
-use super::{Deposited, Found, landing, told};
+use super::round_trip::narrated_book;
+use super::{Deposited, Found, Importing, landing, told};
 use crate::ui::app::Session;
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::queue::tasks::{TaskKind, Tasks};
 use crate::ui::test_harness::{
-    confirm, fixture_book, fixture_clip, fixture_narrator, fixture_translations, headless_app,
-    headless_session_app, jobs_screen, read_text, run_command, settle, temp_dir,
+    confirm, fixture_book, fixture_clip, fixture_narrator, fixture_spoken, fixture_translations,
+    headless_app, headless_session_app, jobs_screen, read_text, run_command, settle, temp_dir,
+    until_gone,
 };
 use crate::ui::voice::cache::{ClipCache, TranslationCache};
 use rust_i18n::t;
@@ -316,5 +318,30 @@ fn clearing_everything_mid_import_claims_nothing_it_deleted() {
     assert!(heard.iter().all(Result::is_err), "it is still heard");
     assert!(!app.world().contains_resource::<super::Importing>());
     assert_eq!(cells(&app)[2], t!("jobs.status.cancelled"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// What another langdu has spoken since this one opened is this one's too, and
+/// the book's own audio does not write over it.
+#[test]
+fn an_import_leaves_what_another_langdu_has_spoken_since() {
+    let dir = temp_dir("import-shared");
+    let at = narrated_book(&dir);
+    let kept = dir.join("clips");
+    let opened =
+        || crate::client::cache::ClipCache::on_disk(Some(kept.clone()), "vivian".to_owned());
+    let mut app = headless_app();
+    app.insert_resource(ClipCache(opened()));
+    opened().insert("第一句。".to_owned(), fixture_spoken(&[0.25; 2400]));
+    let only = std::fs::read_dir(&kept).expect("the clips").next();
+    let theirs = only.expect("their clip").expect("it is read").path();
+    let spoken = std::fs::read(&theirs).expect("their clip");
+
+    app.insert_resource(super::Narration { from: Some(at) });
+    app.update();
+    until_gone::<Importing>(&mut app);
+
+    assert!(app.world().resource::<ClipCache>().holds("第二句。"));
+    assert!(std::fs::read(&theirs).expect("their clip") == spoken);
     let _ = std::fs::remove_dir_all(&dir);
 }

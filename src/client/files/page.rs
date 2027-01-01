@@ -259,6 +259,11 @@ pub(crate) fn write_bytes(at: &Path, bytes: &[u8]) -> bool {
     write_whole(at, bytes).is_ok()
 }
 
+/// Writes a file as [`write_bytes`] does, a page having its files to itself.
+pub(crate) fn write_shared(at: &Path, bytes: &[u8]) -> bool {
+    write_bytes(at, bytes)
+}
+
 /// Writes `bytes` at `at`. A browser that refuses to keep them says so later,
 /// to the page.
 ///

@@ -216,6 +216,24 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// A text cleared here is cleared of what another langdu made of it since.
+    #[test]
+    fn a_forgotten_sentence_takes_another_session_s_english_with_it() {
+        let (dir, mut ours) = reopened("translation-forgotten-theirs");
+        let mut theirs = TranslationCache::on_disk(Some(dir.clone()), "qwen3-0.6b".to_owned());
+        theirs.insert("再見。".to_owned(), "Goodbye.".to_owned());
+
+        ours.forget("再見。");
+
+        let after = TranslationCache::on_disk(Some(dir.clone()), "qwen3-0.6b".to_owned());
+        assert!(
+            !after.holds("再見。"),
+            "the other session's English was left"
+        );
+        assert!(after.holds(SENTENCE), "it took another sentence's too");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// A file is named by a hash, so nothing can say which translator it
     /// answers for: clearing the cache clears the directory.
     #[test]

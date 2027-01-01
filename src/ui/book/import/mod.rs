@@ -45,9 +45,7 @@ use rust_i18n::t;
 
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::queue::tasks::{TaskId, TaskKind, TaskStatus, Tasks};
-use crate::ui::voice::cache::{
-    Caches, ClipCache, Deposited, Depositor, TranslationCache, TranslationDepositor,
-};
+use crate::ui::voice::cache::{Caches, Deposited, Depositor, TranslationDepositor};
 
 /// What the thread says as it goes.
 enum Landed {
@@ -111,7 +109,7 @@ impl Importing {
 /// Nothing is started for a book that names none.
 pub fn start_import(
     narration: Res<Narration>,
-    (clips, translations): (Res<ClipCache>, Res<TranslationCache>),
+    mut caches: Caches,
     (running, mut tasks): (Option<Res<Importing>>, ResMut<Tasks>),
     mut commands: Commands,
 ) {
@@ -124,7 +122,10 @@ pub fn start_import(
     let Some(from) = narration.from.clone() else {
         return;
     };
-    let (clips, english) = (clips.depositor(), translations.depositor());
+    // What another langdu has of this book need not be read out of it again.
+    caches.catch_up();
+    let kept = caches.kept();
+    let (clips, english) = (kept.clips.depositor(), kept.translations.depositor());
     let (task, stop) = tasks.start_stoppable(TaskKind::Import { from: from.clone() });
     let (says, heard) = wake::channel();
     let started = background::start("langdu-import", move || {

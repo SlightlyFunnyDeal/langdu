@@ -195,6 +195,40 @@ fn what_another_langdu_made_since_is_not_asked_for_again() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// With nothing left to ask, the export is over on the turn it finds that out,
+/// and its chapters are still reported.
+#[test]
+fn a_book_another_langdu_made_whole_is_finished_without_a_pass() {
+    let book = fixture_book(&CHAPTERS);
+    let (mut speech, double) = Speech::doubled(WIDTH);
+    let responder = Responder::start(double, Translating::Answers);
+    let dir = temp_dir("headless-shared-whole");
+    let opened = || ClipCache::on_disk(Some(dir.clone()), "voice".to_owned());
+    let (mut clips, mut theirs) = (opened(), opened());
+    let (_, mut translations) = caches();
+    let tone = fixture_tone(SAMPLE_RATE as usize / 10, 440.0);
+    for sentence in ["今天天氣很好。", "你好世界。", "我很好。", "他也好。"] {
+        theirs.insert(sentence.to_owned(), fixture_spoken(&tone));
+    }
+    let mut told = Vec::new();
+
+    drive(
+        &book,
+        &mut speech,
+        (&mut clips, &mut translations),
+        false,
+        |progress| told.push(progress),
+    )
+    .expect("the voice answered");
+
+    assert!(responder.asked(speech).is_empty(), "the voice was asked");
+    assert_eq!(
+        told,
+        ["第1章", "第2章"].map(|title| Progress::Finished(title.to_owned()))
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A translator that goes takes its chapters with it, and the voice still
 /// speaks the book.
 #[test]
