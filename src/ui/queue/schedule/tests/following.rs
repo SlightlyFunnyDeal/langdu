@@ -6,11 +6,12 @@ use bevy_ecs::system::RunSystemOnce;
 use crate::client::settings::Setting;
 use crate::ui::queue::jobs::{Job, JobId, JobKind, JobStatus, Jobs};
 use crate::ui::test_harness::{
-    answer_speech, change_setting, character, fixture_book, headless_book_app, press_key,
-    run_command, said, settle, voiced, without_translator,
+    answer_speech, change_setting, fixture_book, headless_book_app, run_command, said, settle,
+    voiced, without_translator,
 };
 use crate::ui::voice::cache::TranslationCache;
 use crate::ui::voice::transport::{Transport, Voice};
+use plurimus::testing::{character, press_key};
 
 use super::{FOUR_SENTENCES, TWO_SENTENCES};
 

@@ -17,9 +17,10 @@ use crate::ui::chrome::keys::Holder;
 use crate::ui::queue::jobs::JobStatus;
 use crate::ui::queue::tasks::{Task, Tasks};
 use crate::ui::test_harness::{
-    character, click_at, composed_frame, confirm, double_click_at, drawn_at, headless_app, holder,
-    is_open, opened_title, press_key, run_command, said, settle, task_rows, touch_on,
+    confirm, double_click_at, drawn_at, headless_app, holder, is_open, opened_title, run_command,
+    said, settle, task_rows, touch_on,
 };
+use plurimus::testing::{character, click, composed_frame, press_key};
 
 /// Where an item's page is: an address no test cans, so opening one fails at
 /// once.
@@ -156,7 +157,7 @@ fn a_second_click_opens_the_item_or_a_tap_on_the_one_in_hand() {
     let mut app = answered(&[("颱風登陸", 3)], &[("股市大漲", 1)]);
     opened(&mut app);
     let (x, y) = drawn_at(&app, "颱風登陸");
-    click_at(&mut app, x, y);
+    click(&mut app, x, y);
     assert!(is_open::<NewsRoot>(&mut app), "the first click opened it");
     double_click_at(&mut app, x, y);
     settle(&mut app);
@@ -167,10 +168,10 @@ fn a_second_click_opens_the_item_or_a_tap_on_the_one_in_hand() {
     touch_on(&mut app);
     opened(&mut app);
     let (x, y) = drawn_at(&app, "颱風登陸");
-    click_at(&mut app, x, y);
+    click(&mut app, x, y);
     settle(&mut app);
     assert!(is_open::<NewsRoot>(&mut app), "the first tap opened it");
-    click_at(&mut app, x, y);
+    click(&mut app, x, y);
     settle(&mut app);
     assert!(!is_open::<NewsRoot>(&mut app));
     assert!(is_seen(&app, "urn:颱風登陸"));

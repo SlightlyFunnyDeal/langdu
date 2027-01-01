@@ -9,8 +9,9 @@ use crate::ui::app::Session;
 use crate::ui::chrome::news::adding::{FeedAdding, NewsAddRoot};
 use crate::ui::settings::Preferences;
 use crate::ui::test_harness::{
-    fixture_session, harness_dictionaries, headless_session_app, line_with, paste, temp_dir,
+    fixture_session, harness_dictionaries, headless_session_app, line_with, temp_dir,
 };
+use plurimus::testing::send_paste;
 
 fn sources_shown(app: &App) -> Vec<String> {
     app.world()
@@ -166,7 +167,7 @@ fn a_follows_the_feed_a_sites_page_names() {
     press_key(&mut app, character('a'));
     settle(&mut app);
     assert_eq!(holder(&mut app), Holder::NewsAdd);
-    paste(&mut app, "https://city.example/");
+    send_paste(&mut app, "https://city.example/");
     press_key(&mut app, Key::Enter);
     for _ in 0..1000 {
         settle(&mut app);
@@ -205,7 +206,7 @@ fn an_address_already_followed_is_refused() {
 
     press_key(&mut app, character('a'));
     settle(&mut app);
-    paste(&mut app, &default_feeds()[0].url);
+    send_paste(&mut app, &default_feeds()[0].url);
     press_key(&mut app, Key::Enter);
     settle(&mut app);
 

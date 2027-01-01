@@ -6,7 +6,6 @@ use bevy_app::App;
 use bevy_ecs::prelude::With;
 use bevy_input::keyboard::Key;
 use plurimus::ratatui_core::style::Color;
-use plurimus::render::{FrameBuffer, TerminalRenderApp};
 use plurimus::text::TextInput;
 use plurimus::ui::ComputedWidgetArea;
 use plurimus::ui::style::UiTheme;
@@ -20,9 +19,12 @@ use crate::ui::chrome::theme::{Palette, Theme};
 use crate::ui::queue::queueing::AutoQueue;
 use crate::ui::settings::{Preferences, Screen};
 use crate::ui::test_harness::{
-    character, click_at, composed_frame, fixture_book, fixture_session, fixture_settings,
-    harness_dictionaries, headless_session_app, holder, is_open, is_opening, press_at, press_key,
-    press_shifted, release_at, run_command, said, settle, temp_dir,
+    fixture_book, fixture_session, fixture_settings, harness_dictionaries, headless_session_app,
+    holder, is_open, is_opening, run_command, said, settle, temp_dir,
+};
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{
+    character, click, composed_buffer, composed_frame, press_key, press_key_with,
 };
 
 /// An app whose settings are kept in `file`, the Settings open the way a
@@ -166,11 +168,7 @@ fn a_theme_picked_is_worn_at_once() {
     let stock = app.world().resource::<UiTheme>();
     assert_eq!(stock.focused, light.ui_theme().focused);
     let ground = light.ground.expect("light has a ground");
-    let frame = &app
-        .sub_app(TerminalRenderApp)
-        .world()
-        .resource::<FrameBuffer>()
-        .0;
+    let frame = composed_buffer(&app);
     assert!(frame.content.iter().all(|cell| cell.bg != Color::Reset));
     assert_eq!(frame.content[frame.content.len() - 1].bg, ground.bg);
 
@@ -374,7 +372,7 @@ fn tab_steps_through_the_rows_and_shift_tab_back() {
     press_key(&mut app, Key::Tab);
     press_key(&mut app, Key::Tab);
     assert_eq!(at(&app), Field::Tones);
-    press_shifted(&mut app, Key::Tab);
+    press_key_with(&mut app, Key::Tab, KeyModifiers::none().with_shift(true));
     assert_eq!(at(&app), Field::Theme);
     assert!(is_open::<SettingsRoot>(&mut app), "Tab left the settings");
     assert_eq!(settings(&app), &fixture_settings(), "the , was typed");
@@ -418,7 +416,7 @@ fn the_speed_row_steps_with_the_arrows_and_a_click() {
     let x = row[..row.rfind('›').expect("its faster arrow")]
         .chars()
         .count();
-    click_at(&mut app, x as u16, y as u16);
+    click(&mut app, x as u16, y as u16);
     settle(&mut app);
     assert_eq!(settings(&app).speed, speed(0.75));
     assert_eq!(read(&file).0.speed, speed(0.75));

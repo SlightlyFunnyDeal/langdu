@@ -212,9 +212,8 @@ mod tests {
 
     use super::titled;
     use crate::ui::book::opened::Opened;
-    use crate::ui::test_harness::{
-        composed_frame, fixture_book, headless_book_app, run_command, settle, voiced,
-    };
+    use crate::ui::test_harness::{fixture_book, headless_book_app, run_command, settle, voiced};
+    use plurimus::testing::composed_frame;
 
     /// The head's right names the place in the book, the chapter where
     /// there is more than one, and follows it; the keys to the news and the

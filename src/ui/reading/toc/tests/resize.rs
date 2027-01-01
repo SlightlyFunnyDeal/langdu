@@ -8,9 +8,8 @@ use plurimus::ui::scroll::ScrollOffset;
 
 use super::{chaptered, listed_at};
 use crate::ui::reading::toc::ContentsList;
-use crate::ui::test_harness::{
-    character, composed_frame, headless_book_app, press_key, settle, wheel_at,
-};
+use crate::ui::test_harness::{headless_book_app, settle};
+use plurimus::testing::{character, composed_frame, press_key, scroll_at};
 
 /// A resize keeps a list where it was scrolled, rather than sending it
 /// back to its top.
@@ -61,7 +60,7 @@ fn scrolled_by(notches: usize) -> (App, Rect, u16) {
     settle(&mut app);
     let list = listed_at(&mut app);
     for _ in 0..notches {
-        wheel_at(&mut app, list.x + 2, list.y + 1, true);
+        scroll_at(&mut app, list.x + 2, list.y + 1, 1);
     }
     settle(&mut app);
     let scrolled = offset(&mut app);

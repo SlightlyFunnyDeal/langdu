@@ -13,9 +13,11 @@ use bevy_input::keyboard::Key;
 use super::{SAVED_MARK, Saved, take_in};
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::test_harness::{
-    character, composed_frame, fixture_session, focused, headless_app, headless_app_over,
-    headless_session_app, press_key, press_shifted, read_text, said, settle,
+    fixture_session, focused, headless_app, headless_app_over, headless_session_app, read_text,
+    said, settle,
 };
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{character, composed_frame, press_key, press_key_with};
 
 const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";
 
@@ -59,7 +61,11 @@ fn a_part_in_focus_is_what_is_saved() {
     let mut app = headless_app_over(Arc::new(reader), None, fixture_session(None));
     read_text(&mut app, "天氣很好。");
     settle(&mut app);
-    press_shifted(&mut app, Key::ArrowRight);
+    press_key_with(
+        &mut app,
+        Key::ArrowRight,
+        KeyModifiers::none().with_shift(true),
+    );
     assert_eq!(focused(&app), Some("天"), "the fixture's word has no part");
 
     press_key(&mut app, character('s'));

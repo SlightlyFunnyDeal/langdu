@@ -8,12 +8,13 @@ use bevy_input::keyboard::Key;
 
 use crate::ui::reading::popup::Popup;
 use crate::ui::test_harness::{
-    answer_speech, character, focused_span, headless_app, headless_parts_app, page_index, popup,
-    press_alted, press_key, press_shifted, read_text, settle, speech_double, styled_page_rows,
-    voiced,
+    answer_speech, focused_span, headless_app, headless_parts_app, page_index, popup, read_text,
+    settle, speech_double, styled_page_rows, voiced,
 };
 use crate::ui::voice::playback::{Player, Playing, Progress};
 use crate::ui::voice::transport::{LEAD_IN, Transport};
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{character, press_key, press_key_with};
 
 use bevy_app::App;
 use std::time::Duration;
@@ -78,7 +79,11 @@ fn carrying_on_from_another_sentence_starts_there_instead() {
     answer_speech(&mut app);
     press_key(&mut app, character(' '));
 
-    press_alted(&mut app, Key::ArrowRight);
+    press_key_with(
+        &mut app,
+        Key::ArrowRight,
+        KeyModifiers::none().with_alt(true),
+    );
     press_key(&mut app, character(' '));
 
     assert_eq!(transport(&app).sentence, Some(1));
@@ -112,7 +117,11 @@ fn a_sentence_stride_moves_the_voice_while_it_is_reading() {
     press_key(&mut app, character(' '));
     answer_speech(&mut app);
 
-    press_alted(&mut app, Key::ArrowRight);
+    press_key_with(
+        &mut app,
+        Key::ArrowRight,
+        KeyModifiers::none().with_alt(true),
+    );
 
     assert_eq!(transport(&app).sentence, Some(1));
 }
@@ -443,7 +452,11 @@ fn carrying_on_from_a_part_starts_at_its_word() {
     let mut app = voiced(headless_parts_app());
     paused_and_stepped_back(&mut app, "很好天氣很好。", 1);
     let word = focused_span(&app).expect("a focus");
-    press_shifted(&mut app, Key::ArrowRight);
+    press_key_with(
+        &mut app,
+        Key::ArrowRight,
+        KeyModifiers::none().with_shift(true),
+    );
     let part = focused_span(&app).expect("a part");
     assert!(part.start > word.start, "a part past the word's start");
     let wanted = carried_on_from(&app, word.start);

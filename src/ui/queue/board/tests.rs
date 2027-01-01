@@ -15,10 +15,11 @@ use crate::ui::chrome::layout::CURSOR;
 use crate::ui::queue::jobs::{JobStatus, Jobs};
 use crate::ui::queue::tasks::Tasks;
 use crate::ui::test_harness::{
-    answer_speech, composed_frame, fixture_book, headless_app, headless_book_app, holder, is_open,
-    job_progress, jobs_screen, line_with, open_paste, paste, press_key, queue_text, run_command,
-    said, settle, translate_text, voiced,
+    answer_speech, fixture_book, headless_app, headless_book_app, holder, is_open, job_progress,
+    jobs_screen, line_with, open_paste, queue_text, run_command, said, settle, translate_text,
+    voiced,
 };
+use plurimus::testing::{composed_frame, press_key, send_paste};
 
 /// An empty queue says how to put something in it, rather than
 /// showing a header over nothing.
@@ -357,7 +358,7 @@ fn a_book_opened_over_the_jobs_closes_them() {
     let mut app = voiced(headless_app());
     jobs_screen(&mut app);
     open_paste(&mut app);
-    paste(&mut app, "你好。");
+    send_paste(&mut app, "你好。");
     run_command(&mut app, "import-load");
     settle(&mut app);
 

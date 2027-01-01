@@ -15,10 +15,11 @@ use crate::ui::book::kept::Copies;
 use crate::ui::book::trail::Trail;
 use crate::ui::chrome::news::NewsReach;
 use crate::ui::test_harness::{
-    chapter, character, choose_file, clear_shelved, fetching, fixture_session, focused,
-    headless_app, headless_session_app, open_saved_word, opened_title, press_key, said, settle,
-    shelved_file, temp_dir, until_gone,
+    chapter, choose_file, clear_shelved, fetching, fixture_session, focused, headless_app,
+    headless_session_app, open_saved_word, opened_title, said, settle, shelved_file, temp_dir,
+    until_gone,
 };
+use plurimus::testing::{character, press_key};
 
 const ARTICLE: &str = "https://news.example/typhoon";
 const LINKED: &str = "https://news.example/forecast";

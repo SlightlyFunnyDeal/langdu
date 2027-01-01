@@ -6,10 +6,11 @@ use super::{FIRST, TWO_SENTENCES, is_open, spaced, waiting};
 use crate::common::batch::Batch;
 use crate::ui::queue::jobs::{JobKind, Jobs};
 use crate::ui::test_harness::{
-    answer_speech, character, composed_frame, fixture_english, fixture_english_again, headless_app,
-    press_key, read_text, run_command, said, settle, speech_double, voiced, without_translator,
+    answer_speech, fixture_english, fixture_english_again, headless_app, read_text, run_command,
+    said, settle, speech_double, voiced, without_translator,
 };
 use crate::ui::voice::cache::TranslationCache;
+use plurimus::testing::{character, composed_frame, press_key};
 
 /// A text whose first sentence alone has English, as a book that carries
 /// some of its own.

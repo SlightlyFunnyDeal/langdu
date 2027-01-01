@@ -22,9 +22,10 @@ use crate::ui::chrome::overlay::Backdrop;
 use crate::ui::chrome::toast::TOAST_Z;
 use crate::ui::reading::layout::Orientation;
 use crate::ui::test_harness::{
-    character, click_at, composed_frame, drawn_cell, fixture_session, headless_app,
-    headless_app_over, page_index, placed_at, popup, press_key, read_text, settle, symbol_at,
+    drawn_cell, fixture_session, headless_app, headless_app_over, page_index, placed_at, popup,
+    read_text, settle, symbol_at,
 };
+use plurimus::testing::{character, click, composed_frame, press_key};
 
 /// Opens the popup and lets it place itself: it is spawned on one tick
 /// and anchored against the word on the next.
@@ -72,7 +73,7 @@ fn sized_app(size: TerminalSize, is_vertical: bool) -> App {
 
 /// The card opened on the word drawn at a cell, by a click on it.
 fn card_at(app: &mut App, (x, y): (u16, u16)) -> Rect {
-    click_at(app, x, y);
+    click(app, x, y);
     settle(app);
     open_popup(app);
     let card = popup(app).expect("the card stands");
@@ -366,7 +367,7 @@ fn in_columns_with_no_room_either_side_the_card_clears_its_word() {
         "no column stands where neither side fits"
     );
     for (x, y) in cramped {
-        click_at(&mut app, x, y);
+        click(&mut app, x, y);
         settle(&mut app);
         open_popup(&mut app);
         let card = popup(&mut app).expect("the card stands");
@@ -432,12 +433,12 @@ fn a_click_on_the_switchers_arrows_steps_through_the_dictionaries() {
     let mut app = shelved_app("好");
     open_popup(&mut app);
     let on = drawn_cell(&app, "›");
-    click_at(&mut app, on.0, on.1);
+    click(&mut app, on.0, on.1);
     settle(&mut app);
     assert!(composed_frame(&app).contains("2/2"));
 
     let back = drawn_cell(&app, "‹");
-    click_at(&mut app, back.0, back.1);
+    click(&mut app, back.0, back.1);
     settle(&mut app);
     assert!(composed_frame(&app).contains("1/2"));
 }

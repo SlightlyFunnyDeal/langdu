@@ -5,11 +5,12 @@ use crate::ui::book::library::Landing;
 use crate::ui::book::opened::Opened;
 use crate::ui::reading::page::Pages;
 use crate::ui::test_harness::{
-    answer_speech, character, fixture_book, focused, headless_book_app, page_index, press_key,
-    reading, run_command, settle, voiced,
+    answer_speech, fixture_book, focused, headless_book_app, page_index, reading, run_command,
+    settle, voiced,
 };
 use crate::ui::voice::playback::Player;
 use crate::ui::voice::transport::Transport;
+use plurimus::testing::{character, press_key};
 
 fn opened(app: &bevy_app::App) -> &Opened {
     app.world().resource::<Opened>()

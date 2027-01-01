@@ -3,9 +3,10 @@ use bevy_input::keyboard::Key;
 
 use crate::ui::reading::page::{Pages, View};
 use crate::ui::test_harness::{
-    chapter, character, fixture_book, focused, focused_span, headless_app, headless_book_app,
-    hold_key, page_index, press_key, read_text, run_command, said, settle,
+    chapter, fixture_book, focused, focused_span, headless_app, headless_book_app, hold_key,
+    page_index, read_text, run_command, said, settle,
 };
+use plurimus::testing::{character, press_key};
 
 /// Two lines of four words each on a 40-cell page.
 const VERSE: &str = "今天天氣很好\n你好世界";

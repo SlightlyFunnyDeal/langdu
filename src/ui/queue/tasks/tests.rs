@@ -19,9 +19,10 @@ use crate::ui::chrome::confirm::Confirm;
 use crate::ui::queue::board::BoardRow;
 use crate::ui::queue::jobs::Jobs;
 use crate::ui::test_harness::{
-    composed_frame, fetching, has_quit, headless_app, jobs_screen, opened_title, press_key,
-    queue_text, read_text, run_command, said, settle, task_rows, voiced,
+    fetching, has_quit, headless_app, jobs_screen, opened_title, queue_text, read_text,
+    run_command, said, settle, task_rows, voiced,
 };
+use plurimus::testing::{composed_frame, press_key};
 
 const URL: &str = "https://news.example/typhoon";
 

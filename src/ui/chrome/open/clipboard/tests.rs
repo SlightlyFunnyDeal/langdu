@@ -8,9 +8,8 @@ use bevy_app::App;
 use super::{Clipboard, ClipboardRead};
 use crate::ui::book::fetch::already;
 use crate::ui::queue::tasks::Tasks;
-use crate::ui::test_harness::{
-    composed_frame, fetching, headless_app, run_command, said, settle, until_gone,
-};
+use crate::ui::test_harness::{fetching, headless_app, run_command, said, settle, until_gone};
+use plurimus::testing::composed_frame;
 
 fn opened_from(copied: fn() -> Result<String, String>) -> App {
     let mut app = headless_app();

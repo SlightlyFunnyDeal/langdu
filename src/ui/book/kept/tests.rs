@@ -19,10 +19,11 @@ use crate::ui::book::opened::Opened;
 use crate::ui::chrome::news::NewsReach;
 use crate::ui::queue::tasks::Tasks;
 use crate::ui::test_harness::{
-    change_setting, character, choose_file, clear_shelved, composed_frame, confirm,
-    fixture_session, headless_session_app, open_overlay, press_key, read_text, reading,
-    run_command, said, settle, shelved_file, temp_dir, until_gone,
+    change_setting, choose_file, clear_shelved, confirm, fixture_session, headless_session_app,
+    open_overlay, read_text, reading, run_command, said, settle, shelved_file, temp_dir,
+    until_gone,
 };
+use plurimus::testing::{character, composed_frame, press_key};
 
 const URL: &str = "https://news.example/a?uid=3&pid=7";
 

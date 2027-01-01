@@ -5,23 +5,12 @@ use bevy_app::App;
 use plurimus::ratatui_core::buffer::{Buffer, Cell};
 use plurimus::ratatui_core::layout::Rect;
 use plurimus::ratatui_core::style::{Color, Modifier, Style};
-use plurimus::render::{FrameBuffer, TerminalRenderApp};
+use plurimus::testing::{composed_buffer, composed_frame};
 use plurimus::widget::UiArea;
 
 use crate::ui::chrome::layout::{Slot, fixed};
 use crate::ui::reading::page::View;
 use crate::ui::reading::state::Reading;
-
-/// The app's composed frame, one line of cell symbols per row.
-///
-/// A wide glyph fills two cells, and what the second one holds depends on
-/// who drew it: the page writes the empty symbol that marks a continuation,
-/// so its Chinese reads unbroken, while ratatui's own widgets leave a space
-/// there, so theirs reads with a gap between each character.
-pub fn composed_frame(app: &App) -> String {
-    let buffer = frame_buffer(app);
-    rows_in(buffer, buffer.area).join("\n")
-}
 
 /// The bottom row of the composed frame: the hints.
 ///
@@ -46,18 +35,9 @@ pub fn line_with<'a>(frame: &'a str, said: &str) -> &'a str {
     line.unwrap_or_else(|| panic!("no {said} in:\n{frame}"))
 }
 
-/// The frame the presenter would have written, straight out of the render
-/// sub-app.
-pub fn frame_buffer(app: &App) -> &Buffer {
-    &app.sub_app(TerminalRenderApp)
-        .world()
-        .resource::<FrameBuffer>()
-        .0
-}
-
 /// The symbol the composed frame holds at the cell `(x, y)`.
 pub fn symbol_at(app: &App, x: u16, y: u16) -> &str {
-    frame_buffer(app).cell((x, y)).map_or("", Cell::symbol)
+    composed_buffer(app).cell((x, y)).map_or("", Cell::symbol)
 }
 
 /// Where the app placed the widget in `slot`.
@@ -76,8 +56,13 @@ pub fn placed_at(app: &App, slot: Slot) -> Rect {
 /// The cells of the composed frame the page itself is drawn on, one line
 /// per row, which is what a test about the layout means by the frame: the
 /// chrome around it is not the page.
+///
+/// A wide glyph fills two cells, and what the second one holds depends on
+/// who drew it: the page writes the empty symbol that marks a continuation,
+/// so its Chinese reads unbroken, while ratatui's own widgets leave a space
+/// there, so theirs reads with a gap between each character.
 pub fn page_rows(app: &App) -> Vec<String> {
-    let buffer = frame_buffer(app);
+    let buffer = composed_buffer(app);
     rows_in(buffer, placed_at(app, Slot::Page).intersection(buffer.area))
 }
 
@@ -113,7 +98,7 @@ fn page_style_at(app: &App, byte: usize) -> Style {
             .into_iter()
             .find(|glyph| glyph.byte == Some(byte))
             .expect("the byte is drawn on this page");
-    let buffer = frame_buffer(app);
+    let buffer = composed_buffer(app);
     buffer
         .cell((area.x + glyph.position.x, area.y + glyph.position.y))
         .expect("a drawn cell")
@@ -123,7 +108,7 @@ fn page_style_at(app: &App, byte: usize) -> Style {
 /// The cells of `area` as a grid of style letters, `.` for the default
 /// style and a letter per distinct style beyond it.
 fn styled_rows(app: &App, area: Rect) -> Vec<String> {
-    let buffer = frame_buffer(app);
+    let buffer = composed_buffer(app);
     let area = area.intersection(buffer.area);
     let mut legend: Vec<Style> = Vec::new();
     (area.top()..area.bottom())

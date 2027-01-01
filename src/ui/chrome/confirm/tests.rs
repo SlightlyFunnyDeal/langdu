@@ -13,12 +13,12 @@ use crate::ui::chrome::keys::Holder;
 use crate::ui::chrome::layout::fixed;
 use crate::ui::queue::jobs::Jobs;
 use crate::ui::test_harness::{
-    LAST_CELL, answer_speech, character, click_at, composed_frame, has_quit, headless_app, holder,
-    is_asking, jobs_screen, press_key, queue_text, read_text, run_command, settle, symbol_at,
-    voiced,
+    LAST_CELL, answer_speech, has_quit, headless_app, holder, is_asking, jobs_screen, queue_text,
+    read_text, run_command, settle, symbol_at, voiced,
 };
 use crate::ui::voice::cache::ClipCache;
 use crate::ui::voice::transport::Transport;
+use plurimus::testing::{character, click, composed_frame, press_key};
 
 const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";
 const FIRST: &str = "今天天氣很好。";
@@ -158,7 +158,7 @@ fn a_question_covers_the_word_card() {
 fn a_click_outside_leaves_it_asking() {
     let mut app = asked_to_clear_all();
 
-    click_at(&mut app, LAST_CELL.0, LAST_CELL.1);
+    click(&mut app, LAST_CELL.0, LAST_CELL.1);
     settle(&mut app);
 
     assert!(is_asking(&app));
@@ -228,7 +228,7 @@ fn a_click_on_a_button_answers_with_it() {
     let mut app = asked_to_clear_all();
     let primary = fixed(button(&mut app, ConfirmButton::Primary).1);
 
-    click_at(&mut app, primary.x + 1, primary.y);
+    click(&mut app, primary.x + 1, primary.y);
     settle(&mut app);
 
     assert!(!is_asking(&app));

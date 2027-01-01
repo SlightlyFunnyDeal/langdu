@@ -5,9 +5,10 @@ use bevy_app::App;
 use crate::ui::book::pieces::{PieceDouble, Said as Heard};
 use crate::ui::chrome::toast::{Kind, Toasts};
 use crate::ui::test_harness::{
-    arriving, character, click_at, composed_frame, drawn_at, fetch_ended, headless_app, press_key,
-    read_text, settle, speech_double, voiced, without_voice,
+    arriving, drawn_at, fetch_ended, headless_app, read_text, settle, speech_double, voiced,
+    without_voice,
 };
+use plurimus::testing::{character, click, composed_frame, press_key};
 
 /// An app whose missing voice is a download 42% of the way in.
 fn fetching() -> (App, PieceDouble) {
@@ -52,7 +53,7 @@ fn a_missing_voice_is_offered_and_a_click_on_the_offer_fetches_it() {
     assert!(frame.contains("f 下 載  Qwen3"), "{frame}");
 
     let (x, y) = drawn_at(&app, "f 下");
-    click_at(&mut app, x, y);
+    click(&mut app, x, y);
     arriving(&mut app, 42);
 
     assert_eq!(standing(&app), ["正在下載 Qwen3，42%"]);
@@ -122,7 +123,7 @@ fn a_download_put_away_is_not_said_again_as_it_moves() {
     let (mut app, double) = fetching();
     settle(&mut app);
     let (x, y) = drawn_at(&app, "正在");
-    click_at(&mut app, x, y);
+    click(&mut app, x, y);
     settle(&mut app);
     assert_eq!(standing(&app), Vec::<String>::new(), "the click missed");
 

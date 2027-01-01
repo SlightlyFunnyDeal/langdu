@@ -8,9 +8,9 @@ use bevy_app::App;
 use crate::ui::app::Session;
 use crate::ui::settings::Preferences;
 use crate::ui::test_harness::{
-    character, fixture_session, harness_dictionaries, headless_session_app, press_key, said,
-    temp_dir,
+    fixture_session, harness_dictionaries, headless_session_app, said, temp_dir,
 };
+use plurimus::testing::{character, press_key};
 
 /// A reader whose settings are kept in `file`.
 fn reader_keeping(file: std::path::PathBuf) -> App {

@@ -14,10 +14,8 @@ use crate::ui::chrome::keys::Holder;
 use crate::ui::chrome::layout::fixed;
 use crate::ui::chrome::overlay::Pick;
 use crate::ui::chrome::toast::Toasts;
-use crate::ui::test_harness::{
-    character, click_at, composed_frame, headless_app, holder, press_key, run_command, settle,
-    wheel_at,
-};
+use crate::ui::test_harness::{headless_app, holder, run_command, settle};
+use plurimus::testing::{character, click, composed_frame, press_key, scroll_at};
 
 fn picked(app: &mut App) -> usize {
     let world = app.world_mut();
@@ -108,9 +106,9 @@ fn a_click_and_the_wheel_pick_a_row() {
     let mut lists = world.query_filtered::<&UiArea, With<DrawerList>>();
     let rows = fixed(*lists.single(world).expect("the list"));
 
-    click_at(&mut app, rows.x + 1, rows.y + 2);
+    click(&mut app, rows.x + 1, rows.y + 2);
     assert_eq!(picked(&mut app), 2);
-    wheel_at(&mut app, rows.x + 1, rows.y, true);
+    scroll_at(&mut app, rows.x + 1, rows.y, 1);
     assert_eq!(picked(&mut app), 3);
     assert_eq!(holder(&mut app), Holder::Messages);
 }

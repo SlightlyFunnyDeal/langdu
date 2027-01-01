@@ -8,9 +8,10 @@ use super::{Button, TOUCH_ROWS, buttons};
 use crate::ui::chrome::hints::{Press, hints_for};
 use crate::ui::chrome::layout::Slot;
 use crate::ui::test_harness::{
-    click_at, column_of, composed_frame, headless_app, holder, placed_at, popup, read_text,
-    run_command, settle, target_of, touch_on,
+    column_of, headless_app, holder, placed_at, popup, read_text, run_command, settle, target_of,
+    touch_on,
 };
+use plurimus::testing::{character, click, composed_frame, press_key};
 
 /// A reader holding everything a command could ask for.
 const EVERYTHING: CommandContext = CommandContext::EVERYTHING;
@@ -116,7 +117,7 @@ fn a_click_on_a_button_runs_it() {
     let button = target_of(&app, "dictionary-toggle");
     assert_eq!(button.height, TOUCH_ROWS);
 
-    click_at(&mut app, button.x + button.width / 2, button.y + 1);
+    click(&mut app, button.x + button.width / 2, button.y + 1);
     settle(&mut app);
     settle(&mut app);
 
@@ -131,7 +132,7 @@ fn a_click_on_the_settings_or_the_commands_opens_them() {
         let row = placed_at(&app, Slot::Hints).y;
         let at = column_of(&app, row, key).unwrap_or_else(|| panic!("{}", composed_frame(&app)));
 
-        click_at(&mut app, at, row);
+        click(&mut app, at, row);
         settle(&mut app);
 
         assert_eq!(holder(&mut app), opened, "{key}");
@@ -148,7 +149,7 @@ fn a_click_on_a_keyboard_hint_runs_it() {
         let row = placed_at(&app, Slot::Hints).y;
         let key = column_of(&app, row, "?").unwrap_or_else(|| panic!("{}", composed_frame(&app)));
 
-        click_at(&mut app, key + past_the_key, row);
+        click(&mut app, key + past_the_key, row);
         settle(&mut app);
 
         assert_eq!(
@@ -205,7 +206,7 @@ fn a_tap_on_a_way_in_runs_it() {
     let first_way_in = page.y + crate::ui::reading::welcome::WAYS_IN_TOP as u16;
     let x = page.x + page.width / 2;
 
-    click_at(&mut app, x, first_way_in);
+    click(&mut app, x, first_way_in);
     settle(&mut app);
 
     assert_eq!(holder(&mut app), Holder::Choosing);
@@ -223,7 +224,7 @@ fn the_last_way_in_opens_the_dictionaries() {
     let row = frame.lines().nth(usize::from(last_way_in));
     assert!(row.is_some_and(|row| row.contains("z ")), "{frame}");
 
-    click_at(&mut app, x, last_way_in);
+    click(&mut app, x, last_way_in);
     settle(&mut app);
 
     assert_eq!(holder(&mut app), Holder::Dictionaries);
@@ -300,13 +301,13 @@ fn the_play_button_follows_every_pause_and_resume() {
     };
     assert!(row(&app).contains('▶'), "{}", row(&app));
 
-    crate::ui::test_harness::press_key(&mut app, crate::ui::test_harness::character(' '));
+    press_key(&mut app, character(' '));
     crate::ui::test_harness::answer_speech(&mut app);
     settle(&mut app);
     assert!(row(&app).contains('⏸'), "playing: {}", row(&app));
 
     for _ in 0..2 {
-        crate::ui::test_harness::press_key(&mut app, crate::ui::test_harness::character(' '));
+        press_key(&mut app, character(' '));
         settle(&mut app);
         assert!(
             row(&app).contains('▶') && !row(&app).contains('⏸'),
@@ -314,7 +315,7 @@ fn the_play_button_follows_every_pause_and_resume() {
             row(&app)
         );
 
-        crate::ui::test_harness::press_key(&mut app, crate::ui::test_harness::character(' '));
+        press_key(&mut app, character(' '));
         settle(&mut app);
         assert!(row(&app).contains('⏸'), "let go: {}", row(&app));
     }
@@ -340,7 +341,7 @@ fn the_touch_row_ends_on_the_buttons_every_view_reaches() {
     let width = placed_at(&app, Slot::Hints).width;
     assert_eq!(help + 6, width, "{}", composed_frame(&app));
 
-    click_at(&mut app, settings, row);
+    click(&mut app, settings, row);
     settle(&mut app);
     assert_eq!(holder(&mut app), Holder::Settings);
 }

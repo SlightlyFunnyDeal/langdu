@@ -13,11 +13,9 @@ use crate::ui::chrome::palette::Palette;
 use crate::ui::chrome::palette::suggest::Suggestions;
 use crate::ui::chrome::settings::SettingsRoot;
 use crate::ui::chrome::theme::Theme;
-use crate::ui::test_harness::{
-    character, click_at, composed_frame, double_click_at, has_quit, headless_app, is_open,
-    press_key, said, settle, wheel_at,
-};
+use crate::ui::test_harness::{double_click_at, has_quit, headless_app, is_open, said, settle};
 use crate::ui::text::ELLIPSIS;
+use plurimus::testing::{character, click, composed_frame, press_key, scroll_at};
 
 fn opened() -> App {
     let mut app = headless_app();
@@ -105,7 +103,7 @@ fn a_click_picks_the_row_under_it() {
     let mut app = opened();
     let rows = rows_area(&mut app);
 
-    click_at(&mut app, rows.x + 1, rows.y + 2);
+    click(&mut app, rows.x + 1, rows.y + 2);
     assert_eq!(picked_at(&mut app), 2);
 
     press_key(&mut app, character('q'));
@@ -132,7 +130,7 @@ fn a_click_on_a_scrolled_list_keeps_the_rows_where_they_were() {
     let before = command_on(&composed_frame(&app), rows.y);
     assert!(before.is_some(), "{}", composed_frame(&app));
 
-    click_at(&mut app, rows.x + 1, rows.y);
+    click(&mut app, rows.x + 1, rows.y);
     settle(&mut app);
 
     // The pick was on the last row drawn, a screen less one under the first.
@@ -166,10 +164,10 @@ fn the_wheel_moves_the_pick() {
     let mut app = opened();
     let rows = rows_area(&mut app);
 
-    wheel_at(&mut app, rows.x + 1, rows.y, true);
-    wheel_at(&mut app, rows.x + 1, rows.y, true);
+    scroll_at(&mut app, rows.x + 1, rows.y, 1);
+    scroll_at(&mut app, rows.x + 1, rows.y, 1);
     assert_eq!(picked_at(&mut app), 2);
-    wheel_at(&mut app, rows.x + 1, rows.y, false);
+    scroll_at(&mut app, rows.x + 1, rows.y, -1);
     assert_eq!(picked_at(&mut app), 1);
 }
 

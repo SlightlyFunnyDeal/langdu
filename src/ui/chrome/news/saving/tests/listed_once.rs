@@ -6,7 +6,8 @@ use bevy_input::keyboard::Key;
 use crate::client::news::default_feeds;
 use crate::ui::chrome::news::tests::{answered, feed, fetched, opened, shown};
 use crate::ui::chrome::news::{News, NewsReach};
-use crate::ui::test_harness::{character, confirm, press_key, settle};
+use crate::ui::test_harness::{confirm, settle};
+use plurimus::testing::{character, press_key};
 
 use super::{TYPHOON, kept_typhoon, landed, picked, saved, typhoon_page};
 

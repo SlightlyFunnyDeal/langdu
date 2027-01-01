@@ -66,11 +66,12 @@ mod tests {
 
     use crate::client::settings::{Setting, Speed};
     use crate::ui::test_harness::{
-        answer_speech, change_setting, character, headless_app, press_alted, press_key, read_text,
-        said, settle, voiced,
+        answer_speech, change_setting, headless_app, read_text, said, settle, voiced,
     };
     use crate::ui::voice::playback::Player;
     use crate::ui::voice::transport::Transport;
+    use plurimus::input::KeyModifiers;
+    use plurimus::testing::{character, press_key, press_key_with};
 
     const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";
 
@@ -132,7 +133,11 @@ mod tests {
     #[test]
     fn a_loop_moves_with_the_sentence_keys() {
         let mut app = reading_with(&['A']);
-        press_alted(&mut app, Key::ArrowRight);
+        press_key_with(
+            &mut app,
+            Key::ArrowRight,
+            KeyModifiers::none().with_alt(true),
+        );
         answer_speech(&mut app);
         finish(&mut app);
 

@@ -7,7 +7,7 @@ use plurimus::render::TerminalRenderApp;
 
 use super::*;
 use crate::ui::reading::pictures::uncovered::{Uncovered, add_uncovered};
-use crate::ui::test_harness::press_key;
+use plurimus::testing::press_key;
 
 /// The reader on a page whose picture is as tall as the page lets it be,
 /// with what is uncovered being worked out.

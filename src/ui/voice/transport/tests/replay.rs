@@ -3,17 +3,21 @@
 use bevy_input::keyboard::Key;
 
 use super::{TWO_SENTENCES, transport};
-use crate::ui::test_harness::{
-    answer_speech, character, headless_app, press_alted, press_key, read_text, voiced,
-};
+use crate::ui::test_harness::{answer_speech, headless_app, read_text, voiced};
 use crate::ui::voice::playback::Player;
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{character, press_key, press_key_with};
 
 /// With nothing playing, `a` reads the sentence in focus.
 #[test]
 fn a_reads_the_focused_sentence() {
     let mut app = voiced(headless_app());
     read_text(&mut app, TWO_SENTENCES);
-    press_alted(&mut app, Key::ArrowRight);
+    press_key_with(
+        &mut app,
+        Key::ArrowRight,
+        KeyModifiers::none().with_alt(true),
+    );
 
     press_key(&mut app, character('a'));
 

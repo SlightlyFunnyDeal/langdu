@@ -85,12 +85,12 @@ mod tests {
     use crate::ui::book::export::Exporting;
     use crate::ui::queue::tasks::Tasks;
     use crate::ui::test_harness::{
-        answer_speech, character, focused, headless_app, press_key, queue_text, said, settle,
-        speech_double, voiced,
+        answer_speech, focused, headless_app, queue_text, said, settle, speech_double, voiced,
     };
     use crate::ui::voice::cache::ClipCache;
     use crate::ui::voice::playback::Playing;
     use crate::ui::voice::transport::Transport;
+    use plurimus::testing::{character, press_key};
     use rust_i18n::t;
 
     const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";

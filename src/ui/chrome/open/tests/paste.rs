@@ -5,9 +5,11 @@ use bevy_input::keyboard::Key;
 
 use super::{OpenDraft, PasteOverlay};
 use crate::ui::test_harness::{
-    LAST_CELL, character, click_at, composed_frame, has_quit, headless_app, is_opening, marked,
-    open_overlay, open_paste, paste, press_chord, press_key, reading, settle,
+    LAST_CELL, has_quit, headless_app, is_opening, marked, open_overlay, open_paste, reading,
+    settle,
 };
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{character, click, composed_frame, press_key, press_key_with, send_paste};
 
 fn is_pasting(app: &mut bevy_app::App) -> bool {
     crate::ui::test_harness::is_open::<PasteOverlay>(app)
@@ -19,11 +21,15 @@ fn is_pasting(app: &mut bevy_app::App) -> bool {
 fn the_load_chord_reads_nothing_outside_the_paste_box() {
     let mut app = headless_app();
     open_paste(&mut app);
-    paste(&mut app, "今天天氣很好。");
+    send_paste(&mut app, "今天天氣很好。");
     press_key(&mut app, Key::Escape);
     open_overlay(&mut app);
 
-    press_chord(&mut app, character('s'));
+    press_key_with(
+        &mut app,
+        character('s'),
+        KeyModifiers::none().with_ctrl(true),
+    );
 
     assert!(
         is_opening(&mut app),
@@ -36,7 +42,7 @@ fn the_load_chord_reads_nothing_outside_the_paste_box() {
 fn the_paste_box_takes_a_paste() {
     let mut app = headless_app();
     open_paste(&mut app);
-    paste(&mut app, "今天");
+    send_paste(&mut app, "今天");
     settle(&mut app);
 
     assert!(composed_frame(&app).contains("今 天"));
@@ -46,8 +52,12 @@ fn the_paste_box_takes_a_paste() {
 fn a_pasted_text_is_read_on_the_load_chord_and_the_box_closes() {
     let mut app = headless_app();
     open_paste(&mut app);
-    paste(&mut app, "今天天氣很好。");
-    press_chord(&mut app, character('s'));
+    send_paste(&mut app, "今天天氣很好。");
+    press_key_with(
+        &mut app,
+        character('s'),
+        KeyModifiers::none().with_ctrl(true),
+    );
 
     assert_eq!(reading(&app).document().text(), "今天天氣很好。");
     assert!(!is_pasting(&mut app));
@@ -57,11 +67,15 @@ fn a_pasted_text_is_read_on_the_load_chord_and_the_box_closes() {
 fn escape_keeps_what_was_being_read() {
     let mut app = headless_app();
     open_paste(&mut app);
-    paste(&mut app, "你好");
-    press_chord(&mut app, character('s'));
+    send_paste(&mut app, "你好");
+    press_key_with(
+        &mut app,
+        character('s'),
+        KeyModifiers::none().with_ctrl(true),
+    );
 
     open_paste(&mut app);
-    paste(&mut app, "世界");
+    send_paste(&mut app, "世界");
     press_key(&mut app, Key::Escape);
 
     assert!(!is_pasting(&mut app));
@@ -74,16 +88,20 @@ fn escape_keeps_what_was_being_read() {
 fn the_draft_is_kept_until_it_is_read() {
     let mut app = headless_app();
     open_paste(&mut app);
-    paste(&mut app, "今天");
+    send_paste(&mut app, "今天");
     press_key(&mut app, Key::Escape);
     open_paste(&mut app);
     assert!(composed_frame(&app).contains("今 天"), "Escape lost it");
 
-    click_at(&mut app, LAST_CELL.0, LAST_CELL.1);
+    click(&mut app, LAST_CELL.0, LAST_CELL.1);
     assert!(!is_pasting(&mut app), "the click outside left it");
     open_paste(&mut app);
-    paste(&mut app, "天氣");
-    press_chord(&mut app, character('s'));
+    send_paste(&mut app, "天氣");
+    press_key_with(
+        &mut app,
+        character('s'),
+        KeyModifiers::none().with_ctrl(true),
+    );
     assert_eq!(reading(&app).document().text(), "今天天氣");
 
     open_paste(&mut app);
@@ -109,8 +127,8 @@ fn q_types_into_the_paste_box_rather_than_quitting() {
 fn the_load_chord_on_enter_still_works() {
     let mut app = headless_app();
     open_paste(&mut app);
-    paste(&mut app, "世界");
-    press_chord(&mut app, Key::Enter);
+    send_paste(&mut app, "世界");
+    press_key_with(&mut app, Key::Enter, KeyModifiers::none().with_ctrl(true));
 
     assert_eq!(reading(&app).document().text(), "世界");
 }
@@ -124,10 +142,14 @@ fn a_click_inside_leaves_the_paste_box_holding_the_keyboard() {
     open_paste(&mut app);
     let inside = marked::<PasteOverlay>(&app);
     for (x, y) in [(inside.right() - 2, inside.y), (inside.x, inside.y + 1)] {
-        click_at(&mut app, x, y);
+        click(&mut app, x, y);
     }
     press_key(&mut app, character('q'));
-    press_chord(&mut app, character('s'));
+    press_key_with(
+        &mut app,
+        character('s'),
+        KeyModifiers::none().with_ctrl(true),
+    );
 
     assert!(!has_quit(&app), "the q quit");
     assert_eq!(reading(&app).document().text(), "q");

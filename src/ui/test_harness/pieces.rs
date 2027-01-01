@@ -8,10 +8,11 @@ use bevy_input::keyboard::Key;
 
 use crate::client::shelf::{Staged, stage};
 
-use super::{fixture_cedict, is_asking, press_key, settle, speech_double, temp_dir};
+use super::{fixture_cedict, is_asking, settle, speech_double, temp_dir};
 use crate::ui::book::pieces::{PieceDouble, Pieces, Said};
 use crate::ui::reading::welcome::Equipment;
 use crate::ui::voice::voicing::Voicing;
+use plurimus::testing::press_key;
 
 /// Qwen3's weights where the session reads it from.
 pub fn with_qwen3_fetched(app: &mut App, name: &str) -> PathBuf {

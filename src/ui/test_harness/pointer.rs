@@ -1,17 +1,16 @@
-//! The pointer as a terminal reports it, written into the message queue,
-//! and where what it is aimed at is drawn.
+//! Where what the pointer is aimed at is drawn, and the double click
+//! `plurimus::testing` lacks.
 
 use bevy_app::App;
-use bevy_ecs::prelude::{Component, In, With};
-use bevy_input::ButtonState;
-use plurimus::input::{KeyModifiers, MouseButton, TerminalInput};
-use plurimus::ratatui_core::layout::{Position, Rect};
+use bevy_ecs::prelude::{Component, With};
+use plurimus::ratatui_core::layout::Rect;
 use plurimus::terminal::TerminalSize;
+use plurimus::testing::{click, composed_frame};
 use plurimus::widget::UiArea;
 
 use plurimus::ui::ComputedWidgetArea;
 
-use super::{composed_frame, placed_at, symbol_at};
+use super::{placed_at, symbol_at};
 use crate::ui::chrome::hints::Press;
 use crate::ui::chrome::hints::bar::HintTargets;
 use crate::ui::chrome::layout::{Slot, fixed};
@@ -43,52 +42,11 @@ pub fn popup(app: &mut App) -> Option<Rect> {
     popups.iter(world).next().map(|area| area.0)
 }
 
-/// A left click on the cell at `(x, y)`, pressed and released, ticking
-/// after each; the press places the pointer, as a terminal's does.
-pub fn click_at(app: &mut App, x: u16, y: u16) {
-    press_at(app, x, y);
-    release_at(app, x, y);
-}
-
-/// The left button pressed on the cell at `(x, y)` and held, ticking.
-pub fn press_at(app: &mut App, x: u16, y: u16) {
-    button_at(app, Position::new(x, y), ButtonState::Pressed);
-}
-
-/// The held button let go of on the cell at `(x, y)`, ticking.
-pub fn release_at(app: &mut App, x: u16, y: u16) {
-    button_at(app, Position::new(x, y), ButtonState::Released);
-}
-
-fn button_at(app: &mut App, at: Position, state: ButtonState) {
-    app.world_mut()
-        .run_system_cached_with(write_click, (at, state))
-        .expect("the sink runs against the terminal plugin's resources");
-    app.update();
-}
-
-fn write_click(In((at, state)): In<(Position, ButtonState)>, mut input: TerminalInput) {
-    input.button(MouseButton::Left, state, at, KeyModifiers::default());
-}
-
 /// Two clicks on the cell at `(x, y)`, well inside the time that makes
 /// them one double click.
 pub fn double_click_at(app: &mut App, x: u16, y: u16) {
-    click_at(app, x, y);
-    click_at(app, x, y);
-}
-
-/// A notch of the wheel at `(x, y)`, down or up, ticking after it.
-pub fn wheel_at(app: &mut App, x: u16, y: u16, is_down: bool) {
-    let notch = if is_down { -1 } else { 1 };
-    app.world_mut()
-        .run_system_cached_with(write_wheel, (Position::new(x, y), notch))
-        .expect("the sink runs against the terminal plugin's resources");
-    app.update();
-}
-
-fn write_wheel(In((at, notch)): In<(Position, i32)>, mut input: TerminalInput) {
-    input.wheel(at, 0, notch, KeyModifiers::default());
+    click(app, x, y);
+    click(app, x, y);
 }
 
 /// The column on row `y` a run of `glyphs` starts at, matched glyph by

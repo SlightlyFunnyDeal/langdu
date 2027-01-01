@@ -5,10 +5,8 @@ use super::CardListRoot;
 use crate::ui::chrome::dictionaries::DictionariesRoot;
 use crate::ui::chrome::keys::Holder;
 use crate::ui::reading::popup::Popup;
-use crate::ui::test_harness::{
-    character, click_at, composed_frame, drawn_cell, holder, is_open, popup, press_key, read_text,
-    settle,
-};
+use crate::ui::test_harness::{drawn_cell, holder, is_open, popup, read_text, settle};
+use plurimus::testing::{character, click, composed_frame, press_key};
 
 /// The card open on 好, which CC-CEDICT and a second dictionary hold.
 fn card_on_good() -> App {
@@ -27,7 +25,7 @@ fn card_on_good() -> App {
 /// Opens the list with a click on the name on the card's foot.
 fn open_list(app: &mut App) {
     let (x, y) = drawn_cell(app, "C");
-    click_at(app, x, y);
+    click(app, x, y);
     settle(app);
     settle(app);
 }
@@ -75,7 +73,7 @@ fn a_click_on_a_dictionary_switches_the_card_to_it() {
     let mut app = card_on_good();
     open_list(&mut app);
     let (x, y) = drawn_cell(&app, "字");
-    click_at(&mut app, x, y);
+    click(&mut app, x, y);
     settle(&mut app);
     settle(&mut app);
 

@@ -36,9 +36,8 @@ use crate::ui::queue::jobs::Jobs;
 use crate::ui::queue::tasks::{TaskKind, Tasks};
 use crate::ui::reading::pictures::tests::{book_showing, decoded, halved};
 use crate::ui::settings::Preferences;
-use crate::ui::test_harness::fixture_book;
 use crate::ui::test_harness::{
-    change_setting, character, fixture_session, harness_dictionaries, has_quit, headless_app_on,
+    change_setting, fixture_book, fixture_session, harness_dictionaries, has_quit, headless_app_on,
     holder, run_command, settle, target_of, temp_dir,
 };
 use bevy_app::{PostStartup, PostUpdate, Startup, TaskPoolPlugin};
@@ -63,6 +62,7 @@ use plurimus::bevy_picking::pointer::{
     Location, PointerAction, PointerButton, PointerId, PointerInput,
 };
 use plurimus::bevy_ui_widgets::UiWidgetsPlugins;
+use plurimus::testing::character;
 use plurimus::ui::modal::ModalOpen;
 use plurimus::ui::node::ComputedNodeRect;
 use plurimus::widgets::file_picker;

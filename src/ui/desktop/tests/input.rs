@@ -14,10 +14,11 @@ use bevy_input::touch::TouchPhase;
 use bevy_math::Vec2;
 use bevy_window::{Window, WindowRef};
 use plurimus::bevy_picking::pointer::{Location, PointerAction, PointerId, PointerInput};
+use plurimus::testing::character;
 use plurimus::text::TextEditor;
 
 use super::{
-    character, commit_in_window, key_in_window, primary_window, says, type_in_window, windowed,
+    commit_in_window, key_in_window, primary_window, says, type_in_window, windowed,
     windowed_reading,
 };
 use crate::ui::chrome::layout::Slot;

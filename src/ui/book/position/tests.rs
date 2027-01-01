@@ -4,11 +4,12 @@ use bevy_input::keyboard::Key;
 use super::*;
 use crate::client::fixtures::set_time;
 use crate::ui::test_harness::{
-    answer_speech, character, fixture_book, focused, focused_span, headless_reading_app, press_key,
-    read_text, run_command, settle, voiced,
+    answer_speech, fixture_book, focused, focused_span, headless_reading_app, read_text,
+    run_command, settle, voiced,
 };
 use crate::ui::voice::playback::Player;
 use crate::ui::voice::transport::Transport;
+use plurimus::testing::{character, press_key};
 
 /// A directory the process is the only writer of, so a test needs no
 /// environment and leaves nothing behind.

@@ -92,10 +92,12 @@ mod tests {
     use bevy_input::keyboard::Key;
 
     use crate::ui::test_harness::{
-        answer_speech, chapter, character, fixture_book, focused, headless_app, headless_book_app,
-        hold_under, page_index, press_alted, press_chord, press_key, read_text, voiced,
+        answer_speech, chapter, fixture_book, focused, headless_app, headless_book_app, hold_under,
+        page_index, read_text, voiced,
     };
     use crate::ui::voice::transport::Transport;
+    use plurimus::input::KeyModifiers;
+    use plurimus::testing::{character, press_key, press_key_with};
 
     const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";
 
@@ -126,9 +128,9 @@ mod tests {
             let mut app = app;
             read_text(&mut app, TWO_SENTENCES);
 
-            press_alted(&mut app, on.clone());
+            press_key_with(&mut app, on.clone(), KeyModifiers::none().with_alt(true));
             assert_eq!(focused(&app), Some("你好"), "{on:?}");
-            press_alted(&mut app, back.clone());
+            press_key_with(&mut app, back.clone(), KeyModifiers::none().with_alt(true));
             assert_eq!(focused(&app), Some("今天"), "{back:?}");
         }
     }
@@ -140,9 +142,17 @@ mod tests {
         let mut app = headless_app();
         read_text(&mut app, "日本人來了！\n」\n孩子不哭了。");
 
-        press_alted(&mut app, Key::ArrowRight);
+        press_key_with(
+            &mut app,
+            Key::ArrowRight,
+            KeyModifiers::none().with_alt(true),
+        );
         assert_eq!(focused(&app), Some("孩"));
-        press_alted(&mut app, Key::ArrowLeft);
+        press_key_with(
+            &mut app,
+            Key::ArrowLeft,
+            KeyModifiers::none().with_alt(true),
+        );
         assert_eq!(focused(&app), Some("日"));
     }
 
@@ -152,13 +162,25 @@ mod tests {
     #[test]
     fn alt_off_a_chapters_edge_steps_into_the_one_beside() {
         let mut app = headless_book_app(Some(fixture_book(&[TWO_SENTENCES, "再見。"])));
-        press_alted(&mut app, Key::ArrowRight);
+        press_key_with(
+            &mut app,
+            Key::ArrowRight,
+            KeyModifiers::none().with_alt(true),
+        );
         assert_eq!(focused(&app), Some("你好"));
 
-        press_alted(&mut app, Key::ArrowRight);
+        press_key_with(
+            &mut app,
+            Key::ArrowRight,
+            KeyModifiers::none().with_alt(true),
+        );
         assert_eq!((chapter(&app), focused(&app)), (1, Some("再")));
 
-        press_alted(&mut app, Key::ArrowLeft);
+        press_key_with(
+            &mut app,
+            Key::ArrowLeft,
+            KeyModifiers::none().with_alt(true),
+        );
         assert_eq!((chapter(&app), focused(&app)), (0, Some("你好")));
     }
 
@@ -168,14 +190,26 @@ mod tests {
     fn alt_off_a_chapters_edge_reads_on_into_the_one_beside() {
         let book = fixture_book(&[TWO_SENTENCES, "再見。"]);
         let mut app = voiced(headless_book_app(Some(book)));
-        press_alted(&mut app, Key::ArrowRight);
+        press_key_with(
+            &mut app,
+            Key::ArrowRight,
+            KeyModifiers::none().with_alt(true),
+        );
         press_key(&mut app, character(' '));
         answer_speech(&mut app);
 
-        press_alted(&mut app, Key::ArrowRight);
+        press_key_with(
+            &mut app,
+            Key::ArrowRight,
+            KeyModifiers::none().with_alt(true),
+        );
         assert_eq!((chapter(&app), reading_from(&app)), (1, Some(0)));
 
-        press_alted(&mut app, Key::ArrowLeft);
+        press_key_with(
+            &mut app,
+            Key::ArrowLeft,
+            KeyModifiers::none().with_alt(true),
+        );
         assert_eq!((chapter(&app), reading_from(&app)), (0, Some(1)));
     }
 
@@ -187,11 +221,19 @@ mod tests {
     #[test]
     fn alt_off_the_books_ends_stays() {
         let mut app = headless_book_app(Some(fixture_book(&[TWO_SENTENCES, "再見。"])));
-        press_alted(&mut app, Key::ArrowLeft);
+        press_key_with(
+            &mut app,
+            Key::ArrowLeft,
+            KeyModifiers::none().with_alt(true),
+        );
         assert_eq!((chapter(&app), focused(&app)), (0, Some("今天")));
 
         press_key(&mut app, character(']'));
-        press_alted(&mut app, Key::ArrowRight);
+        press_key_with(
+            &mut app,
+            Key::ArrowRight,
+            KeyModifiers::none().with_alt(true),
+        );
         assert_eq!((chapter(&app), focused(&app)), (1, Some("再")));
     }
 
@@ -203,9 +245,9 @@ mod tests {
             (pages_of_text(), Key::ArrowDown, Key::ArrowUp),
             (turned(pages_of_text()), Key::ArrowLeft, Key::ArrowRight),
         ] {
-            press_alted(&mut app, on.clone());
+            press_key_with(&mut app, on.clone(), KeyModifiers::none().with_alt(true));
             assert_eq!(page_index(&app), 1, "{on:?}");
-            press_alted(&mut app, back.clone());
+            press_key_with(&mut app, back.clone(), KeyModifiers::none().with_alt(true));
             assert_eq!(page_index(&app), 0, "{back:?}");
         }
     }
@@ -231,9 +273,9 @@ mod tests {
             ),
         ] {
             for (on, back) in pairs {
-                press_chord(&mut app, on.clone());
+                press_key_with(&mut app, on.clone(), KeyModifiers::none().with_ctrl(true));
                 assert_eq!(chapter(&app), 1, "{on:?}");
-                press_chord(&mut app, back.clone());
+                press_key_with(&mut app, back.clone(), KeyModifiers::none().with_ctrl(true));
                 assert_eq!(chapter(&app), 0, "{back:?}");
             }
         }

@@ -1,8 +1,7 @@
-//! Headless test support: the frame the presenter would have written, and
-//! input written straight into the message queue.
-//!
-//! Written against plurimus's public API before `plurimus::testing`
-//! existed; the overlap with it is kept here until langdu moves to it.
+//! Headless test support for what is langdu's own: the apps a test starts
+//! from, and what they show. Keys, clicks, pastes and the composed frame come
+//! from `plurimus::testing`; only held keys, bursts and double clicks, which it
+//! lacks, are here.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -14,7 +13,6 @@ use bevy_app::{App, AppExit, Last};
 use bevy_ecs::change_detection::DetectChanges;
 use bevy_ecs::prelude::{Component, MessageReader, Mut, ResMut, Resource, With};
 use bevy_ecs::system::SystemState;
-use plurimus::input::PasteMessage;
 use plurimus::terminal::TerminalSize;
 
 use crate::client::fetch::Fetchable;
@@ -50,24 +48,21 @@ mod speaking;
 mod tasks;
 
 pub use frame::{
-    composed_frame, frame_buffer, last_row, line_with, mark_of, page_mark_at, page_rows, placed_at,
-    styled_page_rows, symbol_at,
+    last_row, line_with, mark_of, page_mark_at, page_rows, placed_at, styled_page_rows, symbol_at,
 };
-use keys::press_under;
-pub use keys::{character, hold_key, hold_under, press_alted, press_burst, press_chord, press_key};
+pub use keys::{hold_key, hold_under, press_burst};
 
 pub use opening::{
     choose_file, clear_shelved, headless_parts_app, headless_start_app, is_drawn_in, is_opening,
-    open_overlay, open_paste, open_saved_word, opened_title, press_shifted, read_text,
-    shelved_file, style_of_glyph,
+    open_overlay, open_paste, open_saved_word, opened_title, read_text, shelved_file,
+    style_of_glyph,
 };
 pub use pieces::{
     agree, arriving, confirm, fetch_ended, fetch_started, staged_dictionary, with_qwen3_fetched,
     without_translator, without_voice,
 };
 pub use pointer::{
-    click_at, column_of, double_click_at, drawn_at, drawn_cell, marked, popup, press_at,
-    release_at, target_of, touch_on, wheel_at,
+    column_of, double_click_at, drawn_at, drawn_cell, marked, popup, target_of, touch_on,
 };
 
 pub use speaking::{answer_speech, fixture_english, fixture_english_again, speech_double, voiced};
@@ -354,12 +349,6 @@ pub fn focused(app: &App) -> Option<&str> {
     let reading = reading(app);
     let span = app.world().resource::<Focus>().span(reading)?;
     Some(reading.word(&span))
-}
-
-/// Writes a bracketed paste, as a terminal reports one, then ticks.
-pub fn paste(app: &mut App, text: &str) {
-    app.world_mut().write_message(PasteMessage(text.to_owned()));
-    app.update();
 }
 
 /// Asks for `line` the way the palette will, then ticks.

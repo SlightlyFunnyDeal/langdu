@@ -11,9 +11,9 @@ use crate::ui::chrome::theme::Palette;
 use crate::ui::chrome::theme::Theme;
 use crate::ui::settings::Preferences;
 use crate::ui::test_harness::{
-    character, click_at, composed_frame, focused, frame_buffer, headless_app, is_open, press_key,
-    read_text, run_command, said, settle,
+    focused, headless_app, is_open, read_text, run_command, said, settle,
 };
+use plurimus::testing::{character, click, composed_buffer, composed_frame, press_key};
 
 /// A stack rather than one slot: a second message must not take the
 /// first's place before it has been read.
@@ -153,7 +153,7 @@ fn a_click_ends_a_toast_and_escape_does_not() {
     let (row, col) = drawn_at(&frame, "clicked").expect("Escape ended it");
 
     let at = |n: usize| u16::try_from(n).expect("on the screen");
-    click_at(&mut app, at(col), at(row));
+    click(&mut app, at(col), at(row));
     settle(&mut app);
 
     assert!(!composed_frame(&app).contains("clicked"));
@@ -220,7 +220,7 @@ fn a_toast_shows_its_time_left_along_its_foot() {
 fn inked_foot(app: &bevy_app::App, said: &str) -> usize {
     let (row, _) = drawn_at(&composed_frame(app), said).expect("drawn");
     let ink = app.world().resource::<Theme>().ground.expect("a ground").fg;
-    let buffer = frame_buffer(app);
+    let buffer = composed_buffer(app);
     let foot = u16::try_from(row + 1).expect("on the screen");
     (0..buffer.area.width)
         .filter(|&x| buffer[(x, foot)].fg == ink && buffer[(x, foot)].symbol() != " ")
@@ -241,7 +241,7 @@ fn a_toast_over_an_overlay_ends_at_a_click() {
     let (row, col) = drawn_at(&frame, "over").expect("drawn over the overlay");
 
     let at = |n: usize| u16::try_from(n).expect("on the screen");
-    click_at(&mut app, at(col), at(row));
+    click(&mut app, at(col), at(row));
     settle(&mut app);
 
     assert!(!composed_frame(&app).contains("over"), "the toast stayed");

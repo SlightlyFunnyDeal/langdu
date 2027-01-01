@@ -67,9 +67,8 @@ mod tests {
     use crate::ui::reading::layout::syllables_over;
     use crate::ui::reading::page::Pages;
     use crate::ui::settings::Preferences;
-    use crate::ui::test_harness::{
-        character, composed_frame, headless_app, press_key, read_text, run_command, said,
-    };
+    use crate::ui::test_harness::{headless_app, read_text, run_command, said};
+    use plurimus::testing::{character, composed_frame, press_key};
 
     /// The readings the first page draws, by their pinyin.
     fn drawn_pinyin(app: &App) -> Vec<String> {

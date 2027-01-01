@@ -11,10 +11,10 @@ use crate::common::text::as_book;
 use crate::ui::chrome::news::ReadLater;
 use crate::ui::queue::jobs::{JobKind, JobStatus, Jobs};
 use crate::ui::test_harness::{
-    answer_speech, character, confirm, fetching, press_key, run_command, said, settle, temp_dir,
-    voiced,
+    answer_speech, confirm, fetching, run_command, said, settle, temp_dir, voiced,
 };
 use crate::ui::voice::cache::ClipCache;
+use plurimus::testing::{character, press_key};
 
 use super::{PAGE, SENTENCES, TITLE, saved_news, saved_news_in};
 

@@ -14,10 +14,12 @@ use super::*;
 use crate::ui::chrome::layout::CURSOR;
 use crate::ui::reading::page::Pages;
 use crate::ui::test_harness::{
-    character, click_at, composed_frame, double_click_at, focused, focused_span, headless_book_app,
-    line_with, press_alted, press_key, reading, run_command, settle, voiced, wheel_at,
+    double_click_at, focused, focused_span, headless_book_app, line_with, reading, run_command,
+    settle, voiced,
 };
 use crate::ui::text::ELLIPSIS;
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{character, click, composed_frame, press_key, press_key_with, scroll_at};
 
 mod language;
 mod resize;
@@ -212,8 +214,16 @@ fn the_list_rests_on_the_place_the_voice_is_reading() {
     press_key(&mut app, character(' '));
     assert!(rests_on(&mut app).contains("開 頭"));
 
-    press_alted(&mut app, Key::ArrowRight);
-    press_alted(&mut app, Key::ArrowRight);
+    press_key_with(
+        &mut app,
+        Key::ArrowRight,
+        KeyModifiers::none().with_alt(true),
+    );
+    press_key_with(
+        &mut app,
+        Key::ArrowRight,
+        KeyModifiers::none().with_alt(true),
+    );
 
     assert_eq!(focused_span(&app).map(|span| span.start), Some(0));
     assert!(rests_on(&mut app).contains("後 段"));
@@ -364,7 +374,7 @@ fn a_scrolled_list_is_clicked_where_it_is_drawn() {
     let top = opened.lines().nth(usize::from(list.y)).unwrap_or_default();
     assert!(top.contains("篇 00"), "it opened scrolled: {opened}");
     for _ in 0..5 {
-        wheel_at(&mut app, list.x + 2, list.y + 1, true);
+        scroll_at(&mut app, list.x + 2, list.y + 1, 1);
     }
     settle(&mut app);
     let frame = composed_frame(&app);
@@ -380,8 +390,7 @@ fn a_scrolled_list_is_clicked_where_it_is_drawn() {
         .parse()
         .expect("a chapter is drawn there");
 
-    click_at(&mut app, list.x + 4, list.y + 1);
-    click_at(&mut app, list.x + 4, list.y + 1);
+    double_click_at(&mut app, list.x + 4, list.y + 1);
 
     assert_eq!(app.world().resource::<Opened>().index(), drawn, "{frame}");
 }
@@ -394,7 +403,7 @@ fn a_double_click_opens_a_row_of_a_list_that_lost_the_keyboard() {
     press_key(&mut app, character('t'));
     settle(&mut app);
     let page = crate::ui::test_harness::placed_at(&app, crate::ui::chrome::layout::Slot::Page);
-    click_at(&mut app, page.x, page.y);
+    click(&mut app, page.x, page.y);
     let focused = app.world().resource::<InputFocus>().get();
     assert!(
         focused.is_none_or(|focused| app.world().get::<ContentsList>(focused).is_none()),
@@ -417,7 +426,7 @@ fn for_a_finger_one_tap_on_a_chapter_goes_there() {
     settle(&mut app);
     let list = listed_at(&mut app);
 
-    click_at(&mut app, list.x + 4, list.y + 1);
+    click(&mut app, list.x + 4, list.y + 1);
     settle(&mut app);
 
     assert_eq!(app.world().resource::<Opened>().index(), 1);
@@ -446,7 +455,7 @@ fn for_a_finger_the_go_button_presses_enter_into_the_list() {
         .map(|(rect, _)| *rect)
         .expect("a go button on the contents' row");
 
-    click_at(&mut app, go.x + 1, go.y + 1);
+    click(&mut app, go.x + 1, go.y + 1);
     settle(&mut app);
     settle(&mut app);
 

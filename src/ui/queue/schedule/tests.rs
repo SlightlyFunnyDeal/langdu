@@ -12,14 +12,15 @@ use crate::ui::book::opened::Opened;
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::queue::jobs::{Job, JobKind, JobStatus, Jobs};
 use crate::ui::test_harness::{
-    answer_speech, character, fixture_book, fixture_spoken, headless_app, headless_book_app,
-    press_alted, press_key, queue_text, read_text, run_command, settle, speech_double, touched,
-    voiced,
+    answer_speech, fixture_book, fixture_spoken, headless_app, headless_book_app, queue_text,
+    read_text, run_command, settle, speech_double, touched, voiced,
 };
 use crate::ui::voice::playback::Player;
 use crate::ui::voice::speech::{Speech, SpeechDouble, VoiceState};
 use bevy_app::App;
 use bevy_input::keyboard::Key;
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{character, press_key, press_key_with};
 
 const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";
 const FIRST: &str = "今天天氣很好。";
@@ -100,7 +101,11 @@ fn the_batch_leads_with_the_sentence_being_read() {
     press_key(&mut app, character(' '));
 
     for _ in 0..3 {
-        press_alted(&mut app, Key::ArrowRight);
+        press_key_with(
+            &mut app,
+            Key::ArrowRight,
+            KeyModifiers::none().with_alt(true),
+        );
     }
     answer_speech(&mut app);
 

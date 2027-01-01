@@ -17,11 +17,12 @@ use crate::ui::app::Session;
 use crate::ui::chrome::confirm::Confirm;
 use crate::ui::queue::tasks::Tasks;
 use crate::ui::test_harness::{
-    FIXTURE_TRANSLATOR, answer_speech, character, confirm, fixture_english, fixture_narrator,
-    fixture_translations, has_quit, headless_app, headless_session_app, press_key, queue_text,
-    read_text, run_command, said, settle, temp_dir, translate_text, until_gone, voiced,
+    FIXTURE_TRANSLATOR, answer_speech, confirm, fixture_english, fixture_narrator,
+    fixture_translations, has_quit, headless_app, headless_session_app, queue_text, read_text,
+    run_command, said, settle, temp_dir, translate_text, until_gone, voiced,
 };
 use crate::ui::voice::cache::ClipCache;
+use plurimus::testing::{character, press_key};
 use rust_i18n::t;
 
 /// Two sentences, so an export has something to pair and something to

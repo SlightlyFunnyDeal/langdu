@@ -10,9 +10,10 @@ use super::{RecentList, RecentRow};
 use crate::ui::chrome::keys::Holder;
 use crate::ui::chrome::open::RecentOverlay;
 use crate::ui::test_harness::{
-    character, choose_file, clear_shelved, click_at, composed_frame, confirm, headless_reading_app,
-    holder, is_open, open_overlay, press_key, reading, settle, shelved_file, temp_dir,
+    choose_file, clear_shelved, confirm, headless_reading_app, holder, is_open, open_overlay,
+    reading, settle, shelved_file, temp_dir,
 };
+use plurimus::testing::{character, click, composed_frame, press_key};
 
 /// Opens the books read before, by their key.
 pub(super) fn open_recent(app: &mut App) {
@@ -164,12 +165,12 @@ fn a_book_read_before_opens_on_a_second_click() {
     let world = app.world_mut();
     let mut lists = world.query_filtered::<&ComputedWidgetArea, With<RecentList>>();
     let list = lists.single(world).expect("the list is spawned").0;
-    click_at(&mut app, list.x + 2, list.y + 1);
+    click(&mut app, list.x + 2, list.y + 1);
     settle(&mut app);
     assert!(is_open::<RecentOverlay>(&mut app), "one click opened it");
     assert_eq!(holder(&mut app), Holder::Recent);
 
-    click_at(&mut app, list.x + 2, list.y + 1);
+    click(&mut app, list.x + 2, list.y + 1);
     settle(&mut app);
     assert_eq!(reading(&app).document().text(), "你好世界。");
     assert!(!is_open::<RecentOverlay>(&mut app));

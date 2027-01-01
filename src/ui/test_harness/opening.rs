@@ -12,12 +12,13 @@ use plurimus::ratatui_core::buffer::Cell;
 use plurimus::ratatui_core::style::Style;
 
 use super::{
-    built_app, character, fixture_reader, fixture_session, frame_buffer, headless_app_over, holder,
-    paste, press_chord, press_key, press_under, settle, temp_dir,
+    built_app, fixture_reader, fixture_session, headless_app_over, holder, settle, temp_dir,
 };
 use crate::ui::app::Session;
 use crate::ui::chrome::keys::Holder;
 use crate::ui::chrome::open::{OpenOverlay, add_open_at_start};
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{character, composed_buffer, press_key, press_key_with, send_paste};
 
 /// The title of the book being read.
 pub fn opened_title(app: &App) -> &str {
@@ -53,7 +54,7 @@ pub fn headless_start_app(book: Option<Book>, session: Session) -> App {
 
 /// The style the composed frame draws the first `glyph` in.
 pub fn style_of_glyph(app: &App, glyph: &str) -> Option<Style> {
-    frame_buffer(app)
+    composed_buffer(app)
         .content
         .iter()
         .find(|cell| cell.symbol() == glyph)
@@ -87,14 +88,8 @@ pub fn open_paste(app: &mut App) {
 /// chord that reads it.
 pub fn read_text(app: &mut App, text: &str) {
     open_paste(app);
-    paste(app, text);
-    press_chord(app, character('s'));
-}
-
-/// A key under Shift: Shift's own key down, the key down and up under it,
-/// then Shift up, ticking after each, as a chord holds Ctrl.
-pub fn press_shifted(app: &mut App, key: Key) {
-    press_under(app, Key::Shift, key);
+    send_paste(app, text);
+    press_key_with(app, character('s'), KeyModifiers::none().with_ctrl(true));
 }
 
 /// Opens the first word of the list of saved words, and lets the focus land
@@ -135,7 +130,7 @@ pub fn clear_shelved(book: &Path) {
 pub fn choose_file(app: &mut App, book: &Path) {
     open_overlay(app);
     assert_eq!(holder(app), Holder::Choosing, "the picker has no keyboard");
-    paste(app, &book.display().to_string());
+    send_paste(app, &book.display().to_string());
     press_key(app, Key::Enter);
     settle(app);
 }

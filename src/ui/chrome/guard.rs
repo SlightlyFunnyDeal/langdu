@@ -89,7 +89,8 @@ impl TerminalWidget for TooSmall {
 mod tests {
     use plurimus::terminal::TerminalSize;
 
-    use crate::ui::test_harness::{composed_frame, headless_app, settle};
+    use crate::ui::test_harness::{headless_app, settle};
+    use plurimus::testing::composed_frame;
 
     fn at(size: TerminalSize) -> String {
         let mut app = headless_app();

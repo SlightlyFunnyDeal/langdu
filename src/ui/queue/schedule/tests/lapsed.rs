@@ -6,10 +6,11 @@ use bevy_app::App;
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::queue::jobs::{JobKind, JobStatus, Jobs};
 use crate::ui::test_harness::{
-    answer_speech, chapter, character, fixture_book, fixture_spoken, headless_book_app, press_key,
-    run_command, settle, voiced,
+    answer_speech, chapter, fixture_book, fixture_spoken, headless_book_app, run_command, settle,
+    voiced,
 };
 use crate::ui::voice::cache::ClipCache;
+use plurimus::testing::{character, press_key};
 
 use super::TWO_SENTENCES;
 

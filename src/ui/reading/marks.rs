@@ -254,9 +254,10 @@ mod tests {
     use crate::ui::chrome::theme::Theme;
     use crate::ui::reading::layout::{Laid, Orientation, paginate};
     use crate::ui::test_harness::{
-        answer_speech, character, headless_app, mark_of, page_mark_at, press_key, queue_text,
-        read_text, settle, voiced, without_voice,
+        answer_speech, headless_app, mark_of, page_mark_at, queue_text, read_text, settle, voiced,
+        without_voice,
     };
+    use plurimus::testing::{character, press_key};
 
     /// The page draws every cell it is given, the blanks between glyphs too,
     /// and leaves the ground it is drawn over as it was.

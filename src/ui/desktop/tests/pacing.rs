@@ -13,10 +13,11 @@ use crate::ui::desktop::{BUSY_WAIT, IDLE_WAIT, pace_frames};
 use crate::ui::queue::tasks::{TaskKind, Tasks};
 use crate::ui::reading::pictures::tests::{book_showing, chapter_with, halved, hearing};
 use crate::ui::test_harness::{
-    chapter, character, fixture_session, is_open, press_burst, run_command, settle, speech_double,
-    voiced, with_qwen3_fetched,
+    chapter, fixture_session, is_open, press_burst, run_command, settle, speech_double, voiced,
+    with_qwen3_fetched,
 };
 use crate::ui::voice::playback::Player;
+use plurimus::testing::character;
 
 /// The pace the frame ends on.
 fn paced(app: &mut bevy_app::App) -> UpdateMode {

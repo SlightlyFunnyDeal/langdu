@@ -8,10 +8,10 @@ use super::LinksRoot;
 use crate::ui::book::kept::Copies;
 use crate::ui::chrome::news::ReadLater;
 use crate::ui::test_harness::{
-    character, composed_frame, double_click_at, drawn_at, fetching, fixture_session,
-    headless_book_app, headless_session_app, is_open, opened_title, press_key, said, settle,
-    task_rows, temp_dir,
+    double_click_at, drawn_at, fetching, fixture_session, headless_book_app, headless_session_app,
+    is_open, opened_title, said, settle, task_rows, temp_dir,
 };
+use plurimus::testing::{character, composed_frame, press_key};
 
 /// A page nothing answers.
 const NOWHERE: &str = "http://127.0.0.1:9/next";
