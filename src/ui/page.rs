@@ -36,6 +36,7 @@ use crate::ui::chrome::open::{Opening, add_open_at_start};
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::chrome::words::land_on_word;
 use crate::ui::halves::draw_halves_again;
+use crate::ui::reading::pictures::PictureSizes;
 use crate::ui::reading::pictures::uncovered::uncover;
 use crate::ui::reading::saved::{Saved, take_in};
 use crate::ui::settings::{Preferences, SaidIn, Screen};
@@ -52,8 +53,8 @@ extern "C" {
     fn say_in(tag: &str);
     /// Leaves out of sight what of the canvas is beyond its `columns` by
     /// `rows` cells of `font` at `px`, which its renderer always clears to
-    /// black.
-    fn trim(columns: u16, rows: u16, font: &str, px: f32);
+    /// black. Answers how many times as tall as it is wide a cell is.
+    fn trim(columns: u16, rows: u16, font: &str, px: f32) -> f32;
     /// Gives the page the CSS `colour` for the role `name`.
     fn dress(name: &str, colour: &str);
     /// Names the tab after the book called `title`, or after the page alone
@@ -173,10 +174,12 @@ fn note_what_is_drawn(frame: Res<FrameBuffer>) {
     }
 }
 
-fn trim_the_canvas(canvas: Canvas) -> impl FnMut(Res<TerminalSize>) {
-    move |size| {
+/// Trims the canvas, and lays pictures out by its cells.
+fn trim_the_canvas(canvas: Canvas) -> impl FnMut(Res<TerminalSize>, ResMut<PictureSizes>) {
+    move |size, mut sizes| {
         if size.is_changed() {
-            trim(size.cols, size.rows, &canvas.font, canvas.px);
+            let cell = trim(size.cols, size.rows, &canvas.font, canvas.px);
+            PictureSizes::fit_cells(sizes.reborrow(), 1.0, cell);
         }
     }
 }

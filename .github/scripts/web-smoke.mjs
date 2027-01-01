@@ -206,9 +206,10 @@ const isPictured = `(async () => {
   const row = rows.findIndex((line) => line.includes('▀'));
   const placed = [picture.style.top, picture.style.height];
   const down = rows.filter((line) => line.includes('▀')).length;
+  const { width, height } = picture.getBoundingClientRect();
   const at = (x) => String(picture.getContext('2d').getImageData(x, picture.height / 2, 1, 1).data);
   return String(placed) === \`calc(\${row} * var(--down)),calc(\${down} * var(--down))\`
-    && at(10) === '255,0,0,255' && at(picture.width - 10) === '0,0,255,255';
+    && Math.abs(width / height / 2 - 1) < 0.1 && at(10) === '255,0,0,255' && at(picture.width - 10) === '0,0,255,255';
 })()`;
 
 await ask('Runtime.enable');

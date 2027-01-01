@@ -13,7 +13,8 @@ use image::{DynamicImage, ImageFormat, Rgba, RgbaImage};
 use plurimus::ratatui_core::style::Color;
 use plurimus::terminal::TerminalSize;
 
-use super::{Decoded, Decoding, LONGEST_KEPT, Pictures, decode, size_of};
+use super::uncovered::Shown;
+use super::{Decoded, Decoding, LONGEST_KEPT, PictureSizes, Pictures, decode, size_of};
 use crate::ui::book::opened::Opened;
 use crate::ui::test_harness::{
     change_setting, composed_frame, frame_buffer, headless_book_app, run_command, settle,
@@ -99,6 +100,29 @@ pub(crate) fn decoded(app: &mut bevy_app::App) {
 
 fn held(app: &bevy_app::App, href: &str) -> bool {
     app.world().resource::<Pictures>().get(href).is_some()
+}
+
+/// A picture is drawn in its own shape, whatever shape the screen's cells
+/// have; a size no cell has is passed over.
+#[test]
+fn a_picture_keeps_its_shape_on_cells_of_any_shape() {
+    let mut app = headless_book_app(Some(book_showing(png(320, 320, RED))));
+    decoded(&mut app);
+    for (width, height, cells) in [
+        (8.0, 16.0, (40, 20)),
+        (9.0, 24.0, (40, 15)),
+        (0.0, 0.0, (40, 15)),
+        (10.0, 20.0, (40, 20)),
+    ] {
+        let world = app.world_mut();
+        let sizes = world.resource_mut::<PictureSizes>();
+        PictureSizes::fit_cells(sizes, width, height);
+        settle(&mut app);
+
+        let Shown(shown) = app.world().resource::<Shown>();
+        let area = shown[0].area;
+        assert_eq!((area.width, area.height), cells, "{width} by {height}");
+    }
 }
 
 /// Its header gives the size a picture is laid out by, which is the size

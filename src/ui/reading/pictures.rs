@@ -13,7 +13,7 @@ use crate::client::article::LONGEST_KEPT;
 use crate::client::background;
 use crate::client::wake;
 use crate::reader::BlockKind;
-use bevy_ecs::change_detection::DetectChanges;
+use bevy_ecs::change_detection::{DetectChanges, Mut};
 use bevy_ecs::prelude::{Commands, Local, Res, ResMut, Resource};
 use bevy_ecs::system::SystemParam;
 use image::imageops::{FilterType, resize};
@@ -31,19 +31,47 @@ use crate::ui::reading::state::Reading;
 use crate::ui::settings::Preferences;
 
 /// The sizes the open chapter's pictures are laid out by, by `href`.
-#[derive(Debug, Default, Resource)]
+#[derive(Debug, Resource)]
 pub struct PictureSizes {
     /// Each picture's size as stored, in pixels. Nothing for a picture that
     /// will not be drawn, so it is not tried again every time the reading
     /// moves.
     sized: HashMap<String, Option<(u32, u32)>>,
+    /// How many times as tall as it is wide a cell of the screen is.
+    cell: f32,
+}
+
+/// The layout's own cell, which a screen that says nothing of its cells is
+/// taken to have.
+const CELL: f32 = 2.0;
+
+impl Default for PictureSizes {
+    fn default() -> Self {
+        Self {
+            sized: HashMap::new(),
+            cell: CELL,
+        }
+    }
 }
 
 impl PictureSizes {
-    /// The size the picture at `href` is laid out by, if it is drawn.
+    /// The size the picture at `href` is laid out by, if it is drawn: as
+    /// stored, but as much less tall as the screen's cells are taller than
+    /// the layout's, so that it is drawn in its own shape.
     #[must_use]
     pub fn get(&self, href: &str) -> Option<(u32, u32)> {
-        self.sized.get(href).copied().flatten()
+        let (width, height) = self.sized.get(href).copied().flatten()?;
+        let height = height as f32 * CELL / self.cell;
+        Some((width, (height.round() as u32).max(1)))
+    }
+
+    /// Lays the pictures out for cells `width` by `height`, in any one unit;
+    /// a size no cell has changes nothing.
+    pub fn fit_cells(mut sizes: Mut<Self>, width: f32, height: f32) {
+        let cell = height / width;
+        if (1.0..=4.0).contains(&cell) && (sizes.cell - cell).abs() > f32::EPSILON {
+            sizes.cell = cell;
+        }
     }
 
     /// Whether these are exactly the pictures `named`.

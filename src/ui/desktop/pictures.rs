@@ -11,6 +11,7 @@ use bevy_image::Image;
 use bevy_render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use image::RgbaImage;
 use plurimus::ratatui_core::layout::Rect;
+use plurimus::terminal::CellSize;
 
 use crate::ui::chrome::layout::Slot;
 use crate::ui::reading::layout::PlacedUnit;
@@ -70,6 +71,14 @@ pub fn picture_the_page(
         if *slot == Slot::Page && was != Some(&shown) {
             commands.entity(page).insert(shown.clone());
         }
+    }
+}
+
+/// Lays pictures out by the window's cells, which are taller than a
+/// terminal's most often are.
+pub fn fit_pictures(cell: Res<CellSize>, mut sizes: ResMut<PictureSizes>) {
+    if cell.is_changed() {
+        PictureSizes::fit_cells(sizes.reborrow(), cell.x, cell.y);
     }
 }
 

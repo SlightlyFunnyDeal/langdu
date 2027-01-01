@@ -300,6 +300,29 @@ fn a_window_click_on_a_hint_runs_it() {
     assert_eq!(holder(&mut app), Holder::Help);
 }
 
+/// A picture is laid out by the window's own cells, which are taller than the
+/// half-blocks a terminal draws one in.
+#[test]
+fn a_picture_keeps_its_shape_in_the_window() {
+    let book = book_showing(halved(320, 320));
+    let mut app = windowed_reading(Some(book), fixture_session(None));
+    decoded(&mut app);
+    settle(&mut app);
+
+    let world = app.world_mut();
+    let cell = *world.resource::<CellSize>();
+    let mut pages = world.query::<(&Slot, &Pictured)>();
+    let area = (pages.iter(world))
+        .find(|(slot, _)| **slot == Slot::Page)
+        .map(|(_, pictured)| pictured.0[0].0)
+        .expect("the page shows its picture");
+    let (width, height) = (
+        f32::from(area.width) * cell.x,
+        f32::from(area.height) * cell.y,
+    );
+    assert!((width - height).abs() <= cell.y, "{width} by {height}");
+}
+
 /// A picture on the page is an image over the cells the page placed it
 /// on, beneath what the page says, and nothing of its half-blocks is said;
 /// laid out, it stands on its cells' pixels at any zoom.

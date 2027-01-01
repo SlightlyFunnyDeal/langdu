@@ -18,6 +18,7 @@ use plurimus::input::{HeldModifiers, KeyModifiers};
 use plurimus::render::CameraSystems;
 use plurimus::terminal::{CellSize, TerminalSize};
 
+use super::pictures::fit_pictures;
 use crate::ui::chrome::guard::MIN_SIZE;
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::settings::Preferences;
@@ -31,6 +32,7 @@ pub fn plugin(app: &mut App) {
         (
             step_zoom.after(InputSystems),
             follow_zoom,
+            fit_pictures,
             size_in_cells.before(CameraSystems::SyncSize),
         )
             .chain(),

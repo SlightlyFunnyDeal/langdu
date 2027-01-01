@@ -279,6 +279,8 @@ export const clipCanvas = () => {
 export const trim = (columns, rows, font, px) => {
   grid = { columns, rows, font, px };
   clipCanvas();
+  const [across, down] = cellOf(grid);
+  return down / across;
 };
 
 // A book's pictures, each on a canvas of its own over the cells that have it in
