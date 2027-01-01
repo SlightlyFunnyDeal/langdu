@@ -37,18 +37,24 @@ impl Written {
 fn drawn_as(protocol: ProtocolType, most: Option<usize>, bytes: Vec<u8>) -> (App, Written) {
     let written = Written::default();
     let mut app = headless_book_app(Some(book_showing(bytes)));
-    add_uncovered(&mut app);
     let backend = CrosstermBackend::new(written.clone());
-    let encoding = Encoding::new(Format { protocol, most }, FontSize::new(8, 16));
     app.sub_app_mut(TerminalRenderApp)
-        .insert_resource(encoding)
         .insert_resource(TerminalContext::new(backend));
-    app.add_terminal_systems(
-        TerminalRenderSystems::Cleanup,
-        draw_over::<Written>.run_if(|uncovered: Res<Uncovered>| !uncovered.due().is_empty()),
-    );
+    add_pictures::<Written>(&mut app, (Format { protocol, most }, CELL));
     decoded(&mut app);
     (app, written)
+}
+
+const CELL: FontSize = FontSize::new(8, 16);
+const SIXEL: Format = Format {
+    protocol: ProtocolType::Sixel,
+    most: None,
+};
+
+/// The pictures whole on the screen.
+fn whole(app: &App) -> &[DrawnPicture] {
+    let render = app.sub_app(TerminalRenderApp).world();
+    render.resource::<Uncovered>().whole()
 }
 
 /// A sixel is written once, at the picture's first cell, with nothing before
@@ -58,11 +64,7 @@ fn a_sixel_is_written_over_the_half_blocks_and_again_once_uncovered() {
     let (mut app, written) = drawn_as(ProtocolType::Sixel, None, halved(560, 240));
     let first = written.taken();
     let (before, _) = first.split_once("\x1bP").expect("a sixel");
-    let whole = app
-        .sub_app(TerminalRenderApp)
-        .world()
-        .resource::<Uncovered>();
-    let Rect { x, y, .. } = whole.whole()[0].area;
+    let Rect { x, y, .. } = whole(&app)[0].area;
     assert_eq!(before, format!("\x1b[{};{}H", y + 1, x + 1));
     assert_eq!(first.matches("\x1bP").count(), 1);
 
@@ -113,18 +115,10 @@ fn a_picture_past_what_the_terminal_takes_is_not_written() {
 #[test]
 fn a_picture_is_encoded_again_for_another_size_of_cell() {
     let (app, _) = drawn_as(ProtocolType::Sixel, None, halved(80, 48));
-    let whole = app
-        .sub_app(TerminalRenderApp)
-        .world()
-        .resource::<Uncovered>();
-    let format = Format {
-        protocol: ProtocolType::Sixel,
-        most: None,
-    };
-    let mut encoding = Encoding::new(format, FontSize::new(8, 16));
+    let mut encoding = Encoding::new(SIXEL, CELL);
     let mut sized = |cell| {
         encoding.resized(Rect::ZERO, cell);
-        encoding.encode(whole.whole());
+        encoding.encode(whole(&app));
         let Some((_, Some(Protocol::Sixel(sixel)))) = encoding.encoded.first() else {
             panic!("a sixel was encoded");
         };
@@ -140,21 +134,13 @@ fn a_picture_is_encoded_again_for_another_size_of_cell() {
 #[test]
 fn a_cursor_that_shows_is_put_back() {
     let (app, _) = drawn_as(ProtocolType::Sixel, None, halved(80, 48));
-    let uncovered = app
-        .sub_app(TerminalRenderApp)
-        .world()
-        .resource::<Uncovered>();
-    let format = Format {
-        protocol: ProtocolType::Sixel,
-        most: None,
-    };
-    let mut encoding = Encoding::new(format, FontSize::new(8, 16));
-    encoding.encode(uncovered.whole());
+    let mut encoding = Encoding::new(SIXEL, CELL);
+    encoding.encode(whole(&app));
     let written = Written::default();
     let mut backend = CrosstermBackend::new(written.clone());
 
     let cursor = TerminalCursor::at(Position::new(4, 2));
-    (encoding.write(uncovered.whole(), cursor, &mut backend)).expect("written");
+    (encoding.write(whole(&app), cursor, &mut backend)).expect("written");
 
     assert!(written.taken().ends_with("\x1b[3;5H"));
 }
@@ -164,14 +150,35 @@ fn a_cursor_that_shows_is_put_back() {
 #[test]
 fn what_is_written_is_the_picture() {
     let (app, written) = drawn_as(ProtocolType::Sixel, None, halved(80, 48));
-    let uncovered = app
-        .sub_app(TerminalRenderApp)
-        .world()
-        .resource::<Uncovered>();
-    let pixels = &uncovered.whole()[0].pixels;
+    let pixels = &whole(&app)[0].pixels;
 
     assert_eq!(pixels.dimensions(), (80, 48));
     assert_eq!(pixels.get_pixel(39, 0), &Rgba([255, 0, 0, 255]));
     assert_eq!(pixels.get_pixel(40, 0), &Rgba([0, 0, 255, 255]));
     assert!(written.taken().contains("\"1;1;80;48"));
+}
+
+/// Kitty enlarges a picture to its cells itself, so it is sent no more pixels
+/// than the picture has; one too large is shrunk for it.
+#[test]
+fn kitty_is_sent_no_more_pixels_than_a_picture_has() {
+    let (app, _) = drawn_as(ProtocolType::Sixel, None, halved(80, 48));
+    let kitty = Format {
+        protocol: ProtocolType::Kitty,
+        most: None,
+    };
+    for (cell, pixels) in [
+        (FontSize::new(20, 40), "s=80,v=48,"),
+        (FontSize::new(4, 8), "s=40,v=24,"),
+    ] {
+        let mut encoding = Encoding::new(kitty, cell);
+        encoding.encode(whole(&app));
+        let written = Written::default();
+        let mut backend = CrosstermBackend::new(written.clone());
+        let hidden = TerminalCursor::default();
+        (encoding.write(whole(&app), hidden, &mut backend)).expect("written");
+
+        let sent = written.taken();
+        assert!(sent.contains(pixels), "{sent:.120}");
+    }
 }

@@ -9,7 +9,7 @@ use std::sync::LazyLock;
 use crate::reader::Image;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use dom_query::{Matcher, NodeRef};
+use dom_query::{Document, Matcher, NodeRef};
 use image::{ImageFormat, ImageReader};
 
 use super::links::{LINKS, PICTURES};
@@ -28,7 +28,7 @@ const BYTES: &str = ";base64,";
 /// The pixels a picture of an article's own has, on its short side and on its
 /// long one: fewer, and it is a mark of the site's or an author's face. More,
 /// and it takes too much memory to draw.
-const SHORT_SIDE: RangeInclusive<u32> = 100..=8192;
+pub(super) const SHORT_SIDE: RangeInclusive<u32> = 100..=8192;
 const LONG_SIDE: RangeInclusive<u32> = 200..=8192;
 
 /// The picture `node` is and carries in its own address, called `number` in
@@ -61,15 +61,11 @@ pub(super) fn format_of(bytes: &[u8]) -> Option<ImageFormat> {
     is_large.then_some(format)
 }
 
-/// Gives each picture under `root` that loads late its own address, in place
+/// Gives each picture in `page` that loads late its own address, in place
 /// of what stands in for it. It has to run before readability, which leaves
 /// out a picture with none.
-pub(super) fn bring_in_late(root: &NodeRef) {
-    // Collected first: the tree cannot change under an open walk of it.
-    let pictures: Vec<_> = (root.descendants_it())
-        .filter(|node| node.is_match(&IMAGES))
-        .collect();
-    for picture in pictures {
+pub(super) fn bring_in_late(page: &Document) {
+    for picture in page.select_matcher(&IMAGES).nodes() {
         let late = LATE.iter().find_map(|name| picture.attr(name));
         if let Some(address) = late.filter(|address| !address.trim().is_empty()) {
             picture.set_attr("src", &address);

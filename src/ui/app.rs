@@ -59,7 +59,7 @@ use crate::ui::reading::marks::{Marking, PageView, highlights};
 use crate::ui::reading::navigate::{Focus, Focused};
 use crate::ui::reading::page::{Flow, Paged, Pages, View};
 use crate::ui::reading::pictures::uncovered::Shown;
-use crate::ui::reading::pictures::{PictureSizes, Pictures, Picturing};
+use crate::ui::reading::pictures::{CellShape, PictureSizes, Pictures, Picturing};
 use crate::ui::reading::pointer::{answer_pointer, turn_on_wheel};
 use crate::ui::reading::pronounce::Pronouncing;
 use crate::ui::reading::saved::Saved;
@@ -183,6 +183,7 @@ pub fn build_on(
     app.init_resource::<Clipboard>();
     app.init_resource::<Pictures>();
     app.init_resource::<PictureSizes>();
+    app.init_resource::<CellShape>();
     app.init_resource::<Shown>();
     app.init_resource::<Pronouncing>();
     app.add_systems(Startup, (register_commands, spawn_screen));

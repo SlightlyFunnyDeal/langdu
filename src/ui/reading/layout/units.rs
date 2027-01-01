@@ -31,7 +31,7 @@ const OPENING: &[char] = &[
 
 /// A word and the punctuation that may not be parted from it, or a mark
 /// standing for a block that carries no words at all.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub(super) struct Unit {
     pub(super) span: Range<usize>,
     /// A newline stood before it, so it starts a line of its own.
@@ -56,11 +56,11 @@ impl Unit {
     }
 }
 
-/// A picture to place: which, and its size as stored, in pixels.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A picture to place: which, and its natural size, in cells.
+#[derive(Debug, Clone, PartialEq)]
 pub(super) struct Shown {
     pub(super) href: Box<str>,
-    pub(super) natural: (u32, u32),
+    pub(super) natural: (f64, f64),
 }
 
 /// What a span of the text is, for placement.

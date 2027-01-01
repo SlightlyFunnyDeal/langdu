@@ -186,8 +186,8 @@ fn around_a_picture(href: &str) -> (&'static str, [Range<usize>; 3], Vec<Block>)
     ("今天天氣你好", [0..6, 6..12, 12..18], blocks)
 }
 
-/// The pages of [`around_a_picture`], the picture `natural` pixels in size.
-fn pictured(natural: (u32, u32), area: Rect, orientation: Orientation) -> Vec<Page> {
+/// The pages of [`around_a_picture`], the picture `natural` cells in size.
+fn pictured(natural: (f64, f64), area: Rect, orientation: Orientation) -> Vec<Page> {
     let (text, words, blocks) = around_a_picture("plate.png");
     let laid = Laid {
         words: &words,
@@ -203,12 +203,15 @@ fn picture_on(page: &Page) -> Option<&PlacedPicture> {
     page.units.iter().find_map(PlacedUnit::picture)
 }
 
-/// A small picture is drawn at its size as stored, 8 pixels to a cell
-/// across and 16 down, centred on lines of its own, and the text resumes
+/// A small picture is drawn at its natural size, centred on lines of its own, and the text resumes
 /// under it.
 #[test]
 fn a_small_picture_keeps_its_size_and_the_text_resumes_under_it() {
-    let pages = pictured((80, 48), Rect::new(0, 0, 40, 10), Orientation::Horizontal);
+    let pages = pictured(
+        (10.0, 3.0),
+        Rect::new(0, 0, 40, 10),
+        Orientation::Horizontal,
+    );
 
     let picture = picture_on(&pages[0]).expect("the picture is placed");
     assert_eq!(picture.area, Rect::new(15, 1, 10, 3));
@@ -216,13 +219,11 @@ fn a_small_picture_keeps_its_size_and_the_text_resumes_under_it() {
     assert_eq!(after.start, Position::new(0, 4));
 }
 
-/// A picture larger than the page is shrunk to it with its shape kept: a
-/// square drawn twice as many cells across as down, since a cell is twice
-/// as tall as it is wide.
+/// A picture larger than the page is shrunk to it with its shape kept.
 #[test]
 fn a_large_picture_is_shrunk_to_the_page_keeping_its_shape() {
     let pages = pictured(
-        (1600, 1600),
+        (200.0, 100.0),
         Rect::new(0, 0, 40, 10),
         Orientation::Horizontal,
     );
@@ -238,7 +239,11 @@ fn a_large_picture_is_shrunk_to_the_page_keeping_its_shape() {
 /// the rest of this one left blank rather than the picture shrunk.
 #[test]
 fn a_picture_that_does_not_fit_starts_the_next_page() {
-    let pages = pictured((80, 160), Rect::new(0, 0, 40, 10), Orientation::Horizontal);
+    let pages = pictured(
+        (10.0, 10.0),
+        Rect::new(0, 0, 40, 10),
+        Orientation::Horizontal,
+    );
 
     assert!(picture_on(&pages[0]).is_none(), "{:?}", pages[0]);
     let picture = picture_on(&pages[1]).expect("the picture is placed");
@@ -249,7 +254,7 @@ fn a_picture_that_does_not_fit_starts_the_next_page() {
 /// the column before it, and stands in the middle of their height.
 #[test]
 fn a_vertical_picture_takes_whole_columns_in_reading_order() {
-    let pages = pictured((48, 48), Rect::new(0, 0, 30, 20), Orientation::Vertical);
+    let pages = pictured((6.0, 3.0), Rect::new(0, 0, 30, 20), Orientation::Vertical);
 
     let picture = picture_on(&pages[0]).expect("the picture is placed");
     assert_eq!(picture.area, Rect::new(21, 8, 6, 3));
@@ -262,7 +267,7 @@ fn a_vertical_picture_takes_whole_columns_in_reading_order() {
 #[test]
 fn a_picture_that_cannot_be_drawn_is_still_its_mark() {
     let (text, words, blocks) = around_a_picture("missing.png");
-    let elsewhere = |href: &str| (href == "plate.png").then_some((80, 48));
+    let elsewhere = |href: &str| (href == "plate.png").then_some((10.0, 3.0));
     let sizes: [Sizes<'_>; 2] = [&|_| None, &elsewhere];
     for sizes in sizes {
         let laid = Laid {

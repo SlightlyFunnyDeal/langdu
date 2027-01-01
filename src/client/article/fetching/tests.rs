@@ -1,6 +1,7 @@
 use std::io::Cursor;
 
-use image::{DynamicImage, ImageFormat, Rgb, RgbImage, RgbaImage};
+use image::codecs::png::{CompressionType, FilterType, PngEncoder};
+use image::{DynamicImage, ImageFormat, Rgb, RgbImage, Rgba, RgbaImage};
 
 use super::{HEAVY, LONGEST_KEPT, MOST};
 use crate::client::article::{Page, Web, article};
@@ -139,6 +140,7 @@ fn a_large_picture_is_kept_small() {
     let clear = written(&RgbaImage::new(1600, 800).into(), ImageFormat::Png);
     let solid = DynamicImage::from(noise(500, 400)).into_rgba8();
     let solid = written(&solid.into(), ImageFormat::Png);
+    let strip = written(&noise(1800, 120).into(), ImageFormat::Png);
     assert!(heavy.len() > HEAVY);
     for (bytes, kept_as, size) in [
         (
@@ -149,6 +151,8 @@ fn a_large_picture_is_kept_small() {
         (heavy, ImageFormat::Jpeg, (500, 400)),
         (solid, ImageFormat::Jpeg, (500, 400)),
         (clear, ImageFormat::Png, (LONGEST_KEPT, LONGEST_KEPT / 2)),
+        // Any narrower, and it would read as a mark of the site's.
+        (strip, ImageFormat::Jpeg, (1500, 100)),
     ] {
         let page = pictured(
             r#"<p><img src="wave.jpg" alt="浪"></p>"#,
@@ -161,4 +165,27 @@ fn a_large_picture_is_kept_small() {
         let picture = image::load_from_memory_with_format(&kept.bytes, kept_as).expect("drawn");
         assert_eq!((picture.width(), picture.height()), size);
     }
+}
+
+/// A picture that writing again would only make longer is kept as it came.
+#[test]
+fn a_picture_is_not_kept_longer_than_it_came() {
+    let clear = RgbaImage::from_fn(1000, 900, |x, y| {
+        let dot = x.wrapping_mul(2_654_435_761) ^ y.wrapping_mul(1_664_525);
+        Rgba([0, 0, 0, (dot.wrapping_mul(dot | 1) >> 28) as u8])
+    });
+    let mut bytes = Vec::new();
+    let best =
+        PngEncoder::new_with_quality(&mut bytes, CompressionType::Best, FilterType::NoFilter);
+    clear.write_with_encoder(best).expect("a picture");
+    assert!(bytes.len() > HEAVY, "{}", bytes.len());
+    let again = written(&clear.into(), ImageFormat::Png);
+    assert!(again.len() > bytes.len(), "{} {}", again.len(), bytes.len());
+
+    let page = pictured(
+        r#"<p><img src="wave.jpg" alt="浪"></p>"#,
+        &[(PICTURE, &bytes)],
+    );
+
+    assert_eq!(page.book.images[0].bytes, bytes);
 }

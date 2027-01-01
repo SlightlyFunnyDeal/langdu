@@ -67,12 +67,8 @@ fn a_picture_whose_pixels_do_not_decode_is_laid_out_as_absent() {
     let mut app = headless_book_app(Some(book_showing(broken)));
     decoded(&mut app);
 
-    assert!(
-        app.world()
-            .resource::<PictureSizes>()
-            .get("plate.png")
-            .is_none()
-    );
+    let sizes = app.world().resource::<PictureSizes>();
+    assert_eq!(sizes.get("plate.png"), None);
     assert_eq!(halfblocks(&app), []);
     assert!(composed_frame(&app).contains("〔圖〕封面"));
 }

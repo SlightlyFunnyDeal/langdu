@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use bevy_app::{AppExit, First, Last, Update};
-use bevy_ecs::change_detection::DetectChanges;
+use bevy_ecs::change_detection::{DetectChanges, DetectChangesMut};
 use bevy_ecs::prelude::{Commands, IntoScheduleConfigs, Local, Res, ResMut};
 use bevy_input::keyboard::Key;
 use bevy_window::WindowTheme;
@@ -36,8 +36,7 @@ use crate::ui::chrome::open::{Opening, add_open_at_start};
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::chrome::words::land_on_word;
 use crate::ui::halves::draw_halves_again;
-use crate::ui::reading::pictures::PictureSizes;
-use crate::ui::reading::pictures::uncovered::uncover;
+use crate::ui::reading::pictures::CellShape;
 use crate::ui::reading::saved::{Saved, take_in};
 use crate::ui::settings::{Preferences, SaidIn, Screen};
 use crate::ui::voice::playback::sink;
@@ -139,9 +138,7 @@ pub fn run(
     );
     app.add_systems(Last, dressings);
     add_pictures(&mut app);
-    // It marks cells, and a picture is looked for in cells as they are.
-    let halves = leave_no_halves.after(uncover);
-    app.add_terminal_systems(CompositeSystems::PostProcess, halves);
+    app.add_terminal_systems(CompositeSystems::PostProcess, leave_no_halves);
     app.add_terminal_systems(TerminalRenderSystems::Cleanup, note_what_is_drawn);
     app.run()
 }
@@ -175,11 +172,13 @@ fn note_what_is_drawn(frame: Res<FrameBuffer>) {
 }
 
 /// Trims the canvas, and lays pictures out by its cells.
-fn trim_the_canvas(canvas: Canvas) -> impl FnMut(Res<TerminalSize>, ResMut<PictureSizes>) {
-    move |size, mut sizes| {
+fn trim_the_canvas(canvas: Canvas) -> impl FnMut(Res<TerminalSize>, ResMut<CellShape>) {
+    move |size, mut shape| {
         if size.is_changed() {
-            let cell = trim(size.cols, size.rows, &canvas.font, canvas.px);
-            PictureSizes::fit_cells(sizes.reborrow(), 1.0, cell);
+            let tall = trim(size.cols, size.rows, &canvas.font, canvas.px);
+            if let Some(is) = CellShape::of(tall) {
+                shape.set_if_neq(is);
+            }
         }
     }
 }

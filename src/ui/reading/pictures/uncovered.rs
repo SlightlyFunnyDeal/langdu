@@ -5,11 +5,12 @@
 
 use bevy_app::App;
 use bevy_ecs::change_detection::DetectChanges;
-use bevy_ecs::prelude::{Res, ResMut, Resource};
+use bevy_ecs::prelude::{IntoScheduleConfigs, Res, ResMut, Resource};
 use plurimus::ratatui_core::buffer::Buffer;
 use plurimus::ratatui_core::layout::Rect;
 use plurimus::render::{
     CompositeSystems, Extract, FrameBuffer, TerminalRenderApp, TerminalRenderAppExt,
+    TerminalRenderSystems,
 };
 
 use super::DrawnPicture;
@@ -70,7 +71,14 @@ pub fn add_uncovered(app: &mut App) {
     app.sub_app_mut(TerminalRenderApp)
         .init_resource::<Shown>()
         .init_resource::<Uncovered>();
-    app.add_terminal_systems(CompositeSystems::PostProcess, uncover);
+    // What post-processes the frame changes its cells, which are looked at here
+    // as they were drawn.
+    app.add_terminal_systems(
+        TerminalRenderSystems::Composite,
+        uncover
+            .after(CompositeSystems::Merge)
+            .before(CompositeSystems::PostProcess),
+    );
 }
 
 fn extract_shown(shown: Extract<Res<Shown>>, mut taken: ResMut<Shown>) {
@@ -79,8 +87,7 @@ fn extract_shown(shown: Extract<Res<Shown>>, mut taken: ResMut<Shown>) {
     }
 }
 
-/// Works [`Uncovered`] out of the frame. What changes its cells after it is
-/// composed has to come after this.
-pub fn uncover(frame: Res<FrameBuffer>, shown: Res<Shown>, mut uncovered: ResMut<Uncovered>) {
+/// Works [`Uncovered`] out of the frame.
+fn uncover(frame: Res<FrameBuffer>, shown: Res<Shown>, mut uncovered: ResMut<Uncovered>) {
     uncovered.see(&frame.0, &shown.0);
 }

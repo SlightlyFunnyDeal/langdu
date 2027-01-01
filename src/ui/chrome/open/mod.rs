@@ -15,7 +15,7 @@ use crate::common::command::{Args, Outcome, book};
 use std::path::{Path, PathBuf};
 
 use crate::client::files;
-use crate::client::open::{load_book, page_named};
+use crate::client::open::{load_file, page_named};
 use crate::reader::Book;
 use bevy_app::{App, Update};
 use bevy_ecs::prelude::{
@@ -244,8 +244,7 @@ impl<'w> Opening<'w, '_> {
             self.close_ways();
             return true;
         }
-        // A page is not opened here, so no picture is to be fetched.
-        match load_book(path, self.library.copies().as_kept(), false) {
+        match load_file(path, self.library.copies().as_kept()) {
             Ok(loaded) => {
                 let origin = files::absolute(path);
                 self.open(loaded.book, Some(origin.clone()));

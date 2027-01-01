@@ -135,14 +135,17 @@ const press = async (key, code, text) => {
 };
 const enter = () => press('Enter', 13, '\r');
 
-/** Chooses a dictionary of one word, as from the browser's own chooser. */
-const choose = `(() => {
+/** Chooses the file called `name` and holding `bytes`, as from the browser's own chooser `id`. */
+const choose = (id, name, bytes) => `(() => {
   const chosen = new DataTransfer();
-  chosen.items.add(new File(['#NAME "Smoke"\\n二\\n\\t[m1]the smoke test[/m]\\n'], 'smoke.dsl'));
-  const chooser = document.getElementById('dictionary');
+  const bytes = Uint8Array.from(atob('${Buffer.from(bytes).toString('base64')}'), (byte) => byte.charCodeAt(0));
+  chosen.items.add(new File([bytes], '${name}'));
+  const chooser = document.getElementById('${id}');
   chooser.files = chosen.files;
   chooser.dispatchEvent(new Event('change'));
 })()`;
+
+const dictionary = '#NAME "Smoke"\n二\n\t[m1]the smoke test[/m]\n';
 
 const word = (...values) => Buffer.concat(values.map((value) => Buffer.from(Uint32Array.of(value).buffer)));
 
@@ -188,16 +191,6 @@ const pictured = zip({
   'p.png': png(400, 200),
 });
 
-/** Opens the book of one picture, as from the browser's own chooser. */
-const openPictured = `(() => {
-  const chosen = new DataTransfer();
-  const bytes = Uint8Array.from(atob('${pictured.toString('base64')}'), (byte) => byte.charCodeAt(0));
-  chosen.items.add(new File([bytes], 'picture.epub'));
-  const chooser = document.getElementById('file');
-  chooser.files = chosen.files;
-  chooser.dispatchEvent(new Event('change'));
-})()`;
-
 /** Whether the picture is out, over the cells it is drawn in, with its red on the left. */
 const isPictured = `(async () => {
   const [picture, ...others] = document.querySelectorAll('#reader .picture');
@@ -227,7 +220,7 @@ await see('CC-CEDICT');
 await press('Escape', 27);
 await press('PageDown', 34);
 await see('天下皆知');
-await evaluate(choose);
+await evaluate(choose('dictionary', 'smoke.dsl', dictionary));
 await see('Imported Smoke');
 // The place is written every other second.
 await sleep(3000);
@@ -239,7 +232,7 @@ await see('天下皆知');
 await enter();
 await see('CC-CEDICT  1/2');
 await press('Escape', 27);
-await evaluate(openPictured);
+await evaluate(choose('file', 'picture.epub', pictured));
 await see('看圖說話');
 await holds('the picture is drawn over its cells', isPictured);
 await press('?', 191, '?');

@@ -264,7 +264,8 @@ const cellOf = ({ font, px }) => {
 
 let grid;
 
-/** Leaves out of sight what is left beside and under the cells, which the renderer clears to black. */
+/** Leaves out of sight what is left beside and under the cells, which the renderer clears to black.
+    Answers how many times as tall as it is wide a cell is. */
 export const clipCanvas = () => {
   const reader = document.getElementById('reader');
   const canvas = reader.querySelector('canvas');
@@ -274,13 +275,12 @@ export const clipCanvas = () => {
   canvas.style.clipPath = `inset(0 ${Math.max(right, 0)}px ${Math.max(bottom, 0)}px 0)`;
   reader.style.setProperty('--across', `${across}px`);
   reader.style.setProperty('--down', `${down}px`);
+  return down / across;
 };
 
 export const trim = (columns, rows, font, px) => {
   grid = { columns, rows, font, px };
-  clipCanvas();
-  const [across, down] = cellOf(grid);
-  return down / across;
+  return clipCanvas();
 };
 
 // A book's pictures, each on a canvas of its own over the cells that have it in

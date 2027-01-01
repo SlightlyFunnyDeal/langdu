@@ -14,13 +14,6 @@ use super::units::Unit;
 use super::{COLUMN_STRIDE, COLUMN_WIDTH, Orientation, Syllable, annotated_advance};
 use crate::ui::text::glyph_width;
 
-/// Pixels of a picture as stored that one cell across stands for, which
-/// is what its natural size on the page is reckoned at.
-const PIXELS_PER_COLUMN: f64 = 8.0;
-
-/// The same, down: a cell is twice as tall as it is wide.
-const PIXELS_PER_ROW: f64 = 16.0;
-
 /// What is drawn for a unit: the mark standing in for a block that carries
 /// no text, or the bytes of the text its span names.
 ///
@@ -171,15 +164,13 @@ impl<'a> Geometry<'a> {
         }
     }
 
-    /// The cells a picture `natural` pixels in size is drawn in: its size
-    /// as stored, shrunk to the page where it is larger, never enlarged.
-    pub(super) fn framed(&self, natural: (u32, u32)) -> Framed {
+    /// The cells a picture of `cols` by `rows` cells is drawn in: its natural
+    /// size, shrunk to the page where it is larger, never enlarged.
+    pub(super) fn framed(&self, (cols, rows): (f64, f64)) -> Framed {
         let (room_cols, room_rows) = match self.orientation {
             Orientation::Horizontal => (self.capacity, self.lines * self.rows()),
             Orientation::Vertical => (self.lines * COLUMN_STRIDE, self.capacity),
         };
-        let cols = f64::from(natural.0) / PIXELS_PER_COLUMN;
-        let rows = f64::from(natural.1) / PIXELS_PER_ROW;
         let scale = (f64::from(room_cols) / cols)
             .min(f64::from(room_rows) / rows)
             .min(1.0);

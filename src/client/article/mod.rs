@@ -18,7 +18,7 @@ mod tests;
 pub(crate) mod web;
 mod wording;
 
-pub use copy::{head_of, read_kept};
+pub use copy::{HEAD_END, head_of, read_kept};
 pub use fetching::LONGEST_KEPT;
 pub use web::Web;
 
@@ -104,7 +104,7 @@ pub fn article(html: &str, url: &str) -> Result<Page, String> {
     page.doc.select_matcher(&DRAWING_TITLES).remove();
     let wiki_title = collapsed(&page.doc.select_single_matcher(&WIKI_TITLE).text());
     pictures::drop_captions(&page.doc.root());
-    pictures::bring_in_late(&page.doc.root());
+    pictures::bring_in_late(&page.doc);
     // Readability reads the time only as a property, and BBC sends a name.
     let named = format!(r#"meta[name="{}"]"#, copy::PUBLISHED);
     page.doc
@@ -158,11 +158,11 @@ fn blocks_of(content: &NodeRef) -> (Vec<(BlockKind, String)>, Vec<Image>) {
     // article's, and so is a picture under it.
     let is_heading = |(kind, _): &(BlockKind, _)| matches!(kind, BlockKind::Heading(_));
     let is_text = |block: &(BlockKind, _)| !is_heading(block) && !is_picture(&block.0);
-    let read = blocks.iter().rposition(is_text).map_or(0, |at| at + 1);
-    let after = blocks[read..].iter().position(is_heading);
-    blocks.truncate(after.map_or(blocks.len(), |after| read + after));
-    if read == 0 {
-        blocks.clear();
+    let Some(last) = blocks.iter().rposition(is_text) else {
+        return Default::default();
+    };
+    if let Some(after) = blocks[last..].iter().position(is_heading) {
+        blocks.truncate(last + after);
     }
     images.truncate(blocks.iter().filter(|(kind, _)| is_picture(kind)).count());
     (blocks, images)

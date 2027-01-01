@@ -47,12 +47,13 @@ pub(super) fn meta(name: &str, value: Option<&str>) -> String {
 const SITE: &str = "og:site_name";
 pub(super) const PUBLISHED: &str = "article:published_time";
 
-/// The headline of a kept article and the address it was read from, without
-/// reading the article.
+/// What ends a copy's head.
+pub const HEAD_END: &str = "</head>";
+
+/// The headline of a kept article and the address it was read from, out of the
+/// `head` of its copy, which is all of it this needs.
 #[must_use]
-pub fn head_of(html: &str) -> (String, Option<String>) {
-    // The article may carry megabytes of pictures after it.
-    let head = html.split_once("</head>").map_or(html, |(head, _)| head);
+pub fn head_of(head: &str) -> (String, Option<String>) {
     head_in(&Document::from(head))
 }
 

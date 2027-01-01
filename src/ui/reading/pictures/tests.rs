@@ -14,7 +14,7 @@ use plurimus::ratatui_core::style::Color;
 use plurimus::terminal::TerminalSize;
 
 use super::uncovered::Shown;
-use super::{Decoded, Decoding, LONGEST_KEPT, PictureSizes, Pictures, decode, size_of};
+use super::{CellShape, Decoded, Decoding, LONGEST_KEPT, Pictures, decode, size_of};
 use crate::ui::book::opened::Opened;
 use crate::ui::test_harness::{
     change_setting, composed_frame, frame_buffer, headless_book_app, run_command, settle,
@@ -103,26 +103,40 @@ fn held(app: &bevy_app::App, href: &str) -> bool {
 }
 
 /// A picture is drawn in its own shape, whatever shape the screen's cells
-/// have; a size no cell has is passed over.
+/// have.
 #[test]
 fn a_picture_keeps_its_shape_on_cells_of_any_shape() {
     let mut app = headless_book_app(Some(book_showing(png(320, 320, RED))));
     decoded(&mut app);
-    for (width, height, cells) in [
-        (8.0, 16.0, (40, 20)),
-        (9.0, 24.0, (40, 15)),
-        (0.0, 0.0, (40, 15)),
-        (10.0, 20.0, (40, 20)),
-    ] {
-        let world = app.world_mut();
-        let sizes = world.resource_mut::<PictureSizes>();
-        PictureSizes::fit_cells(sizes, width, height);
+    for (tall, cells) in [(2.0, (40, 20)), (24.0 / 9.0, (40, 15))] {
+        app.insert_resource(CellShape::of(tall).expect("a cell"));
         settle(&mut app);
 
         let Shown(shown) = app.world().resource::<Shown>();
         let area = shown[0].area;
-        assert_eq!((area.width, area.height), cells, "{width} by {height}");
+        assert_eq!((area.width, area.height), cells, "{tall}");
     }
+    for none in [0.0, f32::NAN, f32::INFINITY] {
+        assert_eq!(CellShape::of(none), None);
+    }
+}
+
+/// A picture that is clear in places is laid on the ground once, however many
+/// sizes it is drawn at, and so are its pixels held once.
+#[test]
+fn a_clear_picture_is_held_once_at_every_size() {
+    let mut app = headless_book_app(Some(book_showing(png(320, 320, Rgba([0, 0, 0, 0])))));
+    decoded(&mut app);
+    let mut pixels = Vec::new();
+    for tall in [2.0, 3.0] {
+        app.insert_resource(CellShape::of(tall).expect("a cell"));
+        settle(&mut app);
+        let Shown(shown) = app.world().resource::<Shown>();
+        pixels.push((shown[0].area.height, Arc::clone(&shown[0].pixels)));
+    }
+
+    assert_ne!(pixels[0].0, pixels[1].0);
+    assert!(Arc::ptr_eq(&pixels[0].1, &pixels[1].1));
 }
 
 /// Its header gives the size a picture is laid out by, which is the size

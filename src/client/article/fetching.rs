@@ -14,7 +14,7 @@ use url::Url;
 use web_time::Instant;
 
 use super::links::{LINKS, base_of, elsewhere};
-use super::pictures::{IMAGES, format_of};
+use super::pictures::{IMAGES, SHORT_SIDE, format_of};
 use super::web::Web;
 use super::{Page, is_url, read_kept};
 
@@ -73,8 +73,8 @@ fn addresses(html: &str, url: &str) -> Vec<String> {
     let document = Document::from(html);
     let base = base_of(url);
     let mut seen = HashSet::new();
-    (document.root().descendants_it())
-        .filter_map(|node| address_of(&node, base.as_ref()))
+    (document.select_matcher(&IMAGES).nodes().iter())
+        .filter_map(|picture| address_of(picture, base.as_ref()))
         .filter(|address| seen.insert(address.clone()))
         .collect()
 }
@@ -84,31 +84,29 @@ fn addresses(html: &str, url: &str) -> Vec<String> {
 fn carrying(html: &str, url: &str, mut come: HashMap<String, String>) -> String {
     let document = Document::from(html);
     let base = base_of(url);
-    // Collected first: the tree cannot change under an open walk of it.
-    let nodes: Vec<_> = document.root().descendants_it().collect();
-    for node in nodes {
-        let address = address_of(&node, base.as_ref());
+    for picture in document.select_matcher(&IMAGES).nodes() {
+        let address = address_of(picture, base.as_ref());
         if let Some(carried) = address.and_then(|address| come.remove(&address)) {
-            node.set_attr("src", &carried);
-            node.remove_attr("srcset");
+            picture.set_attr("src", &carried);
+            picture.remove_attr("srcset");
         }
     }
     document.html().to_string()
 }
 
-/// Where the picture `node` is, read against `base`, unless it stands for
+/// Where `picture` is, read against `base`, unless it stands for
 /// another story: in a link to a page, and not to the picture itself.
-fn address_of(node: &NodeRef, base: Option<&Url>) -> Option<String> {
-    if !node.is_match(&IMAGES) {
-        return None;
-    }
+fn address_of(picture: &NodeRef, base: Option<&Url>) -> Option<String> {
     let is_to_a_story = |above: &NodeRef| {
         above.is_match(&LINKS) && elsewhere(above, base).is_some_and(|url| !is_picture(&url))
     };
-    if node.ancestors_it(None).any(|above| is_to_a_story(&above)) {
+    if picture
+        .ancestors_it(None)
+        .any(|above| is_to_a_story(&above))
+    {
         return None;
     }
-    let source = node
+    let source = picture
         .attr("src")
         .filter(|source| !source.trim().is_empty())?;
     let address = Url::options().base_url(base).parse(source.trim()).ok()?;
@@ -121,16 +119,16 @@ fn is_picture(url: &Url) -> bool {
 }
 
 /// The address `bytes` are carried as, if they are a picture of the article's
-/// own that can be drawn: written again smaller where they are large.
+/// own that can be drawn: written again where that makes them smaller.
 fn carried_as(bytes: Vec<u8>) -> Option<String> {
     let format = format_of(&bytes)?;
     let picture = image::load_from_memory_with_format(&bytes, format).ok()?;
-    let is_large = picture.width().max(picture.height()) > LONGEST_KEPT;
-    let (format, bytes) = if is_large || bytes.len() > HEAVY {
-        written_again(&picture, is_large)?
-    } else {
-        (format, bytes)
-    };
+    let small = shrunk(&picture);
+    let again = (small.is_some() || bytes.len() > HEAVY)
+        .then(|| written_again(small.as_ref().unwrap_or(&picture)))
+        .flatten()
+        .filter(|(_, again)| again.len() < bytes.len());
+    let (format, bytes) = again.unwrap_or((format, bytes));
     let media_type = format.to_mime_type();
     Some(format!(
         "data:{media_type};base64,{}",
@@ -138,11 +136,19 @@ fn carried_as(bytes: Vec<u8>) -> Option<String> {
     ))
 }
 
-/// `picture` shrunk where it `is_large`, as a JPEG, or as a PNG where it is
-/// clear in places.
-fn written_again(picture: &DynamicImage, is_large: bool) -> Option<(ImageFormat, Vec<u8>)> {
-    let shrunk = is_large.then(|| picture.thumbnail(LONGEST_KEPT, LONGEST_KEPT));
-    let picture = shrunk.as_ref().unwrap_or(picture);
+/// `picture` with its long side at [`LONGEST_KEPT`], if it is longer; a strip
+/// longer still, so that its short side is an article's picture's yet.
+fn shrunk(picture: &DynamicImage) -> Option<DynamicImage> {
+    let (long, short) = (
+        picture.width().max(picture.height()),
+        picture.width().min(picture.height()),
+    );
+    let longest = LONGEST_KEPT.max((long * SHORT_SIDE.start()).div_ceil(short));
+    (long > longest).then(|| picture.thumbnail(longest, longest))
+}
+
+/// `picture` as a JPEG, or as a PNG where it is clear in places.
+fn written_again(picture: &DynamicImage) -> Option<(ImageFormat, Vec<u8>)> {
     let mut bytes = Vec::new();
     let is_clear = |[.., alpha]: [u8; 4]| alpha < u8::MAX;
     if picture.color().has_alpha() && picture.to_rgba8().pixels().any(|pixel| is_clear(pixel.0)) {

@@ -1,7 +1,7 @@
 //! A page's pictures in the terminal's own pixels, over the half-blocks the
 //! page has them in.
 
-use std::io::{self, Stdout, Write};
+use std::io::{self, Write};
 
 use bevy_app::App;
 use bevy_ecs::prelude::{IntoScheduleConfigs, Res, ResMut, Resource};
@@ -28,9 +28,6 @@ use super::asking::{Format, cell_now};
 use crate::ui::reading::pictures::DrawnPicture;
 use crate::ui::reading::pictures::uncovered::{Uncovered, add_uncovered};
 
-/// What a sixel starts with, and an iTerm2 picture.
-const STARTS: [&str; 2] = ["\x1bP", "\x1b]1337"];
-
 /// The pictures encoded for the terminal, each as long as it is on the screen.
 #[derive(Resource)]
 struct Encoding {
@@ -45,13 +42,16 @@ struct Encoding {
 }
 
 /// Draws the page's pictures as `format` has them, on cells of `cell` pixels.
-pub fn add_pictures(app: &mut App, (format, cell): (Format, FontSize)) {
+pub fn add_pictures<W: Write + Send + Sync + 'static>(
+    app: &mut App,
+    (format, cell): (Format, FontSize),
+) {
     add_uncovered(app);
     app.sub_app_mut(TerminalRenderApp)
         .insert_resource(Encoding::new(format, cell));
     app.add_terminal_systems(
         TerminalRenderSystems::Cleanup,
-        draw_over::<Stdout>.run_if(|uncovered: Res<Uncovered>| !uncovered.due().is_empty()),
+        draw_over::<W>.run_if(|uncovered: Res<Uncovered>| !uncovered.due().is_empty()),
     );
 }
 
@@ -70,6 +70,8 @@ fn draw_over<W: Write + Send + Sync + 'static>(
     let drawn = encoding.write(uncovered.due(), *cursor, &mut terminal.backend);
     if let Err(why) = drawn {
         tracing::warn!(%why, "a picture was not written to the terminal");
+        // One of kitty's counts as sent once it is rendered, sent or not.
+        encoding.encoded.clear();
     }
 }
 
@@ -113,8 +115,15 @@ impl Encoding {
         let Rect { width, height, .. } = picture.area;
         let across = u32::from(width) * u32::from(self.cell.width);
         let down = u32::from(height) * u32::from(self.cell.height);
-        let pixels = resize(&*picture.pixels, across, down, FilterType::Triangle);
-        let pixels = DynamicImage::ImageRgba8(pixels);
+        let own = &*picture.pixels;
+        // Kitty enlarges a picture to its cells itself, and is sent every byte
+        // of it uncompressed.
+        let is_sent_as_is = self.format.protocol == ProtocolType::Kitty && own.width() <= across;
+        let pixels = DynamicImage::ImageRgba8(if is_sent_as_is {
+            own.clone()
+        } else {
+            resize(own, across, down, FilterType::Triangle)
+        });
         let size = Size::new(width, height);
         Ok(match self.format.protocol {
             ProtocolType::Kitty => {
@@ -124,12 +133,12 @@ impl Encoding {
             }
             ProtocolType::Iterm2 => {
                 let mut iterm2 = Iterm2::new(pixels, size, false)?;
-                leave_what_is_under(&mut iterm2.data);
+                leave_what_is_under(&mut iterm2.data, "\x1b]1337");
                 Protocol::ITerm2(iterm2)
             }
             ProtocolType::Sixel | ProtocolType::Halfblocks => {
                 let mut sixel = Sixel::new(pixels, size, false)?;
-                leave_what_is_under(&mut sixel.data);
+                leave_what_is_under(&mut sixel.data, "\x1bP");
                 Protocol::Sixel(sixel)
             }
         })
@@ -166,21 +175,19 @@ impl Encoding {
 impl Format {
     /// Whether the terminal takes `encoded` at its length.
     fn takes(&self, encoded: &Protocol) -> bool {
-        let length = match encoded {
-            Protocol::Sixel(sixel) => sixel.data.len(),
-            Protocol::ITerm2(iterm2) => iterm2.data.len(),
-            // Sent in parts, and drawn by cells of its own.
-            Protocol::Kitty(_) | Protocol::Halfblocks(_) => 0,
+        // Only tmux has a most, and it is only given sixels.
+        let Protocol::Sixel(sixel) = encoded else {
+            return true;
         };
-        self.most.is_none_or(|most| length <= most)
+        self.most.is_none_or(|most| sixel.data.len() <= most)
     }
 }
 
-/// Cuts from `sequence` what comes before the picture itself: it blanks the
+/// Cuts from `sequence` what comes before the picture, which `starts` it: it blanks the
 /// cells under it, and tmux shows those where it drops a picture something
 /// covers.
-fn leave_what_is_under(sequence: &mut String) {
-    if let Some(start) = STARTS.iter().find_map(|starts| sequence.find(starts)) {
+fn leave_what_is_under(sequence: &mut String, starts: &str) {
+    if let Some(start) = sequence.find(starts) {
         sequence.drain(..start);
     }
 }

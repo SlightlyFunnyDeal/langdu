@@ -3,20 +3,23 @@
 mod asking;
 mod pictures;
 
+use std::io::Stdout;
 use std::sync::Arc;
 use std::time::Duration;
 
 use crate::reader::{Book, Reader};
 use bevy_app::{AppExit, PreUpdate, ScheduleRunnerPlugin};
+use bevy_ecs::change_detection::DetectChangesMut;
 use bevy_ecs::prelude::{IntoScheduleConfigs, ResMut, resource_changed};
 use plurimus::backend::crossterm::CrosstermPlugin;
 use plurimus::terminal::TerminalSize;
+use ratatui_image::FontSize;
 
 use crate::client::device::{gave_up_the_terminal, took_the_terminal, watch_panics};
 use crate::ui::app::{Session, Threads, build};
 use crate::ui::chrome::open::add_open_at_start;
 use crate::ui::frames::say_first_in_terminal;
-use crate::ui::reading::pictures::PictureSizes;
+use crate::ui::reading::pictures::CellShape;
 use crate::ui::terminal::pictures::add_pictures;
 
 /// How often the loop ticks. An unchanged frame writes nothing, so this is
@@ -35,7 +38,11 @@ pub fn run(reader: Arc<Reader>, book: Option<Book>, threads: Threads, session: S
         CrosstermPlugin::default(),
     ));
     if let Some(drawing) = drawing {
-        add_pictures(&mut app, drawing);
+        // What the terminal answered, for one whose window says nothing.
+        if let Some(shape) = shape_of(drawing.1) {
+            app.insert_resource(shape);
+        }
+        add_pictures::<Stdout>(&mut app, drawing);
     }
     app.add_systems(
         PreUpdate,
@@ -53,12 +60,12 @@ pub fn run(reader: Arc<Reader>, book: Option<Book>, threads: Threads, session: S
 }
 
 /// Lays pictures out by the terminal's cells, whose shape is its font's.
-fn fit_pictures(mut sizes: ResMut<PictureSizes>) {
-    if let Some(cell) = asking::cell_now() {
-        PictureSizes::fit_cells(
-            sizes.reborrow(),
-            f32::from(cell.width),
-            f32::from(cell.height),
-        );
+fn fit_pictures(mut shape: ResMut<CellShape>) {
+    if let Some(is) = asking::cell_now().and_then(shape_of) {
+        shape.set_if_neq(is);
     }
+}
+
+fn shape_of(cell: FontSize) -> Option<CellShape> {
+    CellShape::of(f32::from(cell.height) / f32::from(cell.width))
 }

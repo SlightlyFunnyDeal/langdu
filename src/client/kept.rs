@@ -7,6 +7,7 @@
 //! page is named by the page's address, so the address finds it without an
 //! index; a paste by the book it is.
 
+use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
 use crate::common::naming::{book_name, fingerprint, named};
@@ -14,7 +15,7 @@ use crate::common::text::as_book;
 use crate::reader::Book;
 use rust_i18n::t;
 
-use crate::client::article::{head_of, read_kept};
+use crate::client::article::{HEAD_END, head_of, read_kept};
 use crate::client::files::{self, read_text, write_bytes};
 use crate::client::news::one_line;
 use crate::client::paths::data_dir;
@@ -131,11 +132,20 @@ pub fn open(path: &Path) -> Result<Book, String> {
 /// far as it says either: a copy that does not read says neither.
 #[must_use]
 pub fn described(path: &Path) -> (String, Option<String>) {
-    let text = read_text(path).unwrap_or_default();
     if is_page(path) {
-        return head_of(&text);
+        return head_of(&head_at(path).unwrap_or_default());
     }
+    let text = read_text(path).unwrap_or_default();
     (text.lines().next().unwrap_or_default().to_owned(), None)
+}
+
+/// The copy at `path` as far as its head goes: the article after it may carry
+/// megabytes of pictures.
+fn head_at(path: &Path) -> io::Result<String> {
+    let mut copy = BufReader::new(files::open(path)?);
+    let mut head = Vec::new();
+    while !head.ends_with(HEAD_END.as_bytes()) && copy.read_until(b'>', &mut head)? > 0 {}
+    String::from_utf8(head).map_err(io::Error::other)
 }
 
 /// Whether the copy at `path` is kept as a page rather than as a text.

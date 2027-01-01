@@ -33,6 +33,11 @@ fn due(app: &App) -> Vec<Rect> {
 #[test]
 fn a_picture_is_due_once_over_its_own_cells() {
     let mut app = watched(halved(80, 48));
+    let pixels = not_yet_arrived(&mut app, "plate.png");
+    settle(&mut app);
+    let says = hearing(&mut app);
+    says.send(("plate.png".to_owned(), pixels)).expect("heard");
+    settle(&mut app);
     let cells = halfblocks(&app);
     let (x, y, ..) = *cells.first().expect("the picture is drawn");
 

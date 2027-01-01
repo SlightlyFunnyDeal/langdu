@@ -13,11 +13,11 @@ use crate::client::article::LONGEST_KEPT;
 use crate::client::background;
 use crate::client::wake;
 use crate::reader::BlockKind;
-use bevy_ecs::change_detection::{DetectChanges, Mut};
+use bevy_ecs::change_detection::DetectChanges;
 use bevy_ecs::prelude::{Commands, Local, Res, ResMut, Resource};
 use bevy_ecs::system::SystemParam;
-use image::imageops::{FilterType, resize};
-use image::{ImageReader, Pixel, Rgba, RgbaImage};
+use image::imageops::{FilterType, overlay, resize};
+use image::{ImageReader, Rgba, RgbaImage};
 use plurimus::raster::{HalfblockGrid, PixelGrid, blit_halfblocks};
 use plurimus::ratatui_core::buffer::Buffer;
 use plurimus::ratatui_core::layout::{Offset, Rect};
@@ -30,48 +30,57 @@ use crate::ui::reading::layout::{Page, PlacedUnit};
 use crate::ui::reading::state::Reading;
 use crate::ui::settings::Preferences;
 
+/// Pixels of a picture as stored that one cell across stands for, which is
+/// what its natural size on the page is reckoned at.
+const PIXELS_PER_COLUMN: f64 = 8.0;
+
+/// How many times as tall as it is wide a cell of the screen is: twice, until
+/// the screen says.
+#[derive(Debug, Clone, Copy, PartialEq, Resource)]
+pub struct CellShape(f64);
+
+impl Default for CellShape {
+    fn default() -> Self {
+        Self(2.0)
+    }
+}
+
+impl CellShape {
+    /// The shape of a cell `tall` times as tall as it is wide, if one can be.
+    #[must_use]
+    pub fn of(tall: f32) -> Option<Self> {
+        (1.0..=4.0).contains(&tall).then(|| Self(f64::from(tall)))
+    }
+
+    /// The cells, across and down, that a picture of `width` by `height`
+    /// pixels takes at its natural size.
+    fn cells(self, (width, height): (u32, u32)) -> (f64, f64) {
+        let across = f64::from(width) / PIXELS_PER_COLUMN;
+        (across, f64::from(height) / (PIXELS_PER_COLUMN * self.0))
+    }
+}
+
 /// The sizes the open chapter's pictures are laid out by, by `href`.
-#[derive(Debug, Resource)]
+#[derive(Debug, Default, Resource)]
 pub struct PictureSizes {
     /// Each picture's size as stored, in pixels. Nothing for a picture that
     /// will not be drawn, so it is not tried again every time the reading
     /// moves.
     sized: HashMap<String, Option<(u32, u32)>>,
-    /// How many times as tall as it is wide a cell of the screen is.
-    cell: f32,
-}
-
-/// The layout's own cell, which a screen that says nothing of its cells is
-/// taken to have.
-const CELL: f32 = 2.0;
-
-impl Default for PictureSizes {
-    fn default() -> Self {
-        Self {
-            sized: HashMap::new(),
-            cell: CELL,
-        }
-    }
 }
 
 impl PictureSizes {
-    /// The size the picture at `href` is laid out by, if it is drawn: as
-    /// stored, but as much less tall as the screen's cells are taller than
-    /// the layout's, so that it is drawn in its own shape.
+    /// The cells, across and down, that the picture at `href` takes at its
+    /// natural size on a screen of cells of this `shape`, if it is drawn.
     #[must_use]
-    pub fn get(&self, href: &str) -> Option<(u32, u32)> {
-        let (width, height) = self.sized.get(href).copied().flatten()?;
-        let height = height as f32 * CELL / self.cell;
-        Some((width, (height.round() as u32).max(1)))
+    pub fn cells(&self, href: &str, shape: CellShape) -> Option<(f64, f64)> {
+        self.get(href).map(|size| shape.cells(size))
     }
 
-    /// Lays the pictures out for cells `width` by `height`, in any one unit;
-    /// a size no cell has changes nothing.
-    pub fn fit_cells(mut sizes: Mut<Self>, width: f32, height: f32) {
-        let cell = height / width;
-        if (1.0..=4.0).contains(&cell) && (sizes.cell - cell).abs() > f32::EPSILON {
-            sizes.cell = cell;
-        }
+    /// The size the picture at `href` has as stored, in pixels, if it is
+    /// drawn.
+    fn get(&self, href: &str) -> Option<(u32, u32)> {
+        self.sized.get(href).copied().flatten()
     }
 
     /// Whether these are exactly the pictures `named`.
@@ -139,9 +148,10 @@ impl DrawnPicture {
     }
 }
 
-/// Pictures as they were drawn over the cells they have covered, by `href`
-/// and size, so neither a redraw nor a page turned back to scales them again.
-type Scaled = HashMap<(Box<str>, u16, u16), (Arc<Buffer>, Arc<RgbaImage>)>;
+/// Pictures in half-blocks, as they were drawn over the cells they have
+/// covered, by `href` and size, so neither a redraw nor a page turned back to
+/// scales them again.
+type Scaled = HashMap<(Box<str>, u16, u16), Arc<Buffer>>;
 
 /// What the page needs to draw its pictures.
 #[derive(SystemParam)]
@@ -152,6 +162,8 @@ pub struct Picturing<'w, 's> {
     theme: Res<'w, Theme>,
     shown: ResMut<'w, Shown>,
     scaled: Local<'s, Scaled>,
+    /// The pixels of each on the theme's ground, by `href`.
+    grounded: Local<'s, HashMap<Box<str>, Arc<RgbaImage>>>,
 }
 
 impl Picturing<'_, '_> {
@@ -175,6 +187,7 @@ impl Picturing<'_, '_> {
     pub fn drawn(&mut self, page: &Page, at: Rect) -> Vec<DrawnPicture> {
         if self.sizes.is_changed() || self.theme.is_changed() {
             self.scaled.clear();
+            self.grounded.clear();
         }
         if self.preferences.is_windowed() {
             return Vec::new();
@@ -186,11 +199,11 @@ impl Picturing<'_, '_> {
                 continue;
             };
             let area = picture.area;
+            let pixels = (self.grounded.entry(picture.href.clone()))
+                .or_insert_with(|| grounded(held, ground));
             let key = (picture.href.clone(), area.width, area.height);
-            let (cells, pixels) = self.scaled.entry(key).or_insert_with(|| {
-                let pixels = grounded(held, ground);
-                (Arc::new(halfblocks(&pixels, area)), pixels)
-            });
+            let cells =
+                (self.scaled.entry(key)).or_insert_with(|| Arc::new(halfblocks(pixels, area)));
             drawn.push(DrawnPicture {
                 area,
                 cells: Arc::clone(cells),
@@ -212,12 +225,9 @@ fn grounded(pixels: &Arc<RgbaImage>, ground: Option<Color>) -> Arc<RgbaImage> {
     if pixels.pixels().all(|pixel| pixel.0[3] == u8::MAX) {
         return Arc::clone(pixels);
     }
-    let mut laid = RgbaImage::clone(pixels);
-    for pixel in laid.pixels_mut() {
-        let mut under = Rgba([red, green, blue, u8::MAX]);
-        under.blend(pixel);
-        *pixel = under;
-    }
+    let (width, height) = pixels.dimensions();
+    let mut laid = RgbaImage::from_pixel(width, height, Rgba([red, green, blue, u8::MAX]));
+    overlay(&mut laid, &**pixels, 0, 0);
     Arc::new(laid)
 }
 
