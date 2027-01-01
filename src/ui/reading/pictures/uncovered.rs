@@ -79,6 +79,8 @@ fn extract_shown(shown: Extract<Res<Shown>>, mut taken: ResMut<Shown>) {
     }
 }
 
-fn uncover(frame: Res<FrameBuffer>, shown: Res<Shown>, mut uncovered: ResMut<Uncovered>) {
+/// Works [`Uncovered`] out of the frame. What changes its cells after it is
+/// composed has to come after this.
+pub fn uncover(frame: Res<FrameBuffer>, shown: Res<Shown>, mut uncovered: ResMut<Uncovered>) {
     uncovered.see(&frame.0, &shown.0);
 }
