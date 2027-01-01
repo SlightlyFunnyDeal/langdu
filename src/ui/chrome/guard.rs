@@ -15,7 +15,7 @@ use rust_i18n::t;
 use crate::ui::chrome::overlay::blank;
 
 /// The smallest terminal the frame is laid out in.
-pub const MIN_SIZE: TerminalSize = TerminalSize::new(80, 24);
+pub const MIN_SIZE: TerminalSize = TerminalSize::new(40, 12);
 
 /// Above every overlay, since it stands for the whole screen.
 pub const NOTICE_Z: GlobalZIndex = GlobalZIndex(i32::MAX);
@@ -89,7 +89,12 @@ impl TerminalWidget for TooSmall {
 mod tests {
     use plurimus::terminal::TerminalSize;
 
-    use crate::ui::test_harness::{headless_app, settle};
+    use crate::client::settings::{Language, Setting};
+    use crate::test_process::in_own_process;
+    use crate::ui::test_harness::{
+        change_setting, fixture_book, headless_app, headless_book_app, run_command, settle,
+        touch_on, voiced,
+    };
     use plurimus::testing::composed_frame;
 
     fn at(size: TerminalSize) -> String {
@@ -101,7 +106,7 @@ mod tests {
 
     #[test]
     fn below_the_minimum_the_notice_says_how_big_the_terminal_is() {
-        for (cols, rows) in [(79, 24), (80, 23), (64, 20)] {
+        for (cols, rows) in [(39, 12), (40, 11), (32, 10)] {
             let frame = at(TerminalSize::new(cols, rows));
 
             assert!(frame.contains("視 窗 太 小"), "{frame}");
@@ -119,5 +124,79 @@ mod tests {
 
         assert!(!frame.contains("視 窗 太 小"), "{frame}");
         assert!(frame.starts_with('╭') && frame.contains("朗 讀"), "{frame}");
+    }
+
+    /// The lines that bring up each screen over the page, run in turn.
+    const SCREENS: [&[&str]; 24] = [
+        &[],
+        &["pinyin-toggle"],
+        &["orientation-toggle"],
+        &["translation-toggle"],
+        &["contents-toggle"],
+        &["contents-toggle", "translation-toggle"],
+        &["dictionary-toggle"],
+        &["find-open"],
+        &["help-open"],
+        &["palette-open"],
+        &["sheet-open"],
+        &["settings-open"],
+        &["queue-chapter", "settings-open", "tab-go 2"],
+        &["settings-open", "tab-go 3"],
+        &["settings-open", "tab-go 4"],
+        &["settings-open", "tab-go 5"],
+        &["messages-open"],
+        &["paste-open"],
+        &["page-open"],
+        &["book-open"],
+        &["recent-open"],
+        &["news-open"],
+        &["word-save", "words-open"],
+        &["links-open"],
+    ];
+
+    /// Every screen is drawn, and none panics, in a terminal of `size` laid
+    /// out for the keyboard and for a finger.
+    fn every_screen_is_drawn(language: Language, size: TerminalSize) {
+        let text = "今天天氣很好，我們一起去公園散步。".repeat(20);
+        for is_touch in [false, true] {
+            for lines in SCREENS {
+                let book = fixture_book(&[text.as_str(), "你好。", "再見。"]);
+                let mut app = voiced(headless_book_app(Some(book)));
+                change_setting(&mut app, &Setting::Language(language));
+                if is_touch {
+                    touch_on(&mut app);
+                }
+                app.insert_resource(size);
+                settle(&mut app);
+                for line in lines {
+                    run_command(&mut app, line);
+                    settle(&mut app);
+                }
+                settle(&mut app);
+                let frame = composed_frame(&app);
+                assert!(
+                    frame.contains('│') && !frame.contains(&format!("{}×", size.cols)),
+                    "{lines:?}, touch {is_touch}:\n{frame}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn every_screen_is_drawn_in_a_small_terminal() {
+        every_screen_is_drawn(Language::ZhHant, super::MIN_SIZE);
+        every_screen_is_drawn(Language::ZhHant, TerminalSize::new(60, 20));
+    }
+
+    /// The words are longer in English, and the locale is the process's.
+    #[test]
+    fn every_screen_is_drawn_in_a_small_terminal_in_english() {
+        in_own_process(
+            "ui::chrome::guard::tests::every_screen_is_drawn_in_a_small_terminal_in_english",
+            || {
+                every_screen_is_drawn(Language::En, super::MIN_SIZE);
+                every_screen_is_drawn(Language::En, TerminalSize::new(60, 20));
+            },
+        );
     }
 }

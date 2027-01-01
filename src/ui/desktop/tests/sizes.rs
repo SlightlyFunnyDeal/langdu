@@ -395,6 +395,8 @@ fn a_window_at_its_floor_grows_with_the_cell() {
         let window = primary_window(&mut app);
         let mut scaled = app.world_mut().get_mut::<Window>(window).expect("a window");
         scaled.resolution.set_scale_factor_override(Some(scale));
+        let floor = window_floor(cell_of(Zoom::default(), scale));
+        scaled.resolution.set(floor.x, floor.y);
 
         for pixels in [18, 20, 24, 28, 32] {
             chord_in_window(&mut app, '=', KeyCode::Equal);
@@ -413,4 +415,31 @@ fn a_window_at_its_floor_grows_with_the_cell() {
             );
         }
     }
+}
+
+/// A window with room above its floor keeps its size as the text grows, up
+/// to the largest there is, and has fewer cells instead.
+#[test]
+fn a_window_with_room_keeps_its_size_as_the_text_grows() {
+    let file = settings_file("room");
+    let mut app = windowed(session_keeping(&file, ThemeName::Dark));
+    let window = primary_window(&mut app);
+    let size = |app: &bevy_app::App| {
+        (app.world().get::<Window>(window).expect("a window"))
+            .resolution
+            .size()
+    };
+    let opened = size(&app);
+    assert_eq!(
+        *app.world().resource::<TerminalSize>(),
+        TerminalSize::new(80, 24)
+    );
+
+    for _ in [18, 20, 24, 28, 32] {
+        chord_in_window(&mut app, '=', KeyCode::Equal);
+        settle(&mut app);
+        assert_eq!(size(&app), opened);
+    }
+
+    assert_eq!(*app.world().resource::<TerminalSize>(), MIN_SIZE);
 }
