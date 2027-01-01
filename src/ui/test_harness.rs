@@ -1,8 +1,6 @@
-//! Headless test support: the frame the presenter would have written, and
-//! input written straight into the message queue.
-//!
-//! Written against plurimus's public API before `plurimus::testing`
-//! existed; the overlap with it is kept here until langdu moves to it.
+//! Headless test support for what is langdu's own: the apps a test starts
+//! from, and what they show. Keys, clicks, pastes and the composed frame come
+//! from `plurimus::testing`.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

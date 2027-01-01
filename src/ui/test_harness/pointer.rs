@@ -1,5 +1,5 @@
-//! The pointer as a terminal reports it, written into the message queue,
-//! and where what it is aimed at is drawn.
+//! Where what the pointer is aimed at is drawn, and the double click
+//! `plurimus::testing` lacks.
 
 use bevy_app::App;
 use bevy_ecs::prelude::{Component, With};
