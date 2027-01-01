@@ -9,6 +9,7 @@ use std::io::Cursor;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::{Arc, Mutex, PoisonError};
 
+use crate::client::article::LONGEST_KEPT;
 use crate::client::background;
 use crate::client::wake;
 use crate::reader::BlockKind;
@@ -28,10 +29,6 @@ use crate::ui::chrome::theme::Theme;
 use crate::ui::reading::layout::{Page, PlacedUnit};
 use crate::ui::reading::state::Reading;
 use crate::ui::settings::Preferences;
-
-/// The longest side a picture is kept at once decoded: far more than any
-/// page draws it at, and a bound on what a camera's photograph costs.
-const LONGEST_KEPT: u32 = 1024;
 
 /// The sizes the open chapter's pictures are laid out by, by `href`.
 #[derive(Debug, Default, Resource)]

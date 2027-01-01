@@ -244,7 +244,8 @@ impl<'w> Opening<'w, '_> {
             self.close_ways();
             return true;
         }
-        match load_book(path, self.library.copies().as_kept()) {
+        // A page is not opened here, so no picture is to be fetched.
+        match load_book(path, self.library.copies().as_kept(), false) {
             Ok(loaded) => {
                 let origin = files::absolute(path);
                 self.open(loaded.book, Some(origin.clone()));

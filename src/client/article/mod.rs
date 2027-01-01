@@ -8,6 +8,7 @@ mod charset;
 mod copy;
 mod direct;
 mod edges;
+mod fetching;
 mod links;
 pub(crate) mod open_sites;
 mod pictures;
@@ -18,6 +19,7 @@ pub(crate) mod web;
 mod wording;
 
 pub use copy::{head_of, read_kept};
+pub use fetching::LONGEST_KEPT;
 pub use web::Web;
 
 use std::sync::LazyLock;
@@ -102,6 +104,7 @@ pub fn article(html: &str, url: &str) -> Result<Page, String> {
     page.doc.select_matcher(&DRAWING_TITLES).remove();
     let wiki_title = collapsed(&page.doc.select_single_matcher(&WIKI_TITLE).text());
     pictures::drop_captions(&page.doc.root());
+    pictures::bring_in_late(&page.doc.root());
     // Readability reads the time only as a property, and BBC sends a name.
     let named = format!(r#"meta[name="{}"]"#, copy::PUBLISHED);
     page.doc

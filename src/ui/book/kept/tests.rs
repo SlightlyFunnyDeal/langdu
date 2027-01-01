@@ -5,7 +5,9 @@
 use std::path::PathBuf;
 
 use crate::client::article::article;
+use crate::client::fixtures::png;
 use crate::client::kept::{Kept, open};
+use crate::client::settings::Setting;
 use crate::common::naming::{book_name, named};
 use bevy_app::App;
 use bevy_input::keyboard::Key;
@@ -17,9 +19,9 @@ use crate::ui::book::opened::Opened;
 use crate::ui::chrome::news::NewsReach;
 use crate::ui::queue::tasks::Tasks;
 use crate::ui::test_harness::{
-    character, choose_file, clear_shelved, composed_frame, confirm, fixture_session,
-    headless_session_app, open_overlay, press_key, read_text, reading, run_command, said, settle,
-    shelved_file, temp_dir, until_gone,
+    change_setting, character, choose_file, clear_shelved, composed_frame, confirm,
+    fixture_session, headless_session_app, open_overlay, press_key, read_text, reading,
+    run_command, said, settle, shelved_file, temp_dir, until_gone,
 };
 
 const URL: &str = "https://news.example/a?uid=3&pid=7";
@@ -31,6 +33,15 @@ fn page_html() -> String {
         "<html lang=\"zh-Hant\"><head><title>颱風來襲</title></head><body><article>{}</article></body></html>",
         paragraph.repeat(4)
     )
+}
+
+/// Where the picture of [`pictured_page`] is.
+pub const PICTURE: &str = "https://news.example/wave.png";
+
+/// The same page with a picture in it, and the picture.
+pub fn pictured_page() -> (String, Vec<u8>) {
+    let picture = format!("<p><img src=\"{PICTURE}\"></p></article>");
+    (page_html().replace("</article>", &picture), png(400, 300))
 }
 
 /// An app keeping copies under `kept` and its places under `positions`.
@@ -247,6 +258,29 @@ fn a_page_fetched_is_opened_and_kept() {
 
     assert_eq!(opened(&app).book().title, "颱風來襲");
     assert!(kept.find(URL).is_some(), "no copy was kept");
+}
+
+/// A page's pictures come with it, and are in its copy, where pictures are
+/// shown at all.
+#[test]
+fn a_pages_pictures_are_fetched_where_they_are_shown() {
+    let (html, picture) = pictured_page();
+    for (is_shown, come) in [(true, 1), (false, 0)] {
+        let kept = Kept::at(temp_dir("kept-pictured"));
+        let mut app = keeping(&kept, None);
+        change_setting(&mut app, &Setting::Pictures(is_shown));
+        app.insert_resource(NewsReach::canned(&[
+            (URL, html.as_bytes()),
+            (PICTURE, &picture),
+        ]));
+
+        run_command(&mut app, &format!("url-open {URL}"));
+        until_gone::<Fetching>(&mut app);
+
+        assert_eq!(opened(&app).book().images.len(), come, "{is_shown}");
+        let copy = open(&kept.find(URL).expect("a copy")).expect("it reads");
+        assert_eq!(copy.images.len(), come, "{is_shown}");
+    }
 }
 
 /// A page fetched again that does not read leaves its copy as it was.

@@ -356,7 +356,7 @@ fn read_files(
     let loaded = match args
         .book
         .as_deref()
-        .map(|book| load_book(book, kept.as_ref()))
+        .map(|book| load_book(book, kept.as_ref(), args.settings.pictures))
         .transpose()
     {
         Err(why) if carry => {

@@ -4,15 +4,21 @@
 
 use std::io::Cursor;
 use std::ops::RangeInclusive;
+use std::sync::LazyLock;
 
 use crate::reader::Image;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use dom_query::NodeRef;
+use dom_query::{Matcher, NodeRef};
 use image::{ImageFormat, ImageReader};
 
 use super::links::{LINKS, PICTURES};
-use super::{BlockKind, block_nodes, collapsed, drop_blocks, holds, kind_of};
+use super::{BlockKind, block_nodes, collapsed, drop_blocks, holds, kind_of, matcher};
+
+pub(super) static IMAGES: LazyLock<Matcher> = LazyLock::new(|| matcher("img"));
+
+/// Where a site keeps the address of a picture it loads late.
+const LATE: [&str; 3] = ["data-src", "data-original", "data-lazy-src"];
 
 /// What the address of a picture starts with where it is the picture itself,
 /// and what its bytes come after.
@@ -28,7 +34,7 @@ const LONG_SIDE: RangeInclusive<u32> = 200..=8192;
 /// The picture `node` is and carries in its own address, called `number` in
 /// the book.
 pub(super) fn carried(node: &NodeRef, number: usize) -> Option<Image> {
-    if !node.has_name("img") {
+    if !node.is_match(&IMAGES) {
         return None;
     }
     let source = node.attr("src")?;
@@ -53,6 +59,22 @@ pub(super) fn format_of(bytes: &[u8]) -> Option<ImageFormat> {
     let is_large =
         SHORT_SIDE.contains(&width.min(height)) && LONG_SIDE.contains(&width.max(height));
     is_large.then_some(format)
+}
+
+/// Gives each picture under `root` that loads late its own address, in place
+/// of what stands in for it. It has to run before readability, which leaves
+/// out a picture with none.
+pub(super) fn bring_in_late(root: &NodeRef) {
+    // Collected first: the tree cannot change under an open walk of it.
+    let pictures: Vec<_> = (root.descendants_it())
+        .filter(|node| node.is_match(&IMAGES))
+        .collect();
+    for picture in pictures {
+        let late = LATE.iter().find_map(|name| picture.attr(name));
+        if let Some(address) = late.filter(|address| !address.trim().is_empty()) {
+            picture.set_attr("src", &address);
+        }
+    }
 }
 
 /// Takes the captions under `root` out of the page. It has to run before
