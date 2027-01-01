@@ -2,9 +2,10 @@
 //! process so that a run needs no environment and leaves nothing behind.
 
 use std::path::PathBuf;
+use std::time::{Duration, SystemTime};
 
 use super::{ClipCache, IN_MEMORY};
-use crate::client::fixtures::{fixture_spoken, fixture_tone, temp_dir};
+use crate::client::fixtures::{fixture_spoken, fixture_tone, set_time, temp_dir};
 
 /// A pitch a voice would reach, for a clip a test wants to recognise.
 const VOICED: f32 = 440.0;
@@ -176,11 +177,31 @@ fn a_later_session_sweeps_what_an_interrupted_write_left() {
     let (dir, _) = reopened("sweep-partial", "你好", &[0.25]);
     let abandoned = dir.join("0123456789abcdef.partial");
     std::fs::write(&abandoned, b"half a clip").expect("the directory is writable");
+    set_time(&abandoned, SystemTime::now() - Duration::from_hours(2));
 
     let later = ClipCache::on_disk(Some(dir.clone()), "vivian".to_owned());
 
     assert!(!abandoned.exists(), "a partial write was left behind");
     assert!(later.holds("你好"), "it swept a whole clip too");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// One written moments ago may be another langdu's, which renames it once it
+/// is whole. A clock set back since leaves one from a time to come.
+#[test]
+fn a_later_session_leaves_what_may_still_be_being_written() {
+    let (dir, _) = reopened("sweep-fresh", "你好", &[0.25]);
+    let fresh = dir.join("0123456789abcdef.partial");
+    let ahead = dir.join("fedcba9876543210.partial");
+    for partial in [&fresh, &ahead] {
+        std::fs::write(partial, b"half a clip").expect("the directory is writable");
+    }
+    set_time(&ahead, SystemTime::now() + Duration::from_hours(2));
+
+    let _later = ClipCache::on_disk(Some(dir.clone()), "vivian".to_owned());
+
+    assert!(fresh.exists(), "a clip being written was deleted");
+    assert!(ahead.exists(), "one dated ahead was deleted");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -195,6 +216,22 @@ fn a_forgotten_sentence_stays_forgotten_in_a_later_session() {
     assert!(!later.holds("你好"), "it was forgotten in name only");
     let after = ClipCache::on_disk(Some(dir.clone()), "vivian".to_owned());
     assert!(!after.holds("你好"), "the file outlived the forgetting");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A text cleared here is cleared of what another langdu made of it since.
+#[test]
+fn a_forgotten_sentence_takes_another_session_s_clip_with_it() {
+    let (dir, mut ours) = reopened("forgotten-theirs", "你好", &[0.25]);
+    let mut theirs = ClipCache::on_disk(Some(dir.clone()), "vivian".to_owned());
+    theirs.insert("再見".to_owned(), fixture_spoken(&[0.5]));
+    assert!(!ours.holds("再見"), "it was written after ours opened");
+
+    ours.forget("再見");
+
+    let after = ClipCache::on_disk(Some(dir.clone()), "vivian".to_owned());
+    assert!(!after.holds("再見"), "the other session's clip was left");
+    assert!(after.holds("你好"), "it took another sentence's too");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

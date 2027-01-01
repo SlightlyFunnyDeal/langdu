@@ -18,8 +18,9 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+use web_time::SystemTime;
 
-use crate::client::files::{PARTIAL, write_bytes};
+use crate::client::files::{PARTIAL, modified, write_bytes};
 use crate::common::clip::opus;
 use crate::common::naming::named;
 
@@ -28,6 +29,10 @@ pub(crate) const CLIP: &str = "opus";
 
 /// What a translation is called.
 pub(crate) const TRANSLATION: &str = "txt";
+
+/// How old a `.partial` is before it is taken for one whose writer is gone. A
+/// younger one may be another langdu's, still being written.
+const ABANDONED: Duration = Duration::from_hours(1);
 
 /// The disk half of a cache: one kind of file, in a directory it may share
 /// with another kind.
@@ -96,14 +101,11 @@ impl Store {
         self.stored.insert(name);
     }
 
-    /// Forgets `name` and deletes its file.
-    ///
-    /// Clearing a text asks this of every sentence in it, most never kept:
-    /// what is held is the cheap question, so the syscall waits on it.
+    /// Forgets `name` and deletes its file, which may be one another langdu
+    /// wrote since the directory was read.
     pub(super) fn remove(&mut self, name: u64) {
-        if self.stored.remove(&name)
-            && let Some(at) = self.file(name)
-        {
+        self.stored.remove(&name);
+        if let Some(at) = self.file(name) {
             let _ = std::fs::remove_file(at);
         }
     }
@@ -176,12 +178,22 @@ fn stored_in(dir: &Path, extension: &str) -> HashSet<u64> {
     for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let path = entry.path();
         if path.extension().is_some_and(|kind| kind == PARTIAL) {
-            let _ = std::fs::remove_file(path);
+            if is_abandoned(&path) {
+                let _ = std::fs::remove_file(path);
+            }
         } else if let Some(name) = named_by(&entry, &suffix) {
             stored.insert(name);
         }
     }
     stored
+}
+
+/// Whether the `.partial` at `at` was left by a write that was cut short. One
+/// that does not say when it was written, or says a time to come, was not.
+fn is_abandoned(at: &Path) -> bool {
+    modified(at)
+        .and_then(|written| SystemTime::now().duration_since(written).ok())
+        .is_some_and(|age| age > ABANDONED)
 }
 
 /// The name a file is kept under, if it is one of ours of this kind.
