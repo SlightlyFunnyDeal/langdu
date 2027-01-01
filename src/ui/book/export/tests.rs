@@ -5,7 +5,8 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::Sender;
 
-use crate::client::fixtures::partials_in;
+use crate::client::cache;
+use crate::client::fixtures::{fixture_spoken, partials_in};
 use crate::epub::read_book;
 use crate::reader::{Book, Chapter};
 use bevy_app::App;
@@ -67,6 +68,29 @@ fn an_export_writes_the_book_and_the_audio_it_has() {
     let read = read_book(std::fs::File::open(&at).expect("readable")).expect("it reads back");
     assert_eq!(read.chapters.len(), 1);
     assert_eq!(read.chapters[0].text, TEXT);
+
+    let told = said(&app).expect("the reader is told");
+    assert!(told.contains("2/2"), "what it carried: {told}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Nothing is asked of a voice here, so what another langdu spoke since this
+/// one opened is found by the export or not at all.
+#[test]
+fn an_export_carries_what_another_langdu_has_spoken_since() {
+    let dir = temp_dir("export-shared");
+    let at = dir.join("out.epub");
+    let opened = || cache::ClipCache::on_disk(Some(dir.join("clips")), "voice".to_owned());
+    let mut app = headless_app();
+    app.insert_resource(ClipCache(opened()));
+    read_text(&mut app, TEXT);
+    let mut theirs = opened();
+    for sentence in ["第一句話。", "第二句話。"] {
+        theirs.insert(sentence.to_owned(), fixture_spoken(&[0.25; 2400]));
+    }
+
+    run_command(&mut app, &format!("export {}", at.display()));
+    until_gone::<Exporting>(&mut app);
 
     let told = said(&app).expect("the reader is told");
     assert!(told.contains("2/2"), "what it carried: {told}");

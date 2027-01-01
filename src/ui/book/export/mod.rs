@@ -31,7 +31,7 @@ use crate::common::command::{Args, Outcome};
 use crate::ui::book::opened::Opened;
 use crate::ui::chrome::toast::{Kind, Toasts};
 use crate::ui::queue::tasks::{TaskId, TaskKind, TaskStatus, Tasks};
-use crate::ui::voice::cache::{ClipCache, TranslationCache};
+use crate::ui::voice::cache::Caches;
 use rust_i18n::t;
 
 /// What is said when a second export is asked for while one is running.
@@ -95,8 +95,7 @@ impl Exporting {
 #[derive(SystemParam)]
 pub struct Export<'w, 's> {
     opened: Res<'w, Opened>,
-    clips: Res<'w, ClipCache>,
-    translations: Res<'w, TranslationCache>,
+    caches: Caches<'w>,
     exports: Res<'w, Exports>,
     running: Option<Res<'w, Exporting>>,
     tasks: ResMut<'w, Tasks>,
@@ -113,11 +112,13 @@ pub fn export_book(In(args): In<Args>, mut export: Export) -> Outcome {
         Some(named) => PathBuf::from(named),
         None => beside(export.opened.source(), book),
     };
+    export.caches.catch_up();
+    let kept = export.caches.kept();
     let carrying = Carrying::new(
         book.clone(),
         export.exports.narrator.clone(),
-        &export.clips,
-        &export.translations,
+        kept.clips,
+        kept.translations,
         to.clone(),
     );
     let (task, stop) = export

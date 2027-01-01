@@ -200,6 +200,15 @@ fn drive(
             speech.keep(speech.wait_reply(), clips, translations);
             continue;
         }
+        let next = jobs.next_batch(&kept, None, speech.batch());
+        if next.is_some_and(|(_, batch)| kept.is_behind(&batch)) {
+            clips.catch_up();
+            translations.catch_up();
+        }
+        let kept = Kept {
+            clips,
+            translations,
+        };
         for title in jobs.settle_pass(&kept) {
             told(Progress::Finished(title));
         }

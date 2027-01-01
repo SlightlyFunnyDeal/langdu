@@ -14,6 +14,7 @@
 use std::fs::File;
 use std::io::{self, Read, Seek, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
 use web_time::SystemTime;
 
 #[cfg(test)]
@@ -174,14 +175,29 @@ pub(crate) fn write_bytes(at: &Path, bytes: &[u8]) -> bool {
 /// the file cannot be written or moved; the file at `at` is then as it was,
 /// and the `.partial` is gone.
 pub(crate) fn write_whole(at: &Path, bytes: &[u8]) -> io::Result<()> {
+    write_through(&at.with_extension(PARTIAL), bytes, at)
+}
+
+/// Writes `bytes` at `at` as [`write_bytes`] does, where another langdu may be
+/// writing the same file: the `.partial` is named for this write alone, so
+/// neither takes the other's. One left by a process that died is the caller's
+/// to sweep, nothing else being written over it.
+pub(crate) fn write_shared(at: &Path, bytes: &[u8]) -> bool {
+    static STARTED: AtomicU32 = AtomicU32::new(0);
+    let nth = STARTED.fetch_add(1, Ordering::Relaxed);
+    let own = format!("{}-{nth}.{PARTIAL}", std::process::id());
+    write_through(&at.with_extension(own), bytes, at).is_ok()
+}
+
+/// Writes `bytes` at `partial`, beside `at`, and moves it onto `at`.
+fn write_through(partial: &Path, bytes: &[u8], at: &Path) -> io::Result<()> {
     let dir = at.parent().ok_or(io::ErrorKind::InvalidInput)?;
     std::fs::create_dir_all(dir)?;
-    let partial = at.with_extension(PARTIAL);
-    write_as(&partial, bytes, at)
-        .and_then(|()| std::fs::rename(&partial, at))
+    write_as(partial, bytes, at)
+        .and_then(|()| std::fs::rename(partial, at))
         // Nothing sweeps a directory that is not the cache's.
         .inspect_err(|_| {
-            let _ = std::fs::remove_file(&partial);
+            let _ = std::fs::remove_file(partial);
         })
 }
 
@@ -257,7 +273,9 @@ mod tests {
     use std::io::{ErrorKind, Read, Seek, SeekFrom};
     use std::path::PathBuf;
 
-    use super::{append, exists, list, modified, open, read, read_text, read_writable};
+    use super::{
+        append, exists, list, modified, open, read, read_text, read_writable, write_shared,
+    };
     use crate::client::fixtures::temp_dir;
 
     /// The first line makes the file and its directory, and the next goes
@@ -319,5 +337,28 @@ mod tests {
         assert_eq!(end, "789");
         assert!(exists(&at) && modified(&at).is_some());
         std::fs::remove_dir_all(dir).ok();
+    }
+
+    /// Two langdus may keep one clip at once: neither loses its write to the
+    /// other's, and what is there is one of the two, whole.
+    #[test]
+    fn two_writers_of_one_shared_file_both_finish() {
+        let dir = temp_dir("files-shared");
+        let at = dir.join("clip.opus");
+        let writes = |byte: u8| {
+            let bytes = vec![byte; 4096];
+            (0..200).all(|_| write_shared(&at, &bytes))
+        };
+
+        let both = std::thread::scope(|threads| {
+            let other = threads.spawn(|| writes(1));
+            writes(2) && other.join().expect("it ends")
+        });
+
+        assert!(both, "a write was lost to the other's");
+        let kept = read(&at).expect("the file");
+        assert!(kept == [1; 4096] || kept == [2; 4096], "it is not whole");
+        assert_eq!(list(&dir), [at], "a partial was left");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

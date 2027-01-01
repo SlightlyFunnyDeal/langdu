@@ -66,6 +66,18 @@ impl TranslationCache {
         self.held.contains_key(sentence) || self.store.holds(self.fingerprint(sentence))
     }
 
+    /// Whether another langdu has translated `sentence` since the directory
+    /// was read. Asks the filesystem, so not for every frame.
+    pub(in crate::client) fn has_missed(&self, sentence: &str) -> bool {
+        self.store.has_missed(self.fingerprint(sentence))
+    }
+
+    /// Reads the directory again, for what another langdu has translated and
+    /// cleared since.
+    pub fn catch_up(&mut self) {
+        self.store.catch_up();
+    }
+
     /// The English of `sentence`, if it is in hand.
     ///
     /// Memory alone, so that whatever draws this touches no file and takes
@@ -201,6 +213,24 @@ mod tests {
         assert!(!later.holds(SENTENCE), "it was forgotten in name only");
         let after = TranslationCache::on_disk(Some(dir.clone()), "qwen3-0.6b".to_owned());
         assert!(!after.holds(SENTENCE), "the file outlived the forgetting");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A text cleared here is cleared of what another langdu made of it since.
+    #[test]
+    fn a_forgotten_sentence_takes_another_session_s_english_with_it() {
+        let (dir, mut ours) = reopened("translation-forgotten-theirs");
+        let mut theirs = TranslationCache::on_disk(Some(dir.clone()), "qwen3-0.6b".to_owned());
+        theirs.insert("再見。".to_owned(), "Goodbye.".to_owned());
+
+        ours.forget("再見。");
+
+        let after = TranslationCache::on_disk(Some(dir.clone()), "qwen3-0.6b".to_owned());
+        assert!(
+            !after.holds("再見。"),
+            "the other session's English was left"
+        );
+        assert!(after.holds(SENTENCE), "it took another sentence's too");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

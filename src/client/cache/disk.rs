@@ -19,7 +19,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use crate::client::files::{PARTIAL, write_bytes};
+use crate::client::files::{PARTIAL, exists, modified, write_shared};
 use crate::common::clip::opus;
 use crate::common::naming::named;
 
@@ -28,6 +28,10 @@ pub(crate) const CLIP: &str = "opus";
 
 /// What a translation is called.
 pub(crate) const TRANSLATION: &str = "txt";
+
+/// How old a `.partial` is before it is taken for one whose writer is gone. A
+/// younger one may be another langdu's, still being written.
+const ABANDONED: Duration = Duration::from_hours(1);
 
 /// The disk half of a cache: one kind of file, in a directory it may share
 /// with another kind.
@@ -38,8 +42,9 @@ pub(crate) const TRANSLATION: &str = "txt";
 pub(super) struct Store {
     /// Where files are kept between sessions, if they are.
     dir: Option<PathBuf>,
-    /// What that directory holds, read once. Asking the filesystem instead
-    /// would be a syscall on every frame of every sentence.
+    /// What that directory held when it was last read, and what was written
+    /// here since. Asking the filesystem instead would be a syscall on every
+    /// frame of every sentence.
     stored: HashSet<u64>,
     extension: &'static str,
 }
@@ -48,15 +53,27 @@ impl Store {
     /// The files under `dir` called `extension`, or none and nowhere to put
     /// one without a directory.
     pub(super) fn open(dir: Option<PathBuf>, extension: &'static str) -> Self {
-        let stored = dir
-            .as_deref()
-            .map(|dir| stored_in(dir, extension))
-            .unwrap_or_default();
-        Self {
+        let mut store = Self {
             dir,
-            stored,
+            stored: HashSet::new(),
             extension,
+        };
+        store.catch_up();
+        store
+    }
+
+    /// Reads the directory again, for what another langdu has written and
+    /// cleared since.
+    pub(super) fn catch_up(&mut self) {
+        if let Some(dir) = self.dir.as_deref() {
+            self.stored = stored_in(dir, self.extension);
         }
+    }
+
+    /// Whether a file is there under `name` that this does not hold, as one
+    /// another langdu wrote since is. Asks the filesystem.
+    pub(super) fn has_missed(&self, name: u64) -> bool {
+        !self.holds(name) && self.file(name).is_some_and(|at| exists(&at))
     }
 
     /// Whether a file is kept under `name`.
@@ -86,7 +103,7 @@ impl Store {
 
     /// Keeps `bytes` under `name`, which is held only if they were written.
     pub(super) fn write(&mut self, name: u64, bytes: &[u8]) {
-        if self.file(name).is_some_and(|at| write_bytes(&at, bytes)) {
+        if self.file(name).is_some_and(|at| write_shared(&at, bytes)) {
             self.claim(name);
         }
     }
@@ -96,14 +113,11 @@ impl Store {
         self.stored.insert(name);
     }
 
-    /// Forgets `name` and deletes its file.
-    ///
-    /// Clearing a text asks this of every sentence in it, most never kept:
-    /// what is held is the cheap question, so the syscall waits on it.
+    /// Forgets `name` and deletes its file, which may be one another langdu
+    /// wrote since the directory was read.
     pub(super) fn remove(&mut self, name: u64) {
-        if self.stored.remove(&name)
-            && let Some(at) = self.file(name)
-        {
+        self.stored.remove(&name);
+        if let Some(at) = self.file(name) {
             let _ = std::fs::remove_file(at);
         }
     }
@@ -167,21 +181,30 @@ impl Deposits {
 /// under.
 ///
 /// Sweeps what an interrupted write left behind as it goes, on the walk it
-/// was making anyway: the directory is read once a session per kind, and an
-/// import copying a book's worth of clips is long enough to be killed part
-/// way through one.
+/// was making anyway: an import copying a book's worth of clips is long
+/// enough to be killed part way through one.
 fn stored_in(dir: &Path, extension: &str) -> HashSet<u64> {
     let suffix = format!(".{extension}");
     let mut stored = HashSet::new();
     for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let path = entry.path();
         if path.extension().is_some_and(|kind| kind == PARTIAL) {
-            let _ = std::fs::remove_file(path);
+            if is_abandoned(&path) {
+                let _ = std::fs::remove_file(path);
+            }
         } else if let Some(name) = named_by(&entry, &suffix) {
             stored.insert(name);
         }
     }
     stored
+}
+
+/// Whether the `.partial` at `at` was left by a write that was cut short. One
+/// that does not say when it was written, or says a time to come, was not.
+fn is_abandoned(at: &Path) -> bool {
+    modified(at)
+        .and_then(|written| written.elapsed().ok())
+        .is_some_and(|age| age > ABANDONED)
 }
 
 /// The name a file is kept under, if it is one of ours of this kind.

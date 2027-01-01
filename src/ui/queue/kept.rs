@@ -1,10 +1,11 @@
 //! What a sentence has already been given, whichever kind a job wants.
 //!
 //! A job counts its progress against one cache, and which one is what its
-//! kind says; everything that asks reaches both through here so that no
-//! caller has to hold the pair itself. Read-only throughout: the borrow is
-//! what marks a resource changed, and this is asked on every frame a job
-//! is worked.
+//! kind says; what only asks reaches both through here so that no caller has
+//! to hold the pair itself. Read-only throughout: the borrow is what marks a
+//! resource changed, and this is asked on every frame a job is worked. What
+//! may also have to catch up with the disk takes
+//! [`Caches`](crate::ui::voice::cache::Caches).
 
 use bevy_ecs::change_detection::DetectChanges;
 use bevy_ecs::prelude::Res;

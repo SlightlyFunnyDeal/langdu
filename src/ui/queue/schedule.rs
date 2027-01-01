@@ -17,13 +17,14 @@ use crate::ui::queue::jobs::JobKind;
 use crate::ui::queue::kept::Kept;
 use crate::ui::queue::queueing::{AutoQueue, Queue, is_translating};
 use crate::ui::settings::Preferences;
+use crate::ui::voice::cache::Caches;
 use crate::ui::voice::speech::Speech;
 use crate::ui::voice::transport::Transport;
 
 /// Asks the voice for the next batch the queue owes, and settles the pass
 /// that has just ended.
 pub fn drive_jobs(
-    kept: Kept,
+    mut caches: Caches,
     transport: Res<Transport>,
     mut speech: ResMut<Speech>,
     mut queue: Queue,
@@ -38,7 +39,7 @@ pub fn drive_jobs(
     }
     // One warning for every job a model fails at once: a voice that cannot
     // load fails each saved article still to be spoken.
-    let kept = kept.kept();
+    let kept = caches.kept();
     let failed = queue.fail_unanswerable(speech.state(), speech.translator(), &kept);
     if let Some((first, rest)) = failed.split_first() {
         toasts.warn(match rest.len() {
@@ -49,6 +50,15 @@ pub fn drive_jobs(
     if !speech.is_idle() {
         return;
     }
+    // Another langdu may have made some of it since, and what is there need
+    // not be asked for.
+    if speech.is_serving()
+        && let Some((_, batch)) = queue.next_batch(&kept, &transport, speech.batch())
+        && kept.is_behind(&batch)
+    {
+        caches.catch_up();
+    }
+    let kept = caches.kept();
     // Whether or not there is a voice: what is kept already needs none.
     for title in queue.settle(&kept) {
         toasts.say(t!("jobs.done", title = title));

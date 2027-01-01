@@ -87,7 +87,7 @@ fn saved_book(dir: &std::path::Path, name: &str, mut carries: Carries) -> std::p
 }
 
 /// The same, with every sentence spoken and none of it translated.
-fn narrated_book(dir: &std::path::Path) -> std::path::PathBuf {
+pub(super) fn narrated_book(dir: &std::path::Path) -> std::path::PathBuf {
     saved_book(
         dir,
         "book.audio.epub",
