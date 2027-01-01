@@ -58,6 +58,7 @@ use crate::ui::reading::card::Chosen;
 use crate::ui::reading::marks::{Marking, PageView, highlights};
 use crate::ui::reading::navigate::{Focus, Focused};
 use crate::ui::reading::page::{Flow, Paged, Pages, View};
+use crate::ui::reading::pictures::uncovered::Shown;
 use crate::ui::reading::pictures::{PictureSizes, Pictures, Picturing};
 use crate::ui::reading::pointer::{answer_pointer, turn_on_wheel};
 use crate::ui::reading::pronounce::Pronouncing;
@@ -182,6 +183,7 @@ pub fn build_on(
     app.init_resource::<Clipboard>();
     app.init_resource::<Pictures>();
     app.init_resource::<PictureSizes>();
+    app.init_resource::<Shown>();
     app.init_resource::<Pronouncing>();
     app.add_systems(Startup, (register_commands, spawn_screen));
     add_input_systems(&mut app);
@@ -365,8 +367,11 @@ fn show_page(
             highlights(&focused, &spoken, &marking, page.drawn()),
         )
         .with_tones(marking.tone_marks(focused.reading(), &page.drawn()));
-        UiWidget::new(view.with_pictures(picturing.drawn(page)))
+        UiWidget::new(view.with_pictures(picturing.drawn(page, screen.drawn_at())))
     });
-    let drawn = drawn.unwrap_or_else(|| welcome(&equipment, &pieces, &keys));
+    let drawn = drawn.unwrap_or_else(|| {
+        picturing.none();
+        welcome(&equipment, &pieces, &keys)
+    });
     draw_in(&mut slots, Slot::Page, drawn);
 }

@@ -1,10 +1,11 @@
 mod arriving;
 mod resting;
 mod turning;
+mod uncovered;
 
 use std::io::Cursor;
-use std::sync::Mutex;
 use std::sync::mpsc::{Sender, channel};
+use std::sync::{Arc, Mutex};
 
 use crate::client::settings::Setting;
 use crate::reader::{Block, Book, Chapter, Image};
@@ -88,7 +89,7 @@ pub(crate) fn hearing(app: &mut bevy_app::App) -> Sender<Decoded> {
 /// yet arrived.
 pub(crate) fn not_yet_arrived(app: &mut bevy_app::App, href: &str) -> RgbaImage {
     let held = &mut app.world_mut().resource_mut::<Pictures>().held;
-    held.remove(href).expect("the picture was decoded")
+    Arc::unwrap_or_clone(held.remove(href).expect("the picture was decoded"))
 }
 
 /// Ticks until the open chapter's pictures have been decoded.

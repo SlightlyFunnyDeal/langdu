@@ -197,6 +197,10 @@ burn = { version = "0.22.1", default-features = false, features = [
 plurimus = { version = "1.2.0", default-features = false, features = [
   "crossterm",
 ] }
+# Asks the terminal whether it draws pictures, and encodes them as sixel, kitty's
+# or iTerm2's. Default-free drops chafa, a C library, and every format `image`
+# is not asked for above.
+ratatui-image = { version = "12.0.0", default-features = false }
 # The window: Bevy's own renderer, text and UI drawing over winit. winit opens
 # libwayland and the X11 libraries at run time, so a build needs neither's
 # headers.

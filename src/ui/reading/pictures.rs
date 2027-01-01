@@ -2,6 +2,8 @@
 //! the page to lay out, and its pixels, decoded once on a thread of their
 //! own for the page to draw when they arrive.
 
+pub mod uncovered;
+
 use std::collections::HashMap;
 use std::io::Cursor;
 use std::sync::mpsc::{Receiver, TryRecvError};
@@ -14,10 +16,15 @@ use bevy_ecs::change_detection::DetectChanges;
 use bevy_ecs::prelude::{Commands, Local, Res, ResMut, Resource};
 use bevy_ecs::system::SystemParam;
 use image::imageops::{FilterType, resize};
-use image::{ImageReader, RgbaImage};
-use plurimus::ratatui_core::layout::Rect;
+use image::{ImageReader, Pixel, Rgba, RgbaImage};
+use plurimus::raster::{HalfblockGrid, PixelGrid, blit_halfblocks};
+use plurimus::ratatui_core::buffer::Buffer;
+use plurimus::ratatui_core::layout::{Offset, Rect};
+use plurimus::ratatui_core::style::Color;
 
+use self::uncovered::Shown;
 use crate::ui::book::opened::Opened;
+use crate::ui::chrome::theme::Theme;
 use crate::ui::reading::layout::{Page, PlacedUnit};
 use crate::ui::reading::state::Reading;
 use crate::ui::settings::Preferences;
@@ -52,30 +59,64 @@ impl PictureSizes {
 /// [`LONGEST_KEPT`] where it was larger.
 #[derive(Debug, Default, Resource)]
 pub struct Pictures {
-    held: HashMap<String, RgbaImage>,
+    held: HashMap<String, Arc<RgbaImage>>,
 }
 
 impl Pictures {
     /// The pixels of the picture at `href`, once decoded.
     #[must_use]
-    pub fn get(&self, href: &str) -> Option<&RgbaImage> {
+    pub fn get(&self, href: &str) -> Option<&Arc<RgbaImage>> {
         self.held.get(href)
     }
 }
 
-/// A picture scaled to the cells it covers on a page, a pixel to each half
-/// of a cell.
+/// A picture as a page draws it: in half-blocks, and in the pixels drawn over
+/// those where it can be.
 #[derive(Debug, Clone)]
 pub struct DrawnPicture {
-    /// The cells, at the page's own origin.
+    /// The cells it covers.
     pub area: Rect,
-    /// `area.width` pixels across and twice `area.height` down.
+    /// It in half-blocks, from the origin.
+    cells: Arc<Buffer>,
+    /// Its own pixels, on the theme's ground where they were clear.
     pub pixels: Arc<RgbaImage>,
 }
 
-/// Pictures scaled to the cells they have covered, by `href` and size, so
-/// neither a redraw nor a page turned back to scales them again.
-type Scaled = HashMap<(Box<str>, u16, u16), Arc<RgbaImage>>;
+/// The same picture over the same cells.
+impl PartialEq for DrawnPicture {
+    fn eq(&self, other: &Self) -> bool {
+        self.area == other.area && Arc::ptr_eq(&self.pixels, &other.pixels)
+    }
+}
+
+impl DrawnPicture {
+    /// Draws it in half-blocks over its cells of `buffer`.
+    pub fn draw_in(&self, buffer: &mut Buffer) {
+        for (position, cell) in self.area.positions().zip(&self.cells.content) {
+            if let Some(under) = buffer.cell_mut(position) {
+                under.clone_from(cell);
+            }
+        }
+    }
+
+    /// Whether every cell of `frame` it covers is its own.
+    fn is_whole_in(&self, frame: &Buffer) -> bool {
+        (self.area.positions().zip(&self.cells.content))
+            .all(|(position, cell)| frame.cell(position) == Some(cell))
+    }
+
+    /// It over the same cells counted from `page`'s corner.
+    #[must_use]
+    pub fn on(mut self, page: Rect) -> Self {
+        let corner = Offset::new(i32::from(page.x), i32::from(page.y));
+        self.area = self.area.offset(corner);
+        self
+    }
+}
+
+/// Pictures as they were drawn over the cells they have covered, by `href`
+/// and size, so neither a redraw nor a page turned back to scales them again.
+type Scaled = HashMap<(Box<str>, u16, u16), (Arc<Buffer>, Arc<RgbaImage>)>;
 
 /// What the page needs to draw its pictures.
 #[derive(SystemParam)]
@@ -83,6 +124,8 @@ pub struct Picturing<'w, 's> {
     sizes: Res<'w, PictureSizes>,
     pictures: Res<'w, Pictures>,
     preferences: Res<'w, Preferences>,
+    theme: Res<'w, Theme>,
+    shown: ResMut<'w, Shown>,
     scaled: Local<'s, Scaled>,
 }
 
@@ -94,17 +137,24 @@ impl Picturing<'_, '_> {
         self.pictures.is_changed() && !self.preferences.is_windowed()
     }
 
-    /// The pictures `page` places, scaled to their cells; none in a window,
-    /// which draws each at its own pixels. What was scaled is let go of
-    /// when the pictures named change: a picture arriving only adds one,
-    /// so what was scaled before it still stands.
-    pub fn drawn(&mut self, page: &Page) -> Vec<DrawnPicture> {
-        if self.sizes.is_changed() {
+    /// Says that nothing with a picture on it is drawn.
+    pub fn none(&mut self) {
+        self.shown.0.clear();
+    }
+
+    /// The pictures `page` places, scaled to their cells, and kept as
+    /// [`Shown`] over the screen's, the page being at `at`; none in a window,
+    /// which draws each at its own pixels. What was scaled is let go of when
+    /// the pictures named change, or the ground they are laid on: a picture
+    /// arriving only adds one, so what was scaled before it still stands.
+    pub fn drawn(&mut self, page: &Page, at: Rect) -> Vec<DrawnPicture> {
+        if self.sizes.is_changed() || self.theme.is_changed() {
             self.scaled.clear();
         }
         if self.preferences.is_windowed() {
             return Vec::new();
         }
+        let ground = self.theme.ground.map(|ground| ground.bg);
         let mut drawn = Vec::new();
         for picture in page.units.iter().filter_map(PlacedUnit::picture) {
             let Some(held) = self.pictures.get(&picture.href) else {
@@ -112,25 +162,54 @@ impl Picturing<'_, '_> {
             };
             let area = picture.area;
             let key = (picture.href.clone(), area.width, area.height);
-            let pixels = self
-                .scaled
-                .entry(key)
-                .or_insert_with(|| Arc::new(scaled(held, area)));
+            let (cells, pixels) = self.scaled.entry(key).or_insert_with(|| {
+                let pixels = grounded(held, ground);
+                (Arc::new(halfblocks(&pixels, area)), pixels)
+            });
             drawn.push(DrawnPicture {
                 area,
+                cells: Arc::clone(cells),
                 pixels: Arc::clone(pixels),
             });
         }
+        self.shown.0 = drawn.iter().map(|picture| picture.clone().on(at)).collect();
         drawn
     }
 }
 
-/// `pixels` scaled to `area`, averaged rather than sampled so a photograph
-/// shrunk to a few dozen cells keeps its shapes.
-fn scaled(pixels: &RgbaImage, area: Rect) -> RgbaImage {
-    let across = u32::from(area.width);
-    let down = u32::from(area.height) * 2;
-    resize(pixels, across, down, FilterType::Triangle)
+/// `pixels` on `ground` wherever they are clear, which every cell of a
+/// picture is then drawn in; as they are where none is, or the ground is the
+/// terminal's own.
+fn grounded(pixels: &Arc<RgbaImage>, ground: Option<Color>) -> Arc<RgbaImage> {
+    let Some(Color::Rgb(red, green, blue)) = ground else {
+        return Arc::clone(pixels);
+    };
+    if pixels.pixels().all(|pixel| pixel.0[3] == u8::MAX) {
+        return Arc::clone(pixels);
+    }
+    let mut laid = RgbaImage::clone(pixels);
+    for pixel in laid.pixels_mut() {
+        let mut under = Rgba([red, green, blue, u8::MAX]);
+        under.blend(pixel);
+        *pixel = under;
+    }
+    Arc::new(laid)
+}
+
+/// `pixels` in half-blocks over the cells of `area`, a pixel to each half of
+/// one, averaged rather than sampled so a photograph shrunk to a few dozen
+/// cells keeps its shapes.
+fn halfblocks(pixels: &RgbaImage, area: Rect) -> Buffer {
+    let (across, down) = (u32::from(area.width), u32::from(area.height) * 2);
+    let small = resize(pixels, across, down, FilterType::Triangle);
+    let small = PixelGrid::rgba8(small.as_raw(), across as usize, down as usize);
+    let cells = Rect::new(0, 0, area.width, area.height);
+    let mut grid = HalfblockGrid::new(cells);
+    let fit = grid.subcell_area();
+    blit_halfblocks(&mut grid, &small, fit);
+    let mut buffer = Buffer::empty(cells);
+    grid.resolve_into(&mut buffer);
+    buffer
 }
 
 /// The size the picture `bytes` hold says it is, read from its header
@@ -266,7 +345,7 @@ pub fn take_pictures(
     loop {
         match heard.try_recv() {
             Ok((href, pixels)) if sizes.get(&href).is_some() => {
-                pictures.held.insert(href, pixels);
+                pictures.held.insert(href, Arc::new(pixels));
             }
             Ok(_) => (),
             Err(TryRecvError::Empty) => return,

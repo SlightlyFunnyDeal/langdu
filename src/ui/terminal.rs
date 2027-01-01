@@ -1,5 +1,8 @@
 //! The reader in the terminal it was run from.
 
+mod asking;
+mod pictures;
+
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -11,6 +14,7 @@ use crate::client::device::{gave_up_the_terminal, took_the_terminal, watch_panic
 use crate::ui::app::{Session, Threads, build};
 use crate::ui::chrome::open::add_open_at_start;
 use crate::ui::frames::say_first_in_terminal;
+use crate::ui::terminal::pictures::add_pictures;
 
 /// How often the loop ticks. An unchanged frame writes nothing, so this is
 /// how often input is looked at rather than a redraw rate.
@@ -21,10 +25,15 @@ const FRAME: Duration = Duration::from_millis(16);
 pub fn run(reader: Arc<Reader>, book: Option<Book>, threads: Threads, session: Session) -> AppExit {
     let mut app = build(reader, book, threads, session);
     add_open_at_start(&mut app);
+    // Before the plugin, which reads every key, and the answer with them.
+    let drawing = asking::asked();
     app.add_plugins((
         ScheduleRunnerPlugin::run_loop(FRAME),
         CrosstermPlugin::default(),
     ));
+    if let Some(drawing) = drawing {
+        add_pictures(&mut app, drawing);
+    }
     say_first_in_terminal(&mut app);
     // After the plugin, so that this hook wraps the one it installs.
     watch_panics();
