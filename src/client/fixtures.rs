@@ -231,3 +231,12 @@ pub fn set_time(file: &Path, when: SystemTime) {
     file.and_then(|file| file.set_modified(when))
         .expect("a time set");
 }
+
+/// A PNG of `width` by `height` pixels, all one colour.
+pub fn png(width: u32, height: u32) -> Vec<u8> {
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    image::RgbImage::from_pixel(width, height, image::Rgb([200, 80, 40]))
+        .write_to(&mut bytes, image::ImageFormat::Png)
+        .expect("a PNG");
+    bytes.into_inner()
+}

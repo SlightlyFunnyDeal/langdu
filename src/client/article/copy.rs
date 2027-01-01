@@ -51,7 +51,9 @@ pub(super) const PUBLISHED: &str = "article:published_time";
 /// reading the article.
 #[must_use]
 pub fn head_of(html: &str) -> (String, Option<String>) {
-    head_in(&Document::from(html))
+    // The article may carry megabytes of pictures after it.
+    let head = html.split_once("</head>").map_or(html, |(head, _)| head);
+    head_in(&Document::from(head))
 }
 
 fn head_in(document: &Document) -> (String, Option<String>) {
@@ -63,8 +65,8 @@ fn head_in(document: &Document) -> (String, Option<String>) {
 }
 
 /// The book a kept article reads as: its body walked for headings,
-/// paragraphs, list items and quotations, with the headline put back first,
-/// and for the pages it links to; its site and time of publication from its
+/// paragraphs, list items, quotations and the pictures it carries, with the
+/// headline put back first, and for the pages it links to; its site and time of publication from its
 /// head, else from its address.
 ///
 /// # Errors
@@ -87,7 +89,7 @@ pub fn read_kept(html: &str) -> Result<Book, String> {
     };
     let body = document.select("body");
     let body = body.nodes().first();
-    let blocks = body.map(blocks_of).unwrap_or_default();
+    let (blocks, images) = body.map(blocks_of).unwrap_or_default();
     if blocks.is_empty() {
         return Err(t!("article.not-found", url = url).into_owned());
     }
@@ -105,6 +107,7 @@ pub fn read_kept(html: &str) -> Result<Book, String> {
         site,
         published,
         links,
+        images,
         ..Book::default()
     })
 }

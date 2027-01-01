@@ -1,10 +1,59 @@
-//! What a site sets around a picture outside any `<figure>`: the caption
-//! under it, and where a gallery has got to.
+//! An article's pictures: those its copy carries, and what a site sets around
+//! one outside any `<figure>` - the caption under it, and where a gallery has
+//! got to.
 
+use std::io::Cursor;
+use std::ops::RangeInclusive;
+
+use crate::reader::Image;
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 use dom_query::NodeRef;
+use image::{ImageFormat, ImageReader};
 
 use super::links::{LINKS, PICTURES};
 use super::{BlockKind, block_nodes, collapsed, drop_blocks, holds, kind_of};
+
+/// What the address of a picture starts with where it is the picture itself,
+/// and what its bytes come after.
+const CARRIED: &str = "data:";
+const BYTES: &str = ";base64,";
+
+/// The pixels a picture of an article's own has, on its short side and on its
+/// long one: fewer, and it is a mark of the site's or an author's face. More,
+/// and it takes too much memory to draw.
+const SHORT_SIDE: RangeInclusive<u32> = 100..=8192;
+const LONG_SIDE: RangeInclusive<u32> = 200..=8192;
+
+/// The picture `node` is and carries in its own address, called `number` in
+/// the book.
+pub(super) fn carried(node: &NodeRef, number: usize) -> Option<Image> {
+    if !node.has_name("img") {
+        return None;
+    }
+    let source = node.attr("src")?;
+    let (_, bytes) = source.strip_prefix(CARRIED)?.split_once(BYTES)?;
+    let bytes = STANDARD.decode(bytes).ok()?;
+    let format = format_of(&bytes)?;
+    Some(Image {
+        href: format!("{number}.{}", format.extensions_str()[0]),
+        media_type: format.to_mime_type().to_owned(),
+        bytes,
+    })
+}
+
+/// The format of the picture `bytes` hold, if it is one that is drawn and as
+/// large as an article's own are. Only its header is read.
+pub(super) fn format_of(bytes: &[u8]) -> Option<ImageFormat> {
+    let reader = ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?;
+    let format = reader.format()?;
+    let (width, height) = reader.into_dimensions().ok()?;
+    let is_large =
+        SHORT_SIDE.contains(&width.min(height)) && LONG_SIDE.contains(&width.max(height));
+    is_large.then_some(format)
+}
 
 /// Takes the captions under `root` out of the page. It has to run before
 /// readability, which leaves out a picture that loads late, and with it what
