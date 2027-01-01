@@ -34,8 +34,10 @@ use crate::ui::text::display_width;
 use crate::ui::voice::transport::Transport;
 
 pub mod bar;
+mod fit;
 
 use bar::{HintTargets, global_buttons, touch_buttons, touch_row};
+use fit::{fitted, run_width};
 
 /// Cells between two hints.
 const HINT_GAP: &str = "  ";
@@ -322,40 +324,6 @@ pub fn hints_for(
         })
         .collect();
     (hints, globals)
-}
-
-/// What the row says, cut to `width`: as many hints as fit, most useful
-/// first, beside the keys at the right.
-#[derive(Debug, PartialEq, Eq)]
-pub struct Fitted {
-    /// The hints that fit, in order.
-    pub hints: Vec<Hint>,
-    /// The keys at the right, kept unless they alone do not fit.
-    pub globals: Vec<Hint>,
-}
-
-/// Fits the row into `width` cells.
-#[must_use]
-pub fn fitted((mut hints, mut globals): (Vec<Hint>, Vec<Hint>), width: u16) -> Fitted {
-    let room = width.saturating_sub(display_width(EDGE) * 2);
-    if run_width(&globals) > room {
-        globals.clear();
-    }
-    let taken = match globals.as_slice() {
-        [] => 0,
-        globals => run_width(globals) + display_width(HINT_GAP),
-    };
-    let left = room.saturating_sub(taken);
-    while !hints.is_empty() && run_width(&hints) > left {
-        hints.pop();
-    }
-    Fitted { hints, globals }
-}
-
-/// What a run of hints takes, with the gaps between them.
-fn run_width(hints: &[Hint]) -> u16 {
-    let gaps = u16::try_from(hints.len().saturating_sub(1)).unwrap_or(u16::MAX);
-    hints.iter().map(Hint::width).sum::<u16>() + gaps * display_width(HINT_GAP)
 }
 
 /// The hints last worked out, and whether the popup was open for them:

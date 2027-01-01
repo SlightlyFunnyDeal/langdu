@@ -22,6 +22,7 @@ use plurimus::ui::pointer::pointer_cell;
 use plurimus::widget::{TerminalWidget, UiWidget};
 use rust_i18n::t;
 
+use super::fit::give_way;
 use super::{Hint, Press, Pressed};
 use crate::ui::chrome::command::registry::Registry;
 use crate::ui::chrome::keys::{Holder, framework_key};
@@ -249,20 +250,25 @@ fn glyph_of(press: Press) -> Option<(&'static str, bool)> {
 
 /// The row laid out for a finger in `area`: as many buttons as fit
 /// beside `globals` at the far right, most useful first, then `more`; and
-/// where each was drawn. Neither `more` nor `globals` gives way.
+/// where each was drawn. `more` never gives way, and `globals` only to the
+/// first button.
 #[must_use]
 pub fn touch_row(
     buttons: Vec<Button>,
     more: Option<Button>,
-    globals: Vec<Button>,
+    mut globals: Vec<Button>,
     area: Rect,
     theme: &Theme,
 ) -> (UiWidget, Vec<(Rect, Press)>) {
+    let kept = GLOBALS_GAP + more.as_ref().map_or(0, width_of);
+    let first = buttons.first().map_or(0, width_of);
+    give_way(
+        &mut globals,
+        |button| Some(button.press),
+        |globals| globals.iter().map(width_of).sum::<u16>() + kept + first <= area.width,
+    );
     let right: u16 = globals.iter().map(width_of).sum();
-    let room = area
-        .width
-        .saturating_sub(right + GLOBALS_GAP)
-        .saturating_sub(more.as_ref().map_or(0, width_of));
+    let room = area.width.saturating_sub(right + kept);
     let mut x = 0;
     let fitting = buttons.into_iter().take_while(|button| {
         x += width_of(button);

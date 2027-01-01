@@ -1,7 +1,7 @@
 _version: 1
 
 # The place in the book, at the right of the frame's head.
-status.position: "%{chapter}頁 %{page}/%{pages} · %{orientation}"
+status.position: "%{chapter}頁 %{page}/%{pages}"
 status.chapter: "章 %{chapter}/%{chapters} · "
 status.orientation.horizontal: "橫"
 status.orientation.vertical: "直"

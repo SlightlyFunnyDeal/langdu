@@ -47,6 +47,9 @@ const HEAD_ENDS: u16 = 4;
 /// badge's three, kept whether it shows or not so the place never moves.
 const PLACE_END: u16 = 4;
 
+/// The least the title is given before the place beside it says less.
+const TITLE_LEAST: u16 = 10;
+
 /// Where the reading is, at the head's right: on the border's own row,
 /// which no node of the frame's lays out.
 #[derive(Component, Debug)]
@@ -74,7 +77,8 @@ type Place<'w, 's> =
     Query<'w, 's, (&'static mut UiWidget, &'static mut Node), (With<HeadPlace>, Without<Slot>)>;
 
 /// Draws the frame in the theme, its head the title cut to the room the
-/// place and the badge leave it, the badge while the voice is working.
+/// place and the badge leave it, the badge while the voice is working. A
+/// narrow head says less of the place.
 pub fn show_frame(
     (opened, status): (Res<Opened>, Status),
     voice: (Res<Speech>, Res<Transport>),
@@ -101,11 +105,11 @@ pub fn show_frame(
             Span::raw(TITLE_GAP),
         ])
     });
-    let placed = show_place(&mut place, &status.place(), &theme);
-    let taken = placed.saturating_add(PLACE_END).saturating_add(HEAD_ENDS);
-    let room = fixed(*area)
-        .width
-        .saturating_sub(taken + 2 * display_width(TITLE_GAP));
+    let width = fixed(*area).width;
+    let places = status.places();
+    let said = fitting(width, &places);
+    show_place(&mut place, said, &theme);
+    let room = title_room(width, said);
     let mut frame = Block::bordered()
         .border_type(BorderType::Rounded)
         .border_style(theme.border);
@@ -123,15 +127,35 @@ pub fn show_frame(
     draw_in(&mut slots, Slot::Frame, UiWidget::new(frame));
 }
 
-/// How wide `line` is, in cells.
-fn width_of(line: Option<&Line>) -> u16 {
-    u16::try_from(line.map_or(0, Line::width)).unwrap_or(u16::MAX)
+/// The longest of `places` that leaves the title its least in a head `width`
+/// cells wide, or the last.
+fn fitting(width: u16, places: &[String; 3]) -> &str {
+    let [.., shortest] = places;
+    (places.iter())
+        .find(|said| title_room(width, said) >= TITLE_LEAST)
+        .unwrap_or(shortest)
 }
 
-/// Draws `said` as the place, as wide as it is, and answers how wide.
-fn show_place(place: &mut Place, said: &str, theme: &Theme) -> u16 {
+/// What a head `width` cells wide leaves the title beside the place `said`.
+fn title_room(width: u16, said: &str) -> u16 {
+    width
+        .saturating_sub(place_width(said))
+        .saturating_sub(PLACE_END + HEAD_ENDS + 2 * display_width(TITLE_GAP))
+}
+
+/// How wide `said` is drawn as the place: nothing, or itself and the cell
+/// either side of it.
+fn place_width(said: &str) -> u16 {
+    match display_width(said) {
+        0 => 0,
+        width => width + 2 * display_width(TITLE_GAP),
+    }
+}
+
+/// Draws `said` as the place, as wide as it is.
+fn show_place(place: &mut Place, said: &str, theme: &Theme) {
     let Ok((mut widget, mut node)) = place.single_mut() else {
-        return 0;
+        return;
     };
     let line = if said.is_empty() {
         Line::default()
@@ -142,13 +166,11 @@ fn show_place(place: &mut Place, said: &str, theme: &Theme) -> u16 {
             Span::raw(TITLE_GAP),
         ])
     };
-    let width = width_of(Some(&line));
-    let cells = Val::Em(f32::from(width));
+    let cells = Val::Em(f32::from(place_width(said)));
     if node.width != cells {
         node.width = cells;
     }
     *widget = UiWidget::new(Drawn(line));
-    width
 }
 
 /// The place as it is drawn: its cells blanked first, so the rule it stands
@@ -210,9 +232,11 @@ mod tests {
     use jiff::civil::date;
     use jiff::tz::{Offset, TimeZone};
 
-    use super::titled;
+    use super::{fitting, titled};
     use crate::ui::book::opened::Opened;
     use crate::ui::test_harness::{fixture_book, headless_book_app, run_command, settle, voiced};
+    use crate::ui::text::display_width;
+    use plurimus::terminal::TerminalSize;
     use plurimus::testing::composed_frame;
 
     /// The head's right names the place in the book, the chapter where
@@ -255,6 +279,41 @@ mod tests {
         settle(&mut alone);
         assert!(!head(&alone).contains("1/1 · 頁"), "{}", head(&alone));
         assert!(head(&alone).contains("頁  1/1"), "{}", head(&alone));
+    }
+
+    /// A narrow head keeps the page: the way the text runs goes first, then
+    /// the chapter.
+    #[test]
+    fn a_narrow_head_says_less_of_the_place() {
+        let places = [
+            "Chapter 1/20 · Page 3/9 · Vertical",
+            "Chapter 1/20 · Page 3/9",
+            "Page 3/9",
+        ];
+        let places = places.map(str::to_owned);
+        // The title's least, the gap either side of both, and the ends.
+        let beside = |place: &str| display_width(place) + 10 + 4 + 8;
+        let (all, chaptered) = (beside(&places[0]), beside(&places[1]));
+
+        assert_eq!(fitting(all, &places), places[0]);
+        assert_eq!(fitting(all - 1, &places), places[1]);
+        assert_eq!(fitting(chaptered, &places), places[1]);
+        assert_eq!(fitting(chaptered - 1, &places), places[2]);
+        assert_eq!(fitting(0, &places), places[2]);
+    }
+
+    /// The title is cut to what the place leaves it, and keeps its corner.
+    #[test]
+    fn a_narrow_head_never_covers_the_title() {
+        let texts = ["今天天氣很好。"; 20];
+        let mut app = headless_book_app(Some(fixture_book(&texts)));
+        app.insert_resource(TerminalSize::new(40, 12));
+        settle(&mut app);
+        settle(&mut app);
+
+        let head = head(&app);
+        assert!(head.starts_with("╭ 傾 城"), "{head}");
+        assert!(head.contains("頁  1/1") && !head.contains('橫'), "{head}");
     }
 
     fn head(app: &bevy_app::App) -> String {

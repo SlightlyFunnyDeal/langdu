@@ -10,7 +10,8 @@ use bevy_input::keyboard::Key;
 
 use plurimus::terminal::TerminalSize;
 
-use super::{Fitted, Hint, fitted, hints_for};
+use super::fit::{Fitted, fitted};
+use super::{Hint, hints_for};
 use crate::ui::chrome::layout::Slot;
 use crate::ui::settings::Screen;
 use crate::ui::test_harness::{
@@ -118,19 +119,38 @@ fn the_least_useful_hint_gives_way_first() {
     assert_eq!(fitted(row, needed).hints, all);
 }
 
-/// Once the hints are gone the keys at the right stay while they fit, and
-/// go all at once when they do not.
+/// Where the first hint does not fit beside the keys at the right, the
+/// settings' goes, then the commands'; the help stays, and goes only where
+/// it does not fit alone.
 #[test]
-fn the_keys_at_the_right_give_way_last() {
-    let row = hints_for(Holder::Reader, false, &EVERYTHING, bindings());
-    let globals: u16 = row.1.iter().map(Hint::width).sum::<u16>() + 2 * 2;
+fn the_settings_and_the_commands_give_way_to_the_first_hint() {
+    let (hints, globals) = hints_for(Holder::Reader, false, &EVERYTHING, bindings());
+    let first = hints[0].width();
+    let help = globals.last().expect("the help").clone();
+    let lines = |width| {
+        let fitted = fitted((hints.clone(), globals.clone()), width);
+        (fitted.hints.len(), fitted.globals)
+    };
+    // The hints named, the gap after each and the edge either end.
+    let taking = |kept: &[Hint]| first + kept.iter().map(|hint| hint.width() + 2).sum::<u16>() + 2;
 
-    let just = fitted(row.clone(), globals + 2);
-    let short = fitted(row.clone(), globals + 1);
+    assert_eq!(lines(taking(&globals)), (1, globals.clone()));
+    assert_eq!(lines(taking(&globals) - 1), (1, globals[1..].to_vec()));
+    assert_eq!(lines(taking(&globals[1..]) - 1), (1, vec![help.clone()]));
+    assert_eq!(lines(help.width() + 2), (0, vec![help.clone()]));
+    assert_eq!(lines(help.width() + 1), (0, Vec::new()));
+}
 
-    assert_eq!(just.hints, []);
-    assert_eq!(just.globals, row.1);
-    assert_eq!(short.globals, []);
+/// An overlay's way out is never what gives way.
+#[test]
+fn closing_the_overlay_stays_on_a_narrow_row() {
+    let row = hints_for(Holder::Jobs, false, &EVERYTHING, bindings());
+
+    let narrow = fitted(row, 38);
+
+    let keys: Vec<&str> = narrow.globals.iter().map(Hint::keys).collect();
+    assert_eq!(keys.first(), Some(&"Esc"), "{keys:?}");
+    assert!(!narrow.hints.is_empty(), "{keys:?}");
 }
 
 /// A key that would only be refused is not worth the room: with nothing
