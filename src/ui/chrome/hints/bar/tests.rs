@@ -11,7 +11,7 @@ use crate::ui::test_harness::{
     column_of, headless_app, holder, placed_at, popup, read_text, run_command, settle, target_of,
     touch_on,
 };
-use plurimus::testing::{click, composed_frame};
+use plurimus::testing::{character, click, composed_frame, press_key};
 
 /// A reader holding everything a command could ask for.
 const EVERYTHING: CommandContext = CommandContext::EVERYTHING;
@@ -301,13 +301,13 @@ fn the_play_button_follows_every_pause_and_resume() {
     };
     assert!(row(&app).contains('▶'), "{}", row(&app));
 
-    plurimus::testing::press_key(&mut app, plurimus::testing::character(' '));
+    press_key(&mut app, character(' '));
     crate::ui::test_harness::answer_speech(&mut app);
     settle(&mut app);
     assert!(row(&app).contains('⏸'), "playing: {}", row(&app));
 
     for _ in 0..2 {
-        plurimus::testing::press_key(&mut app, plurimus::testing::character(' '));
+        press_key(&mut app, character(' '));
         settle(&mut app);
         assert!(
             row(&app).contains('▶') && !row(&app).contains('⏸'),
@@ -315,7 +315,7 @@ fn the_play_button_follows_every_pause_and_resume() {
             row(&app)
         );
 
-        plurimus::testing::press_key(&mut app, plurimus::testing::character(' '));
+        press_key(&mut app, character(' '));
         settle(&mut app);
         assert!(row(&app).contains('⏸'), "let go: {}", row(&app));
     }

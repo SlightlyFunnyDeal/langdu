@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::ui::test_harness::has_quit;
+use plurimus::testing::{press_at, release_at};
 
 /// The cell `drawn` begins at in the frame, each of its cells a
 /// character of the frame's lines.

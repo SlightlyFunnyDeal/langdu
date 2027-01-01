@@ -127,7 +127,6 @@ mod tests {
     use bevy_input::keyboard::Key;
     use plurimus::ratatui_core::buffer::CellWidth;
     use plurimus::ratatui_core::layout::Rect;
-    use plurimus::render::{FrameBuffer, TerminalRenderApp};
     use plurimus::terminal::TerminalSize;
     use plurimus::ui::modal::{DismissCause, ModalDismiss};
     use plurimus::ui::stack::GlobalZIndex;
@@ -143,8 +142,9 @@ mod tests {
         read_text, run_command, settle, symbol_at,
     };
     use plurimus::input::KeyModifiers;
-    use plurimus::testing::press_key_with;
-    use plurimus::testing::{character, composed_frame, press_key};
+    use plurimus::testing::{
+        character, composed_buffer, composed_frame, press_key, press_key_with,
+    };
 
     /// A help row the box holds at 120 by 40 but not at 80 by 24.
     const LONG_ONLY_ROW: usize = 18;
@@ -219,11 +219,7 @@ mod tests {
     /// Cells whose glyph the presenter will never write, because the wide
     /// glyph before them owns their column and is drawn over it.
     fn covered_borders(app: &bevy_app::App) -> usize {
-        let buffer = &app
-            .sub_app(TerminalRenderApp)
-            .world()
-            .resource::<FrameBuffer>()
-            .0;
+        let buffer = composed_buffer(app);
         let mut covered = 0;
         for y in buffer.area.top()..buffer.area.bottom() {
             for x in buffer.area.left()..buffer.area.right().saturating_sub(1) {

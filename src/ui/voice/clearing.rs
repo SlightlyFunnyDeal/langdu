@@ -202,8 +202,7 @@ mod tests {
     use crate::ui::voice::playback::Playing;
     use crate::ui::voice::transport::Transport;
     use plurimus::input::KeyModifiers;
-    use plurimus::testing::{character, composed_frame, press_key};
-    use plurimus::testing::{click, press_key_with};
+    use plurimus::testing::{character, click, composed_frame, press_key, press_key_with};
 
     const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";
     const FIRST: &str = "今天天氣很好。";

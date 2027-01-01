@@ -432,7 +432,7 @@ fn a_filter_matching_no_voice_says_so() {
     open_with(&mut app, character(' '));
     press_all(&mut app, "zzzz".chars().map(character));
 
-    let frame = plurimus::testing::composed_frame(&app);
+    let frame = composed_frame(&app);
     assert!(frame.contains("沒 有 相 符 的 聲 音"), "{frame}");
     let doc = app
         .world()

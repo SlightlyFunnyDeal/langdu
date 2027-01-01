@@ -40,12 +40,7 @@ fn is_open_tab(app: &mut App, tab: Tab) -> bool {
 fn is_tinted(app: &mut App, tab: Tab) -> bool {
     let (x, y) = tab_at(app, tab);
     let tint = app.world().resource::<UiTheme>().focused.fg;
-    let frame = &app
-        .sub_app(TerminalRenderApp)
-        .world()
-        .resource::<FrameBuffer>()
-        .0;
-    frame
+    composed_buffer(app)
         .cell((x - 1, y))
         .is_some_and(|corner| Some(corner.fg) == tint)
 }

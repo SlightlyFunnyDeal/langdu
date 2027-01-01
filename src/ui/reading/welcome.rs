@@ -177,8 +177,7 @@ mod tests {
     use crate::ui::test_harness::{
         arriving, fixture_session, headless_session_app, is_asking, line_with, placed_at, settle,
     };
-    use plurimus::testing::click;
-    use plurimus::testing::{character, composed_frame, press_key};
+    use plurimus::testing::{character, click, composed_frame, press_key};
 
     /// A session whose voice is not there.
     fn voiceless() -> Session {

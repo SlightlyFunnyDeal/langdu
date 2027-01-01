@@ -184,8 +184,7 @@ mod tests {
         has_quit, headless_app, hold_key, holder, open_overlay, open_paste, read_text, settle,
     };
     use plurimus::input::KeyModifiers;
-    use plurimus::testing::press_key_with;
-    use plurimus::testing::{character, press_key};
+    use plurimus::testing::{character, press_key, press_key_with};
 
     /// An arrow is always its holder's: the reader's moves the reading's
     /// focus, the palette's moves its caret or suggestion, and the list's

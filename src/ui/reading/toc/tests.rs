@@ -390,8 +390,7 @@ fn a_scrolled_list_is_clicked_where_it_is_drawn() {
         .parse()
         .expect("a chapter is drawn there");
 
-    click(&mut app, list.x + 4, list.y + 1);
-    click(&mut app, list.x + 4, list.y + 1);
+    double_click_at(&mut app, list.x + 4, list.y + 1);
 
     assert_eq!(app.world().resource::<Opened>().index(), drawn, "{frame}");
 }

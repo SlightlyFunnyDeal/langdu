@@ -9,7 +9,7 @@ use crate::ui::test_harness::{
     double_click_at, drawn_cell, focused, headless_parts_app, read_text, run_command, settle,
 };
 use plurimus::input::KeyModifiers;
-use plurimus::testing::{click, press_key, press_key_with};
+use plurimus::testing::{click, composed_frame, press_key, press_key_with};
 
 /// A reader over a dictionary holding parts, reading `text` with the focus
 /// on its first word.
@@ -84,7 +84,7 @@ fn the_card_follows_the_part() {
     onward(&mut app);
     press_key(&mut app, Key::Enter);
     settle(&mut app);
-    let frame = plurimus::testing::composed_frame(&app);
+    let frame = composed_frame(&app);
     assert!(frame.contains("air"), "{frame}");
     assert!(!frame.contains("weather"), "{frame}");
 }
@@ -169,7 +169,7 @@ fn a_double_click_inside_the_focused_word_opens_on_the_part() {
     let (x, y) = drawn_cell(&app, "氣");
     double_click_at(&mut app, x, y);
     settle(&mut app);
-    let frame = plurimus::testing::composed_frame(&app);
+    let frame = composed_frame(&app);
     assert!(frame.contains("air"), "{frame}");
 }
 

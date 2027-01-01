@@ -174,8 +174,7 @@ mod tests {
     use bevy_app::App;
     use bevy_input::keyboard::Key;
     use plurimus::input::KeyModifiers;
-    use plurimus::testing::press_key_with;
-    use plurimus::testing::{character, press_key};
+    use plurimus::testing::{character, press_key, press_key_with};
     use std::time::Duration;
 
     use crate::ui::settings::Preferences;

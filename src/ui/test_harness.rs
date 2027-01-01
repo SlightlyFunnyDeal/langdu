@@ -1,6 +1,7 @@
 //! Headless test support for what is langdu's own: the apps a test starts
 //! from, and what they show. Keys, clicks, pastes and the composed frame come
-//! from `plurimus::testing`.
+//! from `plurimus::testing`; only held keys, bursts and double clicks, which it
+//! lacks, are here.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
