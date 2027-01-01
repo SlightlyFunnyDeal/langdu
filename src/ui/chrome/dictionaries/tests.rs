@@ -12,10 +12,11 @@ use crate::ui::chrome::confirm::tests::inside_the_dialog;
 use crate::ui::chrome::keys::Holder;
 use crate::ui::settings::Preferences;
 use crate::ui::test_harness::{
-    LAST_CELL, click_at, fixture_session, harness_dictionaries, headless_app_over, holder,
-    is_asking, is_open, line_with, press_alted, read_text, run_command, said, settle,
+    LAST_CELL, fixture_session, harness_dictionaries, headless_app_over, holder, is_asking,
+    is_open, line_with, read_text, run_command, said, settle,
 };
-use plurimus::testing::{character, composed_frame, press_key};
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{character, click, composed_frame, press_key, press_key_with};
 
 /// Rows enough to run on under a dialog centred over the list.
 const LONG_SHELF: usize = 16;
@@ -168,7 +169,7 @@ fn the_dictionary_in_hand_is_detailed_under_the_list() {
 fn moving_a_dictionary_up_puts_it_first_on_the_card() {
     let mut app = opened();
     press_key(&mut app, Key::ArrowDown);
-    press_alted(&mut app, Key::ArrowUp);
+    press_key_with(&mut app, Key::ArrowUp, KeyModifiers::none().with_alt(true));
     settle(&mut app);
     assert_eq!(shelf(&app), [added(true), Shelved::cedict(true)]);
 
@@ -259,7 +260,7 @@ fn a_click_outside_closes_it_unless_a_question_stands() {
     press_key(&mut app, character('x'));
     settle(&mut app);
 
-    click_at(&mut app, LAST_CELL.0, LAST_CELL.1);
+    click(&mut app, LAST_CELL.0, LAST_CELL.1);
     settle(&mut app);
     assert!(is_asking(&app));
     assert!(
@@ -269,7 +270,7 @@ fn a_click_outside_closes_it_unless_a_question_stands() {
 
     press_key(&mut app, Key::Escape);
     settle(&mut app);
-    click_at(&mut app, LAST_CELL.0, LAST_CELL.1);
+    click(&mut app, LAST_CELL.0, LAST_CELL.1);
     settle(&mut app);
     assert!(!is_open::<DictionariesRoot>(&mut app));
     assert_eq!(holder(&mut app), Holder::Reader);

@@ -181,9 +181,10 @@ mod tests {
 
     use super::Holder;
     use crate::ui::test_harness::{
-        has_quit, headless_app, hold_key, holder, open_overlay, open_paste, press_chord, read_text,
-        settle,
+        has_quit, headless_app, hold_key, holder, open_overlay, open_paste, read_text, settle,
     };
+    use plurimus::input::KeyModifiers;
+    use plurimus::testing::press_key_with;
     use plurimus::testing::{character, press_key};
 
     /// An arrow is always its holder's: the reader's moves the reading's
@@ -272,7 +273,11 @@ mod tests {
                 assert_eq!(holder(&mut app), Holder::Choosing);
             }
             if chord {
-                press_chord(&mut app, character(key));
+                press_key_with(
+                    &mut app,
+                    character(key),
+                    KeyModifiers::none().with_ctrl(true),
+                );
             } else {
                 press_key(&mut app, character(key));
             }

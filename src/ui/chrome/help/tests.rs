@@ -12,11 +12,9 @@ use super::{Help, HelpRoot, HelpRow, HelpRows, help_rows, line_for};
 use crate::ui::chrome::layout::fixed;
 use crate::ui::chrome::overlay::Pick;
 use crate::ui::chrome::theme::Theme;
-use crate::ui::test_harness::{
-    LAST_CELL, click_at, headless_app, hold_key, holder, read_text, settle, wheel_at,
-};
+use crate::ui::test_harness::{LAST_CELL, headless_app, hold_key, holder, read_text, settle};
 use crate::ui::text::ELLIPSIS;
-use plurimus::testing::{character, composed_frame, press_key};
+use plurimus::testing::{character, click, composed_frame, press_key, scroll_at};
 
 fn keys_in(rows: &[HelpRow]) -> usize {
     rows.iter()
@@ -181,7 +179,7 @@ fn escape_closes_it_and_the_reader_has_the_keyboard_again() {
 fn a_click_outside_closes_it() {
     let mut app = opened();
 
-    click_at(&mut app, LAST_CELL.0, LAST_CELL.1);
+    click(&mut app, LAST_CELL.0, LAST_CELL.1);
     settle(&mut app);
 
     assert!(!is_open(&mut app), "it is still open");
@@ -194,12 +192,12 @@ fn a_click_outside_closes_it() {
 fn a_wheel_outside_leaves_it_open() {
     let mut app = opened();
 
-    wheel_at(&mut app, LAST_CELL.0, LAST_CELL.1, true);
+    scroll_at(&mut app, LAST_CELL.0, LAST_CELL.1, 1);
     settle(&mut app);
     assert!(is_open(&mut app), "the wheel closed it");
     assert_eq!(holder(&mut app), Holder::Help);
 
-    click_at(&mut app, LAST_CELL.0, LAST_CELL.1);
+    click(&mut app, LAST_CELL.0, LAST_CELL.1);
     settle(&mut app);
     assert!(!is_open(&mut app), "it is still open");
 }
@@ -213,9 +211,9 @@ fn a_click_and_the_wheel_pick_a_row() {
     let mut lists = world.query_filtered::<&UiArea, With<HelpRows>>();
     let rows = fixed(*lists.single(world).expect("the list"));
 
-    click_at(&mut app, rows.x + 1, rows.y + 3);
+    click(&mut app, rows.x + 1, rows.y + 3);
     assert_eq!(picked(&mut app), 3);
-    wheel_at(&mut app, rows.x + 1, rows.y, true);
+    scroll_at(&mut app, rows.x + 1, rows.y, 1);
     assert_eq!(picked(&mut app), 4);
     assert_eq!(holder(&mut app), Holder::Help);
 }

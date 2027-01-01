@@ -195,13 +195,15 @@ mod tests {
     use super::Clearing;
     use crate::ui::chrome::toast::Toasts;
     use crate::ui::test_harness::{
-        answer_speech, click_at, confirm, fixture_spoken, headless_app, press_chord, queue_text,
-        run_command, said, settle, voiced,
+        answer_speech, confirm, fixture_spoken, headless_app, queue_text, run_command, said,
+        settle, voiced,
     };
     use crate::ui::voice::cache::ClipCache;
     use crate::ui::voice::playback::Playing;
     use crate::ui::voice::transport::Transport;
+    use plurimus::input::KeyModifiers;
     use plurimus::testing::{character, composed_frame, press_key};
+    use plurimus::testing::{click, press_key_with};
 
     const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";
     const FIRST: &str = "今天天氣很好。";
@@ -260,7 +262,11 @@ mod tests {
     fn the_chord_it_used_to_be_clears_nothing() {
         let mut app = holding_elsewhere(TWO_SENTENCES);
 
-        press_chord(&mut app, character('x'));
+        press_key_with(
+            &mut app,
+            character('x'),
+            KeyModifiers::none().with_ctrl(true),
+        );
 
         assert!(app.world().resource::<ClipCache>().holds(FIRST));
     }
@@ -333,7 +339,7 @@ mod tests {
             .expect("the offer's key is drawn");
 
         let at = |n: usize| u16::try_from(n).expect("on the screen");
-        click_at(&mut app, at(col), at(row));
+        click(&mut app, at(col), at(row));
         confirm(&mut app);
 
         assert!(

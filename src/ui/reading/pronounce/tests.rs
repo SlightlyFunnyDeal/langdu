@@ -13,12 +13,12 @@ use crate::client::fetch::Fetchable;
 use crate::client::fixtures::recordings_pack;
 use crate::client::paths::{DEFAULT_RECORDINGS, in_data};
 use crate::ui::test_harness::{
-    answer_speech, arriving, click_at, drawn_cell, focused, headless_app, popup, read_text, said,
-    settle, speech_double, target_of, touch_on, voiced,
+    answer_speech, arriving, drawn_cell, focused, headless_app, popup, read_text, said, settle,
+    speech_double, target_of, touch_on, voiced,
 };
 use crate::ui::voice::playback::{Player, Playing, Progress};
 use crate::ui::voice::transport::Transport;
-use plurimus::testing::{character, press_key};
+use plurimus::testing::{character, click, press_key};
 
 /// Its first word, 天氣, is in the fixture pack.
 const TEXT: &str = "天氣很好。你好世界。";
@@ -156,10 +156,10 @@ fn a_click_on_the_speaker_plays_the_word() {
     let mut app = card_open("click");
     let (x, y) = drawn_cell(&app, "🔊");
 
-    click_at(&mut app, x + 2, y);
+    click(&mut app, x + 2, y);
     assert_eq!(previews(&app), 0, "a click past it played");
 
-    click_at(&mut app, x + 1, y);
+    click(&mut app, x + 1, y);
     assert_eq!(previews(&app), 1);
 }
 
@@ -174,7 +174,7 @@ fn the_card_offers_a_finger_its_speaker() {
     settle(&mut app);
 
     let button = target_of(&app, "word-speak");
-    click_at(&mut app, button.x + 1, button.y + 1);
+    click(&mut app, button.x + 1, button.y + 1);
 
     assert_eq!(previews(&app), 1);
 }
@@ -187,7 +187,7 @@ fn a_saved_words_speaker_is_found_past_its_star() {
     settle(&mut app);
     let (x, y) = drawn_cell(&app, "🔊");
 
-    click_at(&mut app, x, y);
+    click(&mut app, x, y);
 
     assert_eq!(previews(&app), 1);
 }

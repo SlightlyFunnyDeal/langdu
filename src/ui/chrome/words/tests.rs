@@ -18,12 +18,13 @@ use crate::ui::chrome::keys::Holder;
 use crate::ui::reading::saved::Saved;
 use crate::ui::settings::Preferences;
 use crate::ui::test_harness::{
-    choose_file, clear_shelved, click_at, double_click_at, fetching, fixture_session, focused_span,
-    headless_app, headless_app_over, holder, is_open, open_saved_word, press_alted, read_text,
-    run_command, said, settle, shelved_file, touch_on,
+    choose_file, clear_shelved, double_click_at, fetching, fixture_session, focused_span,
+    headless_app, headless_app_over, holder, is_open, open_saved_word, read_text, run_command,
+    said, settle, shelved_file, touch_on,
 };
 use crate::ui::voice::cache::ClipCache;
-use plurimus::testing::{character, composed_frame, press_key};
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{character, click, composed_frame, press_key, press_key_with};
 
 const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";
 
@@ -44,7 +45,11 @@ fn listed() -> App {
     let mut app = headless_app();
     read_text(&mut app, TWO_SENTENCES);
     press_key(&mut app, character('s'));
-    press_alted(&mut app, Key::ArrowRight);
+    press_key_with(
+        &mut app,
+        Key::ArrowRight,
+        KeyModifiers::none().with_alt(true),
+    );
     press_key(&mut app, character('s'));
     press_key(&mut app, character('w'));
     settle(&mut app);
@@ -268,9 +273,17 @@ fn text_file(name: &str, text: &str) -> PathBuf {
 fn saved_from(path: &Path) -> App {
     let mut app = headless_app();
     choose_file(&mut app, path);
-    press_alted(&mut app, Key::ArrowRight);
+    press_key_with(
+        &mut app,
+        Key::ArrowRight,
+        KeyModifiers::none().with_alt(true),
+    );
     press_key(&mut app, character('s'));
-    press_alted(&mut app, Key::ArrowLeft);
+    press_key_with(
+        &mut app,
+        Key::ArrowLeft,
+        KeyModifiers::none().with_alt(true),
+    );
     app
 }
 
@@ -393,7 +406,7 @@ fn a_tap_opens_the_word_it_lands_on() {
     touch_on(&mut app);
     let (x, y) = row_of(&app, "jīn tiān");
 
-    click_at(&mut app, x, y);
+    click(&mut app, x, y);
     settle(&mut app);
 
     assert_eq!(said(&app), Some("今天 存自一段沒有保存的文字"));
@@ -405,8 +418,8 @@ fn clicks_on_two_rows_open_nothing() {
     let mut app = listed();
     let (first, second) = (row_of(&app, "nǐ hǎo"), row_of(&app, "jīn tiān"));
 
-    click_at(&mut app, first.0, first.1);
-    click_at(&mut app, second.0, second.1);
+    click(&mut app, first.0, first.1);
+    click(&mut app, second.0, second.1);
     settle(&mut app);
 
     assert!(is_open::<WordsRoot>(&mut app));
@@ -430,7 +443,11 @@ fn enter_opens_a_kept_page_at_the_word() {
     let mut app = crate::ui::test_harness::headless_session_app(None, session);
     run_command(&mut app, &format!("url-open {PAGE}"));
     settle(&mut app);
-    press_alted(&mut app, Key::ArrowRight);
+    press_key_with(
+        &mut app,
+        Key::ArrowRight,
+        KeyModifiers::none().with_alt(true),
+    );
     press_key(&mut app, character('s'));
     let other = text_file("words-open-not-the-page", "我們讀書。他說話。");
     choose_file(&mut app, &other);

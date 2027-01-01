@@ -20,11 +20,13 @@ use crate::ui::chrome::theme::{Palette, Theme};
 use crate::ui::queue::queueing::AutoQueue;
 use crate::ui::settings::{Preferences, Screen};
 use crate::ui::test_harness::{
-    click_at, fixture_book, fixture_session, fixture_settings, harness_dictionaries,
-    headless_session_app, holder, is_open, is_opening, press_at, press_shifted, run_command, said,
-    settle, temp_dir,
+    fixture_book, fixture_session, fixture_settings, harness_dictionaries, headless_session_app,
+    holder, is_open, is_opening, run_command, said, settle, temp_dir,
 };
-use plurimus::testing::{character, composed_frame, press_key, release_at};
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{
+    character, click, composed_frame, press_at, press_key, press_key_with, release_at,
+};
 
 /// An app whose settings are kept in `file`, the Settings open the way a
 /// reader opens them.
@@ -375,7 +377,7 @@ fn tab_steps_through_the_rows_and_shift_tab_back() {
     press_key(&mut app, Key::Tab);
     press_key(&mut app, Key::Tab);
     assert_eq!(at(&app), Field::Tones);
-    press_shifted(&mut app, Key::Tab);
+    press_key_with(&mut app, Key::Tab, KeyModifiers::none().with_shift(true));
     assert_eq!(at(&app), Field::Theme);
     assert!(is_open::<SettingsRoot>(&mut app), "Tab left the settings");
     assert_eq!(settings(&app), &fixture_settings(), "the , was typed");
@@ -419,7 +421,7 @@ fn the_speed_row_steps_with_the_arrows_and_a_click() {
     let x = row[..row.rfind('›').expect("its faster arrow")]
         .chars()
         .count();
-    click_at(&mut app, x as u16, y as u16);
+    click(&mut app, x as u16, y as u16);
     settle(&mut app);
     assert_eq!(settings(&app).speed, speed(0.75));
     assert_eq!(read(&file).0.speed, speed(0.75));

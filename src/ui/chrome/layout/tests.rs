@@ -19,11 +19,11 @@ use crate::ui::queue::jobs::Jobs;
 use crate::ui::reading::page::Pages;
 use crate::ui::reading::toc::ContentsList;
 use crate::ui::test_harness::{
-    click_at, fixture_book, headless_book_app, jobs_screen, page_rows, placed_at, queue_text,
-    run_command, settle, symbol_at, voiced, wheel_at,
+    fixture_book, headless_book_app, jobs_screen, page_rows, placed_at, queue_text, run_command,
+    settle, symbol_at, voiced,
 };
 use crate::ui::test_harness::{is_open, marked, open_paste};
-use plurimus::testing::{character, composed_frame, press_key};
+use plurimus::testing::{character, click, composed_frame, press_key, scroll_at};
 
 /// Where each widget is drawn at one size.
 struct Expected {
@@ -199,7 +199,7 @@ fn a_click_on_a_contents_row_picks_it_and_a_second_opens_it() {
     press_key(&mut app, character('t'));
     let list = marked::<ContentsList>(&app);
 
-    click_at(&mut app, list.x + 2, list.y + 1);
+    click(&mut app, list.x + 2, list.y + 1);
     assert_eq!(
         app.world().resource::<Opened>().index(),
         0,
@@ -207,7 +207,7 @@ fn a_click_on_a_contents_row_picks_it_and_a_second_opens_it() {
     );
     assert_eq!(cursor_row::<ContentsList>(&mut app), Some(1));
 
-    click_at(&mut app, list.x + 2, list.y + 1);
+    click(&mut app, list.x + 2, list.y + 1);
     assert_eq!(app.world().resource::<Opened>().index(), 1);
 }
 
@@ -221,7 +221,7 @@ fn a_click_on_a_job_puts_the_cursor_on_the_row_drawn_there() {
     let table = marked::<JobsTable>(&app);
     let second = app.world().resource::<Jobs>().rows()[1].id();
 
-    click_at(&mut app, table.x + 2, table.y + 1);
+    click(&mut app, table.x + 2, table.y + 1);
 
     let mut cursor = app
         .world()
@@ -259,8 +259,8 @@ fn the_wheel_scrolls_a_long_queue() {
         composed_frame(&app)
     );
 
-    wheel_at(&mut app, table.x + 2, table.y + 2, true);
-    wheel_at(&mut app, table.x + 2, table.y + 2, true);
+    scroll_at(&mut app, table.x + 2, table.y + 2, 1);
+    scroll_at(&mut app, table.x + 2, table.y + 2, 1);
 
     assert_eq!(offset(&app), 2, "{}", composed_frame(&app));
 }

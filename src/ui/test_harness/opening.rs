@@ -12,13 +12,13 @@ use plurimus::ratatui_core::buffer::Cell;
 use plurimus::ratatui_core::style::Style;
 
 use super::{
-    built_app, fixture_reader, fixture_session, headless_app_over, holder, press_chord,
-    press_under, settle, temp_dir,
+    built_app, fixture_reader, fixture_session, headless_app_over, holder, settle, temp_dir,
 };
 use crate::ui::app::Session;
 use crate::ui::chrome::keys::Holder;
 use crate::ui::chrome::open::{OpenOverlay, add_open_at_start};
-use plurimus::testing::{character, composed_buffer, press_key, send_paste};
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{character, composed_buffer, press_key, press_key_with, send_paste};
 
 /// The title of the book being read.
 pub fn opened_title(app: &App) -> &str {
@@ -89,13 +89,7 @@ pub fn open_paste(app: &mut App) {
 pub fn read_text(app: &mut App, text: &str) {
     open_paste(app);
     send_paste(app, text);
-    press_chord(app, character('s'));
-}
-
-/// A key under Shift: Shift's own key down, the key down and up under it,
-/// then Shift up, ticking after each, as a chord holds Ctrl.
-pub fn press_shifted(app: &mut App, key: Key) {
-    press_under(app, Key::Shift, key);
+    press_key_with(app, character('s'), KeyModifiers::none().with_ctrl(true));
 }
 
 /// Opens the first word of the list of saved words, and lets the focus land

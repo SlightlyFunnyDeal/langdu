@@ -4,10 +4,11 @@ use bevy_input::keyboard::Key;
 use crate::ui::chrome::keys::{Holder, Keys};
 use crate::ui::chrome::overlay::Pick;
 use crate::ui::test_harness::{
-    LAST_CELL, click_at, has_quit, headless_app, hold_key, holder, is_opening, marked, open_paste,
-    press_burst, press_chord, read_text, reading, run_command, said, settle, touch_on,
+    LAST_CELL, has_quit, headless_app, hold_key, holder, is_opening, marked, open_paste,
+    press_burst, read_text, reading, run_command, said, settle, touch_on,
 };
-use plurimus::testing::{character, composed_frame, press_key, send_paste};
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{character, click, composed_frame, press_key, press_key_with, send_paste};
 
 use crate::common::keymap::Keymap;
 
@@ -44,7 +45,7 @@ fn a_click_inside_leaves_the_line_holding_the_keyboard() {
     settle(&mut app);
     let (frame, line) = (marked::<PaletteRoot>(&app), marked::<PaletteInput>(&app));
     for (x, y) in [(frame.x, frame.y), (line.x, line.y)] {
-        click_at(&mut app, x, y);
+        click(&mut app, x, y);
     }
     press_key(&mut app, character('q'));
 
@@ -62,13 +63,17 @@ fn a_click_outside_closes_the_line_and_the_overlay_under_it() {
     open_paste(&mut app);
     send_paste(&mut app, "你好");
     press_key(&mut app, Key::F1);
-    click_at(&mut app, LAST_CELL.0, LAST_CELL.1);
+    click(&mut app, LAST_CELL.0, LAST_CELL.1);
     assert!(!palette(&app).is_open(), "the click left it open");
     assert!(!is_opening(&mut app), "the click left the overlay open");
     assert_eq!(holder(&mut app), Holder::Reader);
 
     open_paste(&mut app);
-    press_chord(&mut app, character('s'));
+    press_key_with(
+        &mut app,
+        character('s'),
+        KeyModifiers::none().with_ctrl(true),
+    );
     assert_eq!(reading(&app).document().text(), "你好");
 }
 
@@ -303,7 +308,7 @@ fn a_tap_runs_the_row_it_lands_on() {
 
     let rows = marked::<PaletteRows>(&app);
     let down = u16::try_from(at).expect("a row in view");
-    click_at(&mut app, rows.x, rows.y + down);
+    click(&mut app, rows.x, rows.y + down);
     settle(&mut app);
 
     assert_eq!(holder(&mut app), Holder::Import, "the paste box's");
@@ -323,7 +328,7 @@ fn a_click_too_many_does_not_run_the_argument_under_it() {
         let rows = marked::<PaletteRows>(&app);
 
         for _ in 0..clicks {
-            click_at(&mut app, rows.x, rows.y);
+            click(&mut app, rows.x, rows.y);
             settle(&mut app);
         }
 

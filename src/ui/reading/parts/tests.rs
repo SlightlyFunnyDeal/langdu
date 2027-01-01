@@ -6,10 +6,10 @@ use bevy_input::keyboard::Key;
 use crate::ui::reading::navigate::Focus;
 use crate::ui::reading::state::Reading;
 use crate::ui::test_harness::{
-    click_at, double_click_at, drawn_cell, focused, headless_parts_app, press_shifted, read_text,
-    run_command, settle,
+    double_click_at, drawn_cell, focused, headless_parts_app, read_text, run_command, settle,
 };
-use plurimus::testing::press_key;
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{click, press_key, press_key_with};
 
 /// A reader over a dictionary holding parts, reading `text` with the focus
 /// on its first word.
@@ -21,11 +21,11 @@ fn reading_over(text: &str) -> App {
 }
 
 fn onward(app: &mut App) {
-    press_shifted(app, Key::ArrowRight);
+    press_key_with(app, Key::ArrowRight, KeyModifiers::none().with_shift(true));
 }
 
 fn back(app: &mut App) {
-    press_shifted(app, Key::ArrowLeft);
+    press_key_with(app, Key::ArrowLeft, KeyModifiers::none().with_shift(true));
 }
 
 /// Each arrow picks the part on its side: from the whole word the first or
@@ -96,14 +96,34 @@ fn in_columns_shift_up_and_down_pick_the_top_and_bottom_parts() {
     let mut app = reading_over("天氣很好。");
     run_command(&mut app, "orientation-toggle");
     settle(&mut app);
-    press_shifted(&mut app, Key::ArrowRight);
+    press_key_with(
+        &mut app,
+        Key::ArrowRight,
+        KeyModifiers::none().with_shift(true),
+    );
     assert_eq!(focused(&app), Some("天氣"));
-    press_shifted(&mut app, Key::ArrowDown);
+    press_key_with(
+        &mut app,
+        Key::ArrowDown,
+        KeyModifiers::none().with_shift(true),
+    );
     assert_eq!(focused(&app), Some("氣"), "↓ is the bottom part");
-    press_shifted(&mut app, Key::ArrowUp);
-    press_shifted(&mut app, Key::ArrowUp);
+    press_key_with(
+        &mut app,
+        Key::ArrowUp,
+        KeyModifiers::none().with_shift(true),
+    );
+    press_key_with(
+        &mut app,
+        Key::ArrowUp,
+        KeyModifiers::none().with_shift(true),
+    );
     assert_eq!(focused(&app), Some("天氣"));
-    press_shifted(&mut app, Key::ArrowUp);
+    press_key_with(
+        &mut app,
+        Key::ArrowUp,
+        KeyModifiers::none().with_shift(true),
+    );
     assert_eq!(focused(&app), Some("天"), "↑ is the top part");
 }
 
@@ -113,13 +133,13 @@ fn in_columns_shift_up_and_down_pick_the_top_and_bottom_parts() {
 fn a_click_inside_the_focused_word_picks_the_part_there() {
     let mut app = reading_over("天氣很好。");
     let (x, y) = drawn_cell(&app, "氣");
-    click_at(&mut app, x, y);
+    click(&mut app, x, y);
     assert_eq!(focused(&app), Some("氣"));
 
     let mut app = reading_over("天氣很好。");
     onward(&mut app);
     let (x, y) = drawn_cell(&app, "天");
-    click_at(&mut app, x, y);
+    click(&mut app, x, y);
     assert_eq!(focused(&app), Some("天氣"));
 }
 
@@ -160,12 +180,12 @@ fn for_a_finger_a_second_tap_narrows_the_word() {
     let mut app = reading_over("天氣很好。");
     crate::ui::test_harness::touch_on(&mut app);
     let (x, y) = drawn_cell(&app, "氣");
-    click_at(&mut app, x, y);
+    click(&mut app, x, y);
     settle(&mut app);
     assert_eq!(focused(&app), Some("天氣"));
     assert!(crate::ui::test_harness::popup(&mut app).is_some());
 
-    click_at(&mut app, x, y);
+    click(&mut app, x, y);
     settle(&mut app);
 
     assert_eq!(focused(&app), Some("氣"));

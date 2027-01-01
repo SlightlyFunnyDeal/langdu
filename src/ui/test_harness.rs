@@ -51,21 +51,19 @@ mod tasks;
 pub use frame::{
     last_row, line_with, mark_of, page_mark_at, page_rows, placed_at, styled_page_rows, symbol_at,
 };
-use keys::press_under;
-pub use keys::{hold_key, hold_under, press_alted, press_burst, press_chord};
+pub use keys::{hold_key, hold_under, press_burst};
 
 pub use opening::{
     choose_file, clear_shelved, headless_parts_app, headless_start_app, is_drawn_in, is_opening,
-    open_overlay, open_paste, open_saved_word, opened_title, press_shifted, read_text,
-    shelved_file, style_of_glyph,
+    open_overlay, open_paste, open_saved_word, opened_title, read_text, shelved_file,
+    style_of_glyph,
 };
 pub use pieces::{
     agree, arriving, confirm, fetch_ended, fetch_started, staged_dictionary, with_qwen3_fetched,
     without_translator, without_voice,
 };
 pub use pointer::{
-    click_at, column_of, double_click_at, drawn_at, drawn_cell, marked, popup, press_at, target_of,
-    touch_on, wheel_at,
+    column_of, double_click_at, drawn_at, drawn_cell, marked, popup, target_of, touch_on,
 };
 
 pub use speaking::{answer_speech, fixture_english, fixture_english_again, speech_double, voiced};

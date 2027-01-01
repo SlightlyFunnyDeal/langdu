@@ -13,10 +13,11 @@ use crate::ui::chrome::dictionaries::tests::{opened, shelf};
 use crate::ui::chrome::overlay::Pick;
 use crate::ui::settings::{Preferences, Screen};
 use crate::ui::test_harness::{
-    arriving, fetch_ended, fetch_started, is_asking, last_row, line_with, press_alted, said,
-    settle, staged_dictionary, temp_dir,
+    arriving, fetch_ended, fetch_started, is_asking, last_row, line_with, said, settle,
+    staged_dictionary, temp_dir,
 };
-use plurimus::testing::{character, composed_frame, press_key};
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{character, composed_frame, press_key, press_key_with};
 
 /// A row of the reader's list, called `name` and fetched as `fetched`.
 fn row(name: &str, fetched: Option<&str>) -> Shelved {
@@ -190,7 +191,7 @@ fn one_to_download_is_not_enabled_moved_or_removed() {
         press_key(&mut app, key);
         settle(&mut app);
     }
-    press_alted(&mut app, Key::ArrowUp);
+    press_key_with(&mut app, Key::ArrowUp, KeyModifiers::none().with_alt(true));
     settle(&mut app);
 
     assert_eq!(shelf(&app), before);

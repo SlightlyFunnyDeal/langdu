@@ -65,7 +65,7 @@ fn a_click_on_a_typed_field_takes_what_is_typed() {
         .find(|(field, _)| **field == Field::Translator)
         .map(|(_, area)| area.0)
         .expect("the translator's field");
-    click_at(&mut app, field.x + 1, field.y);
+    click(&mut app, field.x + 1, field.y);
     settle(&mut app);
     for key in [character('5'), Key::Enter] {
         press_key(&mut app, key);

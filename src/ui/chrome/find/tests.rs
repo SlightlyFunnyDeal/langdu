@@ -11,13 +11,13 @@ use crate::ui::book::opened::Opened;
 use crate::ui::chrome::keys::Holder;
 use crate::ui::chrome::overlay::Pick;
 use crate::ui::test_harness::{
-    answer_speech, chapter, click_at, column_of, double_click_at, drawn_at, fixture_book,
-    focused_span, headless_book_app, holder, is_open, press_burst, press_chord, settle, touch_on,
-    voiced,
+    answer_speech, chapter, column_of, double_click_at, drawn_at, fixture_book, focused_span,
+    headless_book_app, holder, is_open, press_burst, settle, touch_on, voiced,
 };
 use crate::ui::voice::playback::Player;
 use crate::ui::voice::transport::Transport;
-use plurimus::testing::{character, composed_frame, press_key, send_paste};
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{character, click, composed_frame, press_key, press_key_with, send_paste};
 
 const FIRST: &str = "今天天氣很好。我們讀書。";
 const SECOND: &str = "你好世界。今天我們去公園走走。";
@@ -25,14 +25,18 @@ const SECOND: &str = "你好世界。今天我們去公園走走。";
 /// The reader over a book of two chapters, with the search open.
 fn finding() -> App {
     let mut app = headless_book_app(Some(fixture_book(&[FIRST, SECOND])));
-    press_chord(&mut app, character('f'));
+    press_key_with(
+        &mut app,
+        character('f'),
+        KeyModifiers::none().with_ctrl(true),
+    );
     settle(&mut app);
     app
 }
 
 /// Types `line` in place of what the field holds, as an input method does.
 fn look_for(app: &mut App, line: &str) {
-    press_chord(app, character('a'));
+    press_key_with(app, character('a'), KeyModifiers::none().with_ctrl(true));
     send_paste(app, line);
     settle(app);
 }
@@ -197,7 +201,7 @@ fn a_second_click_goes_or_a_fingers_first() {
     look_for(&mut app, "我們");
     let (x, y) = drawn_at(&app, "公園走走");
 
-    click_at(&mut app, x, y);
+    click(&mut app, x, y);
     settle(&mut app);
     assert!(is_open::<FindRoot>(&mut app));
     assert_eq!(picked(&mut app), 1);
@@ -210,7 +214,7 @@ fn a_second_click_goes_or_a_fingers_first() {
     touch_on(&mut app);
     look_for(&mut app, "我們");
     let (x, y) = drawn_at(&app, "公園走走");
-    click_at(&mut app, x, y);
+    click(&mut app, x, y);
     settle(&mut app);
     assert!(!is_open::<FindRoot>(&mut app));
 }
@@ -240,7 +244,11 @@ fn a_book_replaced_under_the_search_is_searched_anew() {
 fn a_row_shows_the_match_and_its_chapter() {
     let long = format!("{}公園{}。", "很".repeat(60), "好".repeat(60));
     let mut app = headless_book_app(Some(fixture_book(&["今天。", &long])));
-    press_chord(&mut app, character('f'));
+    press_key_with(
+        &mut app,
+        character('f'),
+        KeyModifiers::none().with_ctrl(true),
+    );
     look_for(&mut app, "公園");
 
     let (_, y) = drawn_at(&app, "很公園好");
@@ -271,7 +279,11 @@ fn it_opens_on_the_sentences_of_the_word_in_focus() {
     assert_eq!(focused_span(&app).map(|span| span.start), Some(start));
 
     // Nothing follows the last, so the pick goes round to the first.
-    press_chord(&mut app, character('f'));
+    press_key_with(
+        &mut app,
+        character('f'),
+        KeyModifiers::none().with_ctrl(true),
+    );
     settle(&mut app);
     assert_eq!(picked(&mut app), 0);
 }
@@ -290,7 +302,11 @@ fn typing_takes_the_place_of_the_word_it_opened_on() {
 #[test]
 fn with_no_word_in_focus_it_opens_empty() {
     let mut app = headless_book_app(Some(fixture_book(&["。", FIRST])));
-    press_chord(&mut app, character('f'));
+    press_key_with(
+        &mut app,
+        character('f'),
+        KeyModifiers::none().with_ctrl(true),
+    );
     settle(&mut app);
 
     assert!(is_open::<FindRoot>(&mut app));
@@ -310,7 +326,11 @@ fn the_pick_starts_past_the_sentence_being_read() {
     settle(&mut app);
     assert_eq!(app.world().resource::<Transport>().reading_from(), Some(1));
 
-    press_chord(&mut app, character('f'));
+    press_key_with(
+        &mut app,
+        character('f'),
+        KeyModifiers::none().with_ctrl(true),
+    );
     settle(&mut app);
 
     assert_eq!(picked(&mut app), 2);

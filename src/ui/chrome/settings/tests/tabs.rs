@@ -135,7 +135,7 @@ fn a_click_on_a_tab_switches_and_keeps_what_was_typed() {
     press_key(&mut app, character('9'));
 
     let (x, y) = tab_at(&mut app, Tab::Jobs);
-    click_at(&mut app, x, y);
+    click(&mut app, x, y);
     settle(&mut app);
     settle(&mut app);
 

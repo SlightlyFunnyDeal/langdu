@@ -175,9 +175,9 @@ mod tests {
     use crate::ui::app::Session;
     use crate::ui::chrome::layout::Slot;
     use crate::ui::test_harness::{
-        arriving, click_at, fixture_session, headless_session_app, is_asking, line_with, placed_at,
-        settle,
+        arriving, fixture_session, headless_session_app, is_asking, line_with, placed_at, settle,
     };
+    use plurimus::testing::click;
     use plurimus::testing::{character, composed_frame, press_key};
 
     /// A session whose voice is not there.
@@ -234,7 +234,7 @@ mod tests {
         let page = placed_at(&app, Slot::Page);
         let voice = page.y + (WAYS_IN_TOP + ways_in().len() + 1) as u16;
 
-        click_at(&mut app, page.x + 2, voice + 1);
+        click(&mut app, page.x + 2, voice + 1);
         settle(&mut app);
         assert!(!is_asking(&app), "the translator waits for the English");
         let frame = composed_frame(&app);
@@ -243,7 +243,7 @@ mod tests {
             "{frame}"
         );
 
-        click_at(&mut app, page.x + 2, voice);
+        click(&mut app, page.x + 2, voice);
         settle(&mut app);
         assert!(is_asking(&app));
     }

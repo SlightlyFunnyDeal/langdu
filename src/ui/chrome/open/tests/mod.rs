@@ -26,12 +26,12 @@ use crate::ui::queue::board::JobsRoot;
 use crate::ui::queue::tasks::{Task, Tasks};
 use crate::ui::settings::Preferences;
 use crate::ui::test_harness::{
-    choose_file, clear_shelved, click_at, fixture_book, fixture_session, harness_dictionaries,
-    has_quit, headless_app, headless_start_app, holder, is_open, is_opening, marked, open_overlay,
+    choose_file, clear_shelved, fixture_book, fixture_session, harness_dictionaries, has_quit,
+    headless_app, headless_start_app, holder, is_open, is_opening, marked, open_overlay,
     open_paste, reading, run_command, said, settle, shelved_file, style_of_glyph, temp_dir, typed,
 };
 use crate::ui::test_harness::{fetching, jobs_screen};
-use plurimus::testing::{character, composed_frame, press_key, send_paste};
+use plurimus::testing::{character, click, composed_frame, press_key, send_paste};
 use rust_i18n::t;
 
 /// Where the part marked `M` is drawn.
@@ -216,7 +216,7 @@ fn a_click_on_the_field_gives_it_the_keyboard() {
     app.world_mut().resource_mut::<InputFocus>().clear();
 
     let field = area_of::<PageField>(&mut app);
-    click_at(&mut app, field.x + 1, field.y);
+    click(&mut app, field.x + 1, field.y);
     assert_eq!(holder(&mut app), Holder::Choosing);
     press_key(&mut app, character('q'));
     assert!(!has_quit(&app), "the q quit");

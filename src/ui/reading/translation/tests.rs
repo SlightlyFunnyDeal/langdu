@@ -14,11 +14,12 @@ use crate::ui::queue::jobs::{Job, JobKind, Jobs};
 use crate::ui::settings::Screen;
 use crate::ui::test_harness::{
     answer_speech, arriving, fixture_english, fixture_session, headless_app, headless_session_app,
-    is_asking, page_index, press_alted, press_burst, read_text, run_command, said, settle,
-    speech_double, translate_text, voiced, without_translator, without_voice,
+    is_asking, page_index, press_burst, read_text, run_command, said, settle, speech_double,
+    translate_text, voiced, without_translator, without_voice,
 };
 use crate::ui::voice::cache::TranslationCache;
-use plurimus::testing::{character, composed_frame, press_key};
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{character, composed_frame, press_key, press_key_with};
 
 const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";
 const FIRST: &str = "今天天氣很好。";
@@ -72,7 +73,11 @@ fn the_pane_follows_the_sentence_in_hand() {
     answer_speech(&mut app);
     open_pane(&mut app);
 
-    press_alted(&mut app, Key::ArrowRight);
+    press_key_with(
+        &mut app,
+        Key::ArrowRight,
+        KeyModifiers::none().with_alt(true),
+    );
     settle(&mut app);
 
     let frame = composed_frame(&app);
@@ -111,7 +116,11 @@ fn following_the_focus_asks_for_nothing() {
     run_command(&mut app, "job-cancel");
     assert!(app.world().resource::<Jobs>().rows().is_empty());
 
-    press_alted(&mut app, Key::ArrowRight);
+    press_key_with(
+        &mut app,
+        Key::ArrowRight,
+        KeyModifiers::none().with_alt(true),
+    );
     settle(&mut app);
 
     assert!(
@@ -389,7 +398,11 @@ fn a_page_shows_the_english_there_is_and_names_the_app_for_the_rest() {
     let frame = composed_frame(&app);
     assert!(frame.contains("The weather is fine."), "{frame}");
 
-    press_alted(&mut app, Key::ArrowRight);
+    press_key_with(
+        &mut app,
+        Key::ArrowRight,
+        KeyModifiers::none().with_alt(true),
+    );
     settle(&mut app);
     let frame = composed_frame(&app);
     assert!(frame.contains(&spaced("安裝版可以翻譯")), "{frame}");

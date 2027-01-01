@@ -9,15 +9,14 @@ use super::turning::{
     AFTER, a_picture_between_paragraphs, before, before_a_chapter_opening_on_a_picture,
 };
 use super::*;
-use crate::ui::test_harness::{
-    answer_speech, chapter, focused_span, page_index, press_alted, voiced,
-};
+use crate::ui::test_harness::{answer_speech, chapter, focused_span, page_index, voiced};
 use crate::ui::voice::drills::Drills;
 use crate::ui::voice::playback::{Player, Playing, Progress};
 use crate::ui::voice::resting::PICTURE_REST;
 use crate::ui::voice::timeline::Spoken;
 use crate::ui::voice::transport::Transport;
-use plurimus::testing::{character, press_key};
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{character, press_key, press_key_with};
 
 /// How long the double's sentences sound.
 const SPEECH: Duration = Duration::from_secs(1);
@@ -30,7 +29,11 @@ fn reading_up_to_the_picture(app: App, keys: &[char]) -> App {
         press_key(&mut app, character(*key));
     }
     for _ in 1..before().matches('。').count() {
-        press_alted(&mut app, Key::ArrowRight);
+        press_key_with(
+            &mut app,
+            Key::ArrowRight,
+            KeyModifiers::none().with_alt(true),
+        );
     }
     press_key(&mut app, character(' '));
     answer_speech(&mut app);
@@ -258,7 +261,11 @@ fn the_voice_is_held_and_moved_on_a_chapter_that_is_only_a_picture() {
     assert_eq!(app.world().resource::<Player>().plays(), plays + 1);
     assert_eq!((chapter(&app), lead(&app)), (1, PICTURE_REST));
 
-    press_alted(&mut app, Key::ArrowRight);
+    press_key_with(
+        &mut app,
+        Key::ArrowRight,
+        KeyModifiers::none().with_alt(true),
+    );
     settle(&mut app);
     assert_eq!(chapter(&app), 2);
     assert_eq!(transport(&app).reading_from(), Some(0));
@@ -316,7 +323,11 @@ fn a_step_back_passes_over_a_chapter_that_is_only_a_picture() {
         finish(&mut app);
         assert_eq!(chapter(&app), 2);
         change_setting(&mut app, &Setting::PicturePause(is_rested_on));
-        press_alted(&mut app, Key::ArrowLeft);
+        press_key_with(
+            &mut app,
+            Key::ArrowLeft,
+            KeyModifiers::none().with_alt(true),
+        );
         settle(&mut app);
         assert_eq!(chapter(&app), 0);
         assert_eq!(transport(&app).reading_from(), Some(0));
@@ -329,7 +340,11 @@ fn a_step_back_passes_over_a_chapter_that_is_only_a_picture() {
     run_command(&mut app, "chapter-next");
     press_key(&mut app, character(' '));
     answer_speech(&mut app);
-    press_alted(&mut app, Key::ArrowLeft);
+    press_key_with(
+        &mut app,
+        Key::ArrowLeft,
+        KeyModifiers::none().with_alt(true),
+    );
     settle(&mut app);
     assert_eq!(chapter(&app), 1);
     assert!(app.world().resource::<Playing>().span().is_some());
@@ -376,7 +391,11 @@ fn a_step_into_a_chapter_opening_on_a_picture_goes_to_its_text() {
     let mut app = voiced(before_a_chapter_opening_on_a_picture());
     press_key(&mut app, character(' '));
     answer_speech(&mut app);
-    press_alted(&mut app, Key::ArrowRight);
+    press_key_with(
+        &mut app,
+        Key::ArrowRight,
+        KeyModifiers::none().with_alt(true),
+    );
     settle(&mut app);
     assert_eq!((chapter(&app), page_index(&app)), (1, 1), "waited for");
     answer_speech(&mut app);

@@ -12,13 +12,13 @@ use crate::ui::chrome::settings::tests::go_to;
 use crate::ui::chrome::settings::{Field, SettingsRoot};
 use crate::ui::settings::Preferences;
 use crate::ui::test_harness::{
-    LAST_CELL, arriving, click_at, fetch_ended, fetching, headless_app, holder, is_asking, is_open,
-    press_burst, press_chord, read_text, run_command, settle, speech_double, voiced,
-    with_qwen3_fetched,
+    LAST_CELL, arriving, fetch_ended, fetching, headless_app, holder, is_asking, is_open,
+    press_burst, read_text, run_command, settle, speech_double, voiced, with_qwen3_fetched,
 };
 use crate::ui::voice::transport::Transport;
 use crate::ui::voice::voicing::Voicing;
-use plurimus::testing::{character, composed_frame, press_key};
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{character, click, composed_frame, press_key, press_key_with};
 
 fn press_all(app: &mut App, keys: impl IntoIterator<Item = Key>) {
     for key in keys {
@@ -220,11 +220,15 @@ fn a_refused_close_leaves_the_picker_as_it_was() {
     press_key(&mut app, character(' '));
     open_with(&mut app, character(' '));
     let _fetch = fetching(&mut app, "https://example.com/");
-    press_chord(&mut app, character('c'));
+    press_key_with(
+        &mut app,
+        character('c'),
+        KeyModifiers::none().with_ctrl(true),
+    );
     settle(&mut app);
     assert!(is_asking(&app), "quitting did not ask");
 
-    click_at(&mut app, LAST_CELL.0, LAST_CELL.1);
+    click(&mut app, LAST_CELL.0, LAST_CELL.1);
     settle(&mut app);
     assert!(is_asking(&app));
     press_all(&mut app, [Key::Escape]);

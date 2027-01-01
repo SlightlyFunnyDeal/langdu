@@ -11,9 +11,9 @@ use plurimus::ratatui_core::style::Style;
 use super::{Drawn, Pick, Sheet, View, every_command};
 use crate::ui::chrome::keys::Holder;
 use crate::ui::test_harness::{
-    click_at, headless_app, holder, page_index, read_text, run_command, settle, target_of, touch_on,
+    headless_app, holder, page_index, read_text, run_command, settle, target_of, touch_on,
 };
-use plurimus::testing::press_key;
+use plurimus::testing::{click, press_key};
 
 fn reading_app() -> App {
     let mut app = headless_app();
@@ -55,7 +55,7 @@ fn tap(app: &mut App, pick: Pick) {
     let at = sheet(app)
         .and_then(|(_, targets)| targets.into_iter().find(|(_, drawn)| *drawn == pick))
         .map_or_else(|| panic!("no button does {pick:?}"), |(rect, _)| rect);
-    click_at(app, at.x + 1, at.y);
+    click(app, at.x + 1, at.y);
     settle(app);
     settle(app);
 }
@@ -67,7 +67,7 @@ fn the_more_button_opens_the_sheet() {
     let mut app = reading_app();
     let more = target_of(&app, SHEET_OPEN.name);
 
-    click_at(&mut app, more.x + 1, more.y + 1);
+    click(&mut app, more.x + 1, more.y + 1);
     settle(&mut app);
     settle(&mut app);
 

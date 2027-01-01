@@ -5,7 +5,6 @@ use bevy_ecs::prelude::In;
 use bevy_input::ButtonState;
 use bevy_input::keyboard::Key;
 use plurimus::input::{KeyModifiers, TerminalInput};
-use plurimus::testing::press_key;
 
 /// Keys pressed and released between two ticks, as a script typing into a
 /// terminal delivers them.
@@ -15,28 +14,6 @@ pub fn press_burst(app: &mut App, keys: impl IntoIterator<Item = Key>) {
         write_key_state(app, key, ButtonState::Released);
     }
     app.update();
-}
-
-/// A chord under control: Ctrl's own key down, the key down and up under
-/// it, then Ctrl up, ticking after each.
-///
-/// A test app claims every capability, where a held modifier follows its
-/// own key rather than the bits a press carries, so a chord that wrote the
-/// bits alone would never be seen as modified.
-pub fn press_chord(app: &mut App, key: Key) {
-    press_under(app, Key::Control, key);
-}
-
-/// A key under Alt, held the way a chord holds Ctrl.
-pub fn press_alted(app: &mut App, key: Key) {
-    press_under(app, Key::Alt, key);
-}
-
-/// `key` down and up while `modifier`'s own key is held.
-pub(super) fn press_under(app: &mut App, modifier: Key, key: Key) {
-    press_key_state(app, modifier.clone(), ButtonState::Pressed);
-    press_key(app, key);
-    press_key_state(app, modifier, ButtonState::Released);
 }
 
 /// A key held down: pressed, repeated `repeats` times as a terminal that

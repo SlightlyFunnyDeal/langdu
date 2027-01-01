@@ -7,10 +7,11 @@ use std::time::Duration;
 
 use super::{TWO_SENTENCES, carried_on_from, listening, progress, transport};
 use crate::ui::test_harness::{
-    answer_speech, focused_span, headless_app, press_alted, read_text, settle, voiced,
+    answer_speech, focused_span, headless_app, read_text, settle, voiced,
 };
 use crate::ui::voice::playback::{Player, Playing};
-use plurimus::testing::{character, press_key};
+use plurimus::input::KeyModifiers;
+use plurimus::testing::{character, press_key, press_key_with};
 
 /// `TWO_SENTENCES` read in, the focus `steps` words on, and nothing read.
 fn focused_on(steps: usize) -> App {
@@ -69,7 +70,11 @@ fn carrying_on_into_another_sentence_starts_at_its_focused_word() {
     listening(&mut app, TWO_SENTENCES);
     press_key(&mut app, character(' '));
     settle(&mut app);
-    press_alted(&mut app, Key::ArrowRight);
+    press_key_with(
+        &mut app,
+        Key::ArrowRight,
+        KeyModifiers::none().with_alt(true),
+    );
     press_key(&mut app, Key::ArrowRight);
 
     press_key(&mut app, character(' '));

@@ -140,8 +140,10 @@ mod tests {
     use crate::ui::reading::toc::ContentsBox;
     use crate::ui::test_harness::{
         fetching, fixture_book, headless_app, headless_book_app, is_open, jobs_screen, marked,
-        press_chord, read_text, run_command, settle, symbol_at,
+        read_text, run_command, settle, symbol_at,
     };
+    use plurimus::input::KeyModifiers;
+    use plurimus::testing::press_key_with;
     use plurimus::testing::{character, composed_frame, press_key};
 
     /// A help row the box holds at 120 by 40 but not at 80 by 24.
@@ -318,7 +320,11 @@ mod tests {
             "the page did not close it"
         );
         assert!(is_open::<PaletteRoot>(&mut app));
-        press_chord(&mut app, character('c'));
+        press_key_with(
+            &mut app,
+            character('c'),
+            KeyModifiers::none().with_ctrl(true),
+        );
         settle(&mut app);
 
         assert!(height::<ConfirmRoot>(&mut app) > height::<PaletteRoot>(&mut app));
