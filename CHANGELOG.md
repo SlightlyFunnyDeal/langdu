@@ -24,6 +24,11 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Pictures keep their shape. They were drawn a quarter too tall in the window, a
   third too tall in the browser, and stretched in a terminal whose characters
   are not twice as tall as they are wide.
+- Two langdu programs open at once, or `langdu export` beside an open reader, no
+  longer lose or repeat each other's work. Starting one could delete audio the
+  other was still writing, and each spoke and translated again what the other
+  had finished. An export or an import in the app now takes up what the other
+  has made, and clearing a text clears that too.
 
 ## [0.2.1] - 2026-12-27
 
