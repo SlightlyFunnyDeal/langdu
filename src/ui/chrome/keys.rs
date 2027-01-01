@@ -181,9 +181,10 @@ mod tests {
 
     use super::Holder;
     use crate::ui::test_harness::{
-        character, has_quit, headless_app, hold_key, holder, open_overlay, open_paste, press_chord,
-        press_key, read_text, settle,
+        has_quit, headless_app, hold_key, holder, open_overlay, open_paste, press_chord, read_text,
+        settle,
     };
+    use plurimus::testing::{character, press_key};
 
     /// An arrow is always its holder's: the reader's moves the reading's
     /// focus, the palette's moves its caret or suggestion, and the list's

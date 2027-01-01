@@ -6,9 +6,10 @@ use bevy_input::keyboard::Key;
 use crate::ui::reading::navigate::Focus;
 use crate::ui::reading::state::Reading;
 use crate::ui::test_harness::{
-    click_at, double_click_at, drawn_cell, focused, headless_parts_app, press_key, press_shifted,
-    read_text, run_command, settle,
+    click_at, double_click_at, drawn_cell, focused, headless_parts_app, press_shifted, read_text,
+    run_command, settle,
 };
+use plurimus::testing::press_key;
 
 /// A reader over a dictionary holding parts, reading `text` with the focus
 /// on its first word.
@@ -83,7 +84,7 @@ fn the_card_follows_the_part() {
     onward(&mut app);
     press_key(&mut app, Key::Enter);
     settle(&mut app);
-    let frame = crate::ui::test_harness::composed_frame(&app);
+    let frame = plurimus::testing::composed_frame(&app);
     assert!(frame.contains("air"), "{frame}");
     assert!(!frame.contains("weather"), "{frame}");
 }
@@ -148,7 +149,7 @@ fn a_double_click_inside_the_focused_word_opens_on_the_part() {
     let (x, y) = drawn_cell(&app, "氣");
     double_click_at(&mut app, x, y);
     settle(&mut app);
-    let frame = crate::ui::test_harness::composed_frame(&app);
+    let frame = plurimus::testing::composed_frame(&app);
     assert!(frame.contains("air"), "{frame}");
 }
 

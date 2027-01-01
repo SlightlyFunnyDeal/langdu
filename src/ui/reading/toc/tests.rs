@@ -14,10 +14,11 @@ use super::*;
 use crate::ui::chrome::layout::CURSOR;
 use crate::ui::reading::page::Pages;
 use crate::ui::test_harness::{
-    character, click_at, composed_frame, double_click_at, focused, focused_span, headless_book_app,
-    line_with, press_alted, press_key, reading, run_command, settle, voiced, wheel_at,
+    click_at, double_click_at, focused, focused_span, headless_book_app, line_with, press_alted,
+    reading, run_command, settle, voiced, wheel_at,
 };
 use crate::ui::text::ELLIPSIS;
+use plurimus::testing::{character, composed_frame, press_key};
 
 mod language;
 mod resize;

@@ -16,12 +16,12 @@ use crate::ui::queue::tasks::{Task, TaskId, Tasks};
 use crate::ui::reading::welcome::Equipment;
 use crate::ui::settings::Preferences;
 use crate::ui::test_harness::{
-    agree, character, composed_frame, fetch_ended, fetch_started, headless_app, is_asking,
-    press_key, read_text, run_command, said, settle, staged_dictionary, task_rows, temp_dir,
-    voiced, without_translator, without_voice,
+    agree, fetch_ended, fetch_started, headless_app, is_asking, read_text, run_command, said,
+    settle, staged_dictionary, task_rows, temp_dir, voiced, without_translator, without_voice,
 };
 use crate::ui::voice::speech::Speech;
 use crate::ui::voice::voicing::{SwitchVoice, Voicing};
+use plurimus::testing::{character, composed_frame, press_key};
 
 /// An app whose voice is not there, so that its thread ended as it started.
 /// On the CPU, so that a voice started here opens no graphics device.

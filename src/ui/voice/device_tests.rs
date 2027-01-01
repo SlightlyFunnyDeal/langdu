@@ -4,7 +4,8 @@
 use crate::client::device::{device_full, device_lost, lost_message};
 use crate::client::voice::VoiceKind;
 
-use crate::ui::test_harness::{composed_frame, headless_app, read_text, settle, speech_double};
+use crate::ui::test_harness::{headless_app, read_text, settle, speech_double};
+use plurimus::testing::composed_frame;
 
 /// A device that has failed does not recover, so the voice stops and
 /// its toast says what to do about it rather than reporting that

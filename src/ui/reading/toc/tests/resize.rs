@@ -8,9 +8,8 @@ use plurimus::ui::scroll::ScrollOffset;
 
 use super::{chaptered, listed_at};
 use crate::ui::reading::toc::ContentsList;
-use crate::ui::test_harness::{
-    character, composed_frame, headless_book_app, press_key, settle, wheel_at,
-};
+use crate::ui::test_harness::{headless_book_app, settle, wheel_at};
+use plurimus::testing::{character, composed_frame, press_key};
 
 /// A resize keeps a list where it was scrolled, rather than sending it
 /// back to its top.

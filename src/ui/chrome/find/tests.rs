@@ -11,12 +11,13 @@ use crate::ui::book::opened::Opened;
 use crate::ui::chrome::keys::Holder;
 use crate::ui::chrome::overlay::Pick;
 use crate::ui::test_harness::{
-    answer_speech, chapter, character, click_at, column_of, composed_frame, double_click_at,
-    drawn_at, fixture_book, focused_span, headless_book_app, holder, is_open, paste, press_burst,
-    press_chord, press_key, settle, touch_on, voiced,
+    answer_speech, chapter, click_at, column_of, double_click_at, drawn_at, fixture_book,
+    focused_span, headless_book_app, holder, is_open, press_burst, press_chord, settle, touch_on,
+    voiced,
 };
 use crate::ui::voice::playback::Player;
 use crate::ui::voice::transport::Transport;
+use plurimus::testing::{character, composed_frame, press_key, send_paste};
 
 const FIRST: &str = "今天天氣很好。我們讀書。";
 const SECOND: &str = "你好世界。今天我們去公園走走。";
@@ -32,7 +33,7 @@ fn finding() -> App {
 /// Types `line` in place of what the field holds, as an input method does.
 fn look_for(app: &mut App, line: &str) {
     press_chord(app, character('a'));
-    paste(app, line);
+    send_paste(app, line);
     settle(app);
 }
 
@@ -279,7 +280,7 @@ fn it_opens_on_the_sentences_of_the_word_in_focus() {
 fn typing_takes_the_place_of_the_word_it_opened_on() {
     let mut app = finding();
 
-    paste(&mut app, "世界");
+    send_paste(&mut app, "世界");
     settle(&mut app);
 
     assert_eq!(listed(&mut app), [(1, "你好世界。")]);

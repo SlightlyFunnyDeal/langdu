@@ -5,17 +5,7 @@ use bevy_ecs::prelude::In;
 use bevy_input::ButtonState;
 use bevy_input::keyboard::Key;
 use plurimus::input::{KeyModifiers, TerminalInput};
-
-/// The key a character is typed as.
-pub fn character(typed: char) -> Key {
-    Key::Character(typed.encode_utf8(&mut [0; 4]).into())
-}
-
-/// A key pressed and released with no modifiers, ticking after each.
-pub fn press_key(app: &mut App, key: Key) {
-    press_key_state(app, key.clone(), ButtonState::Pressed);
-    press_key_state(app, key, ButtonState::Released);
-}
+use plurimus::testing::press_key;
 
 /// Keys pressed and released between two ticks, as a script typing into a
 /// terminal delivers them.

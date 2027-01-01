@@ -17,9 +17,10 @@ use crate::ui::chrome::settings::{SettingsRoot, show_settings};
 use crate::ui::chrome::words::land_on_word;
 use crate::ui::queue::tasks::Tasks;
 use crate::ui::test_harness::{
-    fetching, has_quit, headless_app, is_open, is_opening, opened_title, press_key, read_text,
-    run_command, said, settle,
+    fetching, has_quit, headless_app, is_open, is_opening, opened_title, read_text, run_command,
+    said, settle,
 };
+use plurimus::testing::press_key;
 
 const URL: &str = "https://news.example/typhoon";
 

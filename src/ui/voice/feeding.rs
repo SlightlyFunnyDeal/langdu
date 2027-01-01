@@ -168,12 +168,13 @@ mod tests {
     use crate::ui::chrome::toast::Toasts;
     use crate::ui::queue::jobs::Jobs;
     use crate::ui::test_harness::{
-        answer_speech, chapter, character, fixture_book, fixture_spoken, headless_app,
-        headless_book_app, is_asking, press_alted, press_key, queue_text, read_text, settle,
-        speech_double, voiced, without_voice,
+        answer_speech, chapter, fixture_book, fixture_spoken, headless_app, headless_book_app,
+        is_asking, press_alted, queue_text, read_text, settle, speech_double, voiced,
+        without_voice,
     };
     use bevy_app::App;
     use bevy_input::keyboard::Key;
+    use plurimus::testing::{character, press_key};
     use std::time::Duration;
 
     use crate::ui::settings::Preferences;

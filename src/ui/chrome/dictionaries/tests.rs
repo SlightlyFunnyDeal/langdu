@@ -12,10 +12,10 @@ use crate::ui::chrome::confirm::tests::inside_the_dialog;
 use crate::ui::chrome::keys::Holder;
 use crate::ui::settings::Preferences;
 use crate::ui::test_harness::{
-    LAST_CELL, character, click_at, composed_frame, fixture_session, harness_dictionaries,
-    headless_app_over, holder, is_asking, is_open, line_with, press_alted, press_key, read_text,
-    run_command, said, settle,
+    LAST_CELL, click_at, fixture_session, harness_dictionaries, headless_app_over, holder,
+    is_asking, is_open, line_with, press_alted, read_text, run_command, said, settle,
 };
+use plurimus::testing::{character, composed_frame, press_key};
 
 /// Rows enough to run on under a dialog centred over the list.
 const LONG_SHELF: usize = 16;

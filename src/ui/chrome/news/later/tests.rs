@@ -18,10 +18,11 @@ use crate::ui::chrome::news::{NewsReach, NewsRoot};
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::queue::jobs::Jobs;
 use crate::ui::test_harness::{
-    character, composed_frame, confirm, fixture_session, headless_session_app, is_open,
-    opened_title, press_key, said, settle, speech_double, temp_dir, voiced,
+    confirm, fixture_session, headless_session_app, is_open, opened_title, said, settle,
+    speech_double, temp_dir, voiced,
 };
 use crate::ui::voice::cache::ClipCache;
+use plurimus::testing::{character, composed_frame, press_key};
 
 const UNSPOKEN: &str = "https://news.example/unspoken";
 const SPOKEN: &str = "https://news.example/spoken";

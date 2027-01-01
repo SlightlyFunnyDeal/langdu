@@ -14,10 +14,8 @@ use crate::ui::chrome::keys::Holder;
 use crate::ui::chrome::layout::fixed;
 use crate::ui::chrome::overlay::Pick;
 use crate::ui::chrome::toast::Toasts;
-use crate::ui::test_harness::{
-    character, click_at, composed_frame, headless_app, holder, press_key, run_command, settle,
-    wheel_at,
-};
+use crate::ui::test_harness::{click_at, headless_app, holder, run_command, settle, wheel_at};
+use plurimus::testing::{character, composed_frame, press_key};
 
 fn picked(app: &mut App) -> usize {
     let world = app.world_mut();

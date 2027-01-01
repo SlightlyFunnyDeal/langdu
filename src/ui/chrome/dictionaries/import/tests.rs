@@ -18,9 +18,9 @@ use crate::ui::chrome::keys::Holder;
 use crate::ui::queue::tasks::{Task, Tasks};
 use crate::ui::settings::Preferences;
 use crate::ui::test_harness::{
-    character, holder, is_open, paste, press_key, run_command, said, settle, touched, typed,
-    until_gone,
+    holder, is_open, run_command, said, settle, touched, typed, until_gone,
 };
+use plurimus::testing::{character, press_key, send_paste};
 
 /// What the scratch DSL calls itself.
 const TITLE: &str = "銀行詞典";
@@ -110,7 +110,7 @@ fn open_box(app: &mut App) {
 
 /// Chooses `file` in the box's picker: its whole path typed, and Enter.
 fn choose(app: &mut App, file: &Path) {
-    paste(app, &file.display().to_string());
+    send_paste(app, &file.display().to_string());
     press_key(app, Key::Enter);
 }
 
@@ -193,7 +193,7 @@ fn a_name_typed_is_what_it_is_called() {
     let app = &mut scratch.app;
     open_box(app);
     press_key(app, Key::Tab);
-    paste(app, "銀行");
+    send_paste(app, "銀行");
     press_key(app, Key::Tab);
     choose(app, &scratch.dsl);
     settled(app);
@@ -212,7 +212,7 @@ fn a_name_typed_that_is_listed_is_refused_at_once() {
     let app = &mut scratch.app;
     open_box(app);
     press_key(app, Key::Tab);
-    paste(app, "CC-CEDICT");
+    send_paste(app, "CC-CEDICT");
     press_key(app, Key::Tab);
     choose(app, &scratch.dsl);
 

@@ -20,10 +20,11 @@ use crate::ui::chrome::theme::{Palette, Theme};
 use crate::ui::queue::queueing::AutoQueue;
 use crate::ui::settings::{Preferences, Screen};
 use crate::ui::test_harness::{
-    character, click_at, composed_frame, fixture_book, fixture_session, fixture_settings,
-    harness_dictionaries, headless_session_app, holder, is_open, is_opening, press_at, press_key,
-    press_shifted, release_at, run_command, said, settle, temp_dir,
+    click_at, fixture_book, fixture_session, fixture_settings, harness_dictionaries,
+    headless_session_app, holder, is_open, is_opening, press_at, press_shifted, run_command, said,
+    settle, temp_dir,
 };
+use plurimus::testing::{character, composed_frame, press_key, release_at};
 
 /// An app whose settings are kept in `file`, the Settings open the way a
 /// reader opens them.

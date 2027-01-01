@@ -8,12 +8,12 @@ use bevy_input::keyboard::Key;
 
 use crate::ui::reading::popup::Popup;
 use crate::ui::test_harness::{
-    answer_speech, character, focused_span, headless_app, headless_parts_app, page_index, popup,
-    press_alted, press_key, press_shifted, read_text, settle, speech_double, styled_page_rows,
-    voiced,
+    answer_speech, focused_span, headless_app, headless_parts_app, page_index, popup, press_alted,
+    press_shifted, read_text, settle, speech_double, styled_page_rows, voiced,
 };
 use crate::ui::voice::playback::{Player, Playing, Progress};
 use crate::ui::voice::transport::{LEAD_IN, Transport};
+use plurimus::testing::{character, press_key};
 
 use bevy_app::App;
 use std::time::Duration;

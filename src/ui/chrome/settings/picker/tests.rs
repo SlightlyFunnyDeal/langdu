@@ -12,12 +12,13 @@ use crate::ui::chrome::settings::tests::go_to;
 use crate::ui::chrome::settings::{Field, SettingsRoot};
 use crate::ui::settings::Preferences;
 use crate::ui::test_harness::{
-    LAST_CELL, arriving, character, click_at, composed_frame, fetch_ended, fetching, headless_app,
-    holder, is_asking, is_open, press_burst, press_chord, press_key, read_text, run_command,
-    settle, speech_double, voiced, with_qwen3_fetched,
+    LAST_CELL, arriving, click_at, fetch_ended, fetching, headless_app, holder, is_asking, is_open,
+    press_burst, press_chord, read_text, run_command, settle, speech_double, voiced,
+    with_qwen3_fetched,
 };
 use crate::ui::voice::transport::Transport;
 use crate::ui::voice::voicing::Voicing;
+use plurimus::testing::{character, composed_frame, press_key};
 
 fn press_all(app: &mut App, keys: impl IntoIterator<Item = Key>) {
     for key in keys {
@@ -427,7 +428,7 @@ fn a_filter_matching_no_voice_says_so() {
     open_with(&mut app, character(' '));
     press_all(&mut app, "zzzz".chars().map(character));
 
-    let frame = crate::ui::test_harness::composed_frame(&app);
+    let frame = plurimus::testing::composed_frame(&app);
     assert!(frame.contains("沒 有 相 符 的 聲 音"), "{frame}");
     let doc = app
         .world()

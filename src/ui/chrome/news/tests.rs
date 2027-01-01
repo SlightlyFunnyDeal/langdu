@@ -17,9 +17,10 @@ use crate::ui::chrome::keys::Holder;
 use crate::ui::queue::jobs::JobStatus;
 use crate::ui::queue::tasks::{Task, Tasks};
 use crate::ui::test_harness::{
-    character, click_at, composed_frame, confirm, double_click_at, drawn_at, headless_app, holder,
-    is_open, opened_title, press_key, run_command, said, settle, task_rows, touch_on,
+    click_at, confirm, double_click_at, drawn_at, headless_app, holder, is_open, opened_title,
+    run_command, said, settle, task_rows, touch_on,
 };
+use plurimus::testing::{character, composed_frame, press_key};
 
 /// Where an item's page is: an address no test cans, so opening one fails at
 /// once.

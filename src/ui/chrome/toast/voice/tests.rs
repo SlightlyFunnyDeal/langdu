@@ -5,9 +5,10 @@ use bevy_app::App;
 use crate::ui::book::pieces::{PieceDouble, Said as Heard};
 use crate::ui::chrome::toast::{Kind, Toasts};
 use crate::ui::test_harness::{
-    arriving, character, click_at, composed_frame, drawn_at, fetch_ended, headless_app, press_key,
-    read_text, settle, speech_double, voiced, without_voice,
+    arriving, click_at, drawn_at, fetch_ended, headless_app, read_text, settle, speech_double,
+    voiced, without_voice,
 };
+use plurimus::testing::{character, composed_frame, press_key};
 
 /// An app whose missing voice is a download 42% of the way in.
 fn fetching() -> (App, PieceDouble) {

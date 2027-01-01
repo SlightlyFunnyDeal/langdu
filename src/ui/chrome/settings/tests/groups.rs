@@ -7,7 +7,8 @@ use super::{at, book_app_with, go_to, settings_app};
 use crate::client::settings::{Settings, read};
 use crate::test_process::in_own_process;
 use crate::ui::chrome::settings::Field;
-use crate::ui::test_harness::{character, composed_frame, press_key, settle, temp_dir};
+use crate::ui::test_harness::{settle, temp_dir};
+use plurimus::testing::{character, composed_frame, press_key};
 
 /// The rows stand under their headings, in order, and the cursor passes a
 /// heading by: ↓ from the last reading aid lands on the voice.

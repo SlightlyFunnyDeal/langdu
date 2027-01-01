@@ -92,10 +92,11 @@ mod tests {
     use bevy_input::keyboard::Key;
 
     use crate::ui::test_harness::{
-        answer_speech, chapter, character, fixture_book, focused, headless_app, headless_book_app,
-        hold_under, page_index, press_alted, press_chord, press_key, read_text, voiced,
+        answer_speech, chapter, fixture_book, focused, headless_app, headless_book_app, hold_under,
+        page_index, press_alted, press_chord, read_text, voiced,
     };
     use crate::ui::voice::transport::Transport;
+    use plurimus::testing::{character, press_key};
 
     const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";
 

@@ -8,7 +8,8 @@ use plurimus::ratatui_core::layout::Position;
 
 use super::*;
 use crate::ui::reading::pictures::tests::{book_showing, decoded, halved};
-use crate::ui::test_harness::{headless_book_app, press_key, run_command, settle};
+use crate::ui::test_harness::{headless_book_app, run_command, settle};
+use plurimus::testing::press_key;
 
 /// What was written to the terminal, which a test reads past the backend.
 #[derive(Debug, Clone, Default)]

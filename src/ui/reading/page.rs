@@ -257,9 +257,9 @@ mod tests {
     use crate::ui::reading::layout::Orientation;
     use crate::ui::reading::state::Reading;
     use crate::ui::test_harness::{
-        character, composed_frame, headless_app, headless_book_app, page_index, page_rows,
-        press_key, read_text, settle, styled_page_rows,
+        headless_app, headless_book_app, page_index, page_rows, read_text, settle, styled_page_rows,
     };
+    use plurimus::testing::{character, composed_frame, press_key};
 
     /// A right-to-left spine is a vertically set book, and opening it in
     /// horizontal lines would be reading it the wrong way round.

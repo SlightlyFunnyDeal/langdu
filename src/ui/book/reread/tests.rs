@@ -13,12 +13,13 @@ use crate::ui::reading::navigate::Focus;
 use crate::ui::reading::state::Reading;
 use crate::ui::settings::Preferences;
 use crate::ui::test_harness::{
-    answer_speech, character, fixture_session, focused_span, headless_app_over, page_index,
-    press_key, read_text, run_command, said, settle, speech_double, voiced,
+    answer_speech, fixture_session, focused_span, headless_app_over, page_index, read_text,
+    run_command, said, settle, speech_double, voiced,
 };
 use crate::ui::voice::playback::Player;
 use crate::ui::voice::transport::Transport;
 use crate::ui::voice::voicing::Voicing;
+use plurimus::testing::{character, press_key};
 
 /// Where the voice stands.
 fn transport(app: &App) -> &Transport {

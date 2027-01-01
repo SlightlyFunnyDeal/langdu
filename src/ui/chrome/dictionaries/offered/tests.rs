@@ -13,9 +13,10 @@ use crate::ui::chrome::dictionaries::tests::{opened, shelf};
 use crate::ui::chrome::overlay::Pick;
 use crate::ui::settings::{Preferences, Screen};
 use crate::ui::test_harness::{
-    arriving, character, composed_frame, fetch_ended, fetch_started, is_asking, last_row,
-    line_with, press_alted, press_key, said, settle, staged_dictionary, temp_dir,
+    arriving, fetch_ended, fetch_started, is_asking, last_row, line_with, press_alted, said,
+    settle, staged_dictionary, temp_dir,
 };
+use plurimus::testing::{character, composed_frame, press_key};
 
 /// A row of the reader's list, called `name` and fetched as `fetched`.
 fn row(name: &str, fetched: Option<&str>) -> Shelved {

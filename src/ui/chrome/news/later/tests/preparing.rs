@@ -20,11 +20,11 @@ use crate::ui::chrome::toast::Toasts;
 use crate::ui::queue::jobs::{Job, JobKind, JobStatus, Jobs};
 use crate::ui::settings::Screen;
 use crate::ui::test_harness::{
-    answer_speech, change_setting, character, composed_frame, confirm, fixture_english,
-    fixture_session, headless_session_app, press_key, run_command, said, settle, speech_double,
-    temp_dir, voiced, without_translator,
+    answer_speech, change_setting, confirm, fixture_english, fixture_session, headless_session_app,
+    run_command, said, settle, speech_double, temp_dir, voiced, without_translator,
 };
 use crate::ui::voice::cache::{ClipCache, TranslationCache};
+use plurimus::testing::{character, composed_frame, press_key};
 
 /// More than are worked at once unasked.
 const SAVED: usize = 7;

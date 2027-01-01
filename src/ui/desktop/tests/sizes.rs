@@ -28,7 +28,8 @@ use super::{
 use crate::ui::chrome::guard::MIN_SIZE;
 use crate::ui::desktop::cells::{cell_of, window_floor};
 use crate::ui::settings::Preferences;
-use crate::ui::test_harness::{change_setting, character, fixture_session, run_command, settle};
+use crate::ui::test_harness::{change_setting, fixture_session, run_command, settle};
+use plurimus::testing::character;
 
 fn zoom_of(app: &bevy_app::App) -> u8 {
     app.world()

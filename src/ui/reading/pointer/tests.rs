@@ -8,10 +8,11 @@ use crate::ui::chrome::keys::Holder;
 use crate::ui::chrome::layout::Slot;
 use crate::ui::reading::saved::Saved;
 use crate::ui::test_harness::{
-    answer_speech, character, click_at, double_click_at, drawn_cell, focused, headless_app, holder,
-    page_index, placed_at, popup, press_key, read_text, settle, target_of, voiced, wheel_at,
+    answer_speech, click_at, double_click_at, drawn_cell, focused, headless_app, holder,
+    page_index, placed_at, popup, read_text, settle, target_of, voiced, wheel_at,
 };
 use crate::ui::voice::transport::Transport;
+use plurimus::testing::{character, press_key};
 
 fn reading_app(text: &str) -> App {
     let mut app = headless_app();

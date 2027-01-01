@@ -26,12 +26,12 @@ use crate::ui::queue::board::JobsRoot;
 use crate::ui::queue::tasks::{Task, Tasks};
 use crate::ui::settings::Preferences;
 use crate::ui::test_harness::{
-    character, choose_file, clear_shelved, click_at, composed_frame, fixture_book, fixture_session,
-    harness_dictionaries, has_quit, headless_app, headless_start_app, holder, is_open, is_opening,
-    marked, open_overlay, open_paste, paste, press_key, reading, run_command, said, settle,
-    shelved_file, style_of_glyph, temp_dir, typed,
+    choose_file, clear_shelved, click_at, fixture_book, fixture_session, harness_dictionaries,
+    has_quit, headless_app, headless_start_app, holder, is_open, is_opening, marked, open_overlay,
+    open_paste, reading, run_command, said, settle, shelved_file, style_of_glyph, temp_dir, typed,
 };
 use crate::ui::test_harness::{fetching, jobs_screen};
+use plurimus::testing::{character, composed_frame, press_key, send_paste};
 use rust_i18n::t;
 
 /// Where the part marked `M` is drawn.
@@ -165,7 +165,7 @@ fn a_file_that_will_not_open_says_why_and_stays() {
 fn the_page_field_opens_through_the_fetch() {
     let mut app = headless_app();
     open_page(&mut app);
-    paste(&mut app, "books/三國演義.epub");
+    send_paste(&mut app, "books/三國演義.epub");
     press_key(&mut app, Key::Enter);
     assert_eq!(said(&app), Some(not_a_url().as_str()));
     assert!(is_open::<PageOverlay>(&mut app), "a refused page closed it");
@@ -173,7 +173,7 @@ fn the_page_field_opens_through_the_fetch() {
     let mut app = headless_app();
     let _says = fetching(&mut app, "https://news.example/other");
     open_page(&mut app);
-    paste(&mut app, "https://news.example/typhoon");
+    send_paste(&mut app, "https://news.example/typhoon");
     press_key(&mut app, Key::Enter);
     assert_eq!(said(&app), Some(already().as_str()));
     assert!(is_open::<PageOverlay>(&mut app), "a refused page closed it");
@@ -186,7 +186,7 @@ fn the_page_field_opens_through_the_fetch() {
 fn an_address_taken_closes_the_box_and_lists_the_fetch() {
     let mut app = headless_app();
     open_page(&mut app);
-    paste(&mut app, NOBODY);
+    send_paste(&mut app, NOBODY);
     press_key(&mut app, Key::Enter);
 
     assert!(
@@ -341,7 +341,7 @@ fn the_overlay_follows_a_resize() {
 fn what_was_typed_survives_a_look_at_the_jobs_and_settings() {
     let mut app = headless_app();
     open_paste(&mut app);
-    paste(&mut app, "今天天氣很好。");
+    send_paste(&mut app, "今天天氣很好。");
     press_key(&mut app, Key::Escape);
 
     jobs_screen(&mut app);

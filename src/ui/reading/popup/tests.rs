@@ -22,9 +22,10 @@ use crate::ui::chrome::overlay::Backdrop;
 use crate::ui::chrome::toast::TOAST_Z;
 use crate::ui::reading::layout::Orientation;
 use crate::ui::test_harness::{
-    character, click_at, composed_frame, drawn_cell, fixture_session, headless_app,
-    headless_app_over, page_index, placed_at, popup, press_key, read_text, settle, symbol_at,
+    click_at, drawn_cell, fixture_session, headless_app, headless_app_over, page_index, placed_at,
+    popup, read_text, settle, symbol_at,
 };
+use plurimus::testing::{character, composed_frame, press_key};
 
 /// Opens the popup and lets it place itself: it is spawned on one tick
 /// and anchored against the word on the next.

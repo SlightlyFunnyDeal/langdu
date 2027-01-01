@@ -66,11 +66,11 @@ mod tests {
 
     use crate::client::settings::{Setting, Speed};
     use crate::ui::test_harness::{
-        answer_speech, change_setting, character, headless_app, press_alted, press_key, read_text,
-        said, settle, voiced,
+        answer_speech, change_setting, headless_app, press_alted, read_text, said, settle, voiced,
     };
     use crate::ui::voice::playback::Player;
     use crate::ui::voice::transport::Transport;
+    use plurimus::testing::{character, press_key};
 
     const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";
 

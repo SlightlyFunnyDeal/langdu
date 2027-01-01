@@ -31,9 +31,8 @@ pub fn focus_line_edge<const IS_END: bool>(
 mod tests {
     use bevy_input::keyboard::Key;
 
-    use crate::ui::test_harness::{
-        character, focused, headless_app, page_index, press_key, read_text,
-    };
+    use crate::ui::test_harness::{focused, headless_app, page_index, read_text};
+    use plurimus::testing::{character, press_key};
 
     /// Two lines, of four words and of two.
     const VERSE: &str = "今天天氣很好\n你好世界";

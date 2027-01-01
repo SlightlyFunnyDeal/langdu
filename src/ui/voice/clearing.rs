@@ -195,12 +195,13 @@ mod tests {
     use super::Clearing;
     use crate::ui::chrome::toast::Toasts;
     use crate::ui::test_harness::{
-        answer_speech, character, click_at, composed_frame, confirm, fixture_spoken, headless_app,
-        press_chord, press_key, queue_text, run_command, said, settle, voiced,
+        answer_speech, click_at, confirm, fixture_spoken, headless_app, press_chord, queue_text,
+        run_command, said, settle, voiced,
     };
     use crate::ui::voice::cache::ClipCache;
     use crate::ui::voice::playback::Playing;
     use crate::ui::voice::transport::Transport;
+    use plurimus::testing::{character, composed_frame, press_key};
 
     const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";
     const FIRST: &str = "今天天氣很好。";

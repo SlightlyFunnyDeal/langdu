@@ -8,9 +8,10 @@ use super::{Button, TOUCH_ROWS, buttons};
 use crate::ui::chrome::hints::{Press, hints_for};
 use crate::ui::chrome::layout::Slot;
 use crate::ui::test_harness::{
-    click_at, column_of, composed_frame, headless_app, holder, placed_at, popup, read_text,
-    run_command, settle, target_of, touch_on,
+    click_at, column_of, headless_app, holder, placed_at, popup, read_text, run_command, settle,
+    target_of, touch_on,
 };
+use plurimus::testing::composed_frame;
 
 /// A reader holding everything a command could ask for.
 const EVERYTHING: CommandContext = CommandContext::EVERYTHING;
@@ -300,13 +301,13 @@ fn the_play_button_follows_every_pause_and_resume() {
     };
     assert!(row(&app).contains('▶'), "{}", row(&app));
 
-    crate::ui::test_harness::press_key(&mut app, crate::ui::test_harness::character(' '));
+    plurimus::testing::press_key(&mut app, plurimus::testing::character(' '));
     crate::ui::test_harness::answer_speech(&mut app);
     settle(&mut app);
     assert!(row(&app).contains('⏸'), "playing: {}", row(&app));
 
     for _ in 0..2 {
-        crate::ui::test_harness::press_key(&mut app, crate::ui::test_harness::character(' '));
+        plurimus::testing::press_key(&mut app, plurimus::testing::character(' '));
         settle(&mut app);
         assert!(
             row(&app).contains('▶') && !row(&app).contains('⏸'),
@@ -314,7 +315,7 @@ fn the_play_button_follows_every_pause_and_resume() {
             row(&app)
         );
 
-        crate::ui::test_harness::press_key(&mut app, crate::ui::test_harness::character(' '));
+        plurimus::testing::press_key(&mut app, plurimus::testing::character(' '));
         settle(&mut app);
         assert!(row(&app).contains('⏸'), "let go: {}", row(&app));
     }

@@ -16,10 +16,8 @@ use plurimus::terminal::TerminalSize;
 use super::uncovered::Shown;
 use super::{CellShape, Decoded, Decoding, LONGEST_KEPT, Pictures, decode, size_of};
 use crate::ui::book::opened::Opened;
-use crate::ui::test_harness::{
-    change_setting, composed_frame, frame_buffer, headless_book_app, run_command, settle,
-    until_gone,
-};
+use crate::ui::test_harness::{change_setting, headless_book_app, run_command, settle, until_gone};
+use plurimus::testing::{composed_buffer, composed_frame};
 
 const RED: Rgba<u8> = Rgba([255, 0, 0, 255]);
 const BLUE: Rgba<u8> = Rgba([0, 0, 255, 255]);
@@ -229,7 +227,7 @@ fn a_picture_held_for_one_book_is_not_kept_for_the_next() {
 /// Every cell drawn as an upper half-block: where it is, and its upper and
 /// lower colours.
 fn halfblocks(app: &bevy_app::App) -> Vec<(u16, u16, Color, Color)> {
-    let buffer = frame_buffer(app);
+    let buffer = composed_buffer(app);
     buffer
         .area
         .positions()

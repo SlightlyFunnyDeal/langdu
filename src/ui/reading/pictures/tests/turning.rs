@@ -7,10 +7,11 @@ use bevy_input::keyboard::Key;
 use super::*;
 use crate::ui::queue::jobs::{Job, JobStatus, Jobs};
 use crate::ui::test_harness::{
-    answer_speech, chapter, character, focused_span, last_row, page_index, press_key, said, voiced,
+    answer_speech, chapter, focused_span, last_row, page_index, said, voiced,
 };
 use crate::ui::voice::playback::ClipFinished;
 use crate::ui::voice::transport::Transport;
+use plurimus::testing::{character, press_key};
 
 /// A book opening on a cover that is only a picture, with a chapter of
 /// text after it.

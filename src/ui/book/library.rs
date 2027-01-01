@@ -354,8 +354,9 @@ mod tests;
 mod chapters {
     use crate::ui::book::opened::Opened;
     use crate::ui::test_harness::{
-        character, fixture_book, headless_book_app, hold_key, reading, run_command, said, settle,
+        fixture_book, headless_book_app, hold_key, reading, run_command, said, settle,
     };
+    use plurimus::testing::character;
 
     fn opened(app: &bevy_app::App) -> &Opened {
         app.world().resource::<Opened>()

@@ -7,11 +7,12 @@ use bevy_input::ButtonState;
 use plurimus::input::{KeyModifiers, MouseButton, TerminalInput};
 use plurimus::ratatui_core::layout::{Position, Rect};
 use plurimus::terminal::TerminalSize;
+use plurimus::testing::{composed_frame, release_at};
 use plurimus::widget::UiArea;
 
 use plurimus::ui::ComputedWidgetArea;
 
-use super::{composed_frame, placed_at, symbol_at};
+use super::{placed_at, symbol_at};
 use crate::ui::chrome::hints::Press;
 use crate::ui::chrome::hints::bar::HintTargets;
 use crate::ui::chrome::layout::{Slot, fixed};
@@ -53,11 +54,6 @@ pub fn click_at(app: &mut App, x: u16, y: u16) {
 /// The left button pressed on the cell at `(x, y)` and held, ticking.
 pub fn press_at(app: &mut App, x: u16, y: u16) {
     button_at(app, Position::new(x, y), ButtonState::Pressed);
-}
-
-/// The held button let go of on the cell at `(x, y)`, ticking.
-pub fn release_at(app: &mut App, x: u16, y: u16) {
-    button_at(app, Position::new(x, y), ButtonState::Released);
 }
 
 fn button_at(app: &mut App, at: Position, state: ButtonState) {

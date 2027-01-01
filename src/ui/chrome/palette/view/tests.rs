@@ -14,10 +14,10 @@ use crate::ui::chrome::palette::suggest::Suggestions;
 use crate::ui::chrome::settings::SettingsRoot;
 use crate::ui::chrome::theme::Theme;
 use crate::ui::test_harness::{
-    character, click_at, composed_frame, double_click_at, has_quit, headless_app, is_open,
-    press_key, said, settle, wheel_at,
+    click_at, double_click_at, has_quit, headless_app, is_open, said, settle, wheel_at,
 };
 use crate::ui::text::ELLIPSIS;
+use plurimus::testing::{character, composed_frame, press_key};
 
 fn opened() -> App {
     let mut app = headless_app();

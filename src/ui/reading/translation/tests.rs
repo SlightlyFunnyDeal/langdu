@@ -13,12 +13,12 @@ use super::{Pane, unasked, waiting};
 use crate::ui::queue::jobs::{Job, JobKind, Jobs};
 use crate::ui::settings::Screen;
 use crate::ui::test_harness::{
-    answer_speech, arriving, character, composed_frame, fixture_english, fixture_session,
-    headless_app, headless_session_app, is_asking, page_index, press_alted, press_burst, press_key,
-    read_text, run_command, said, settle, speech_double, translate_text, voiced,
-    without_translator, without_voice,
+    answer_speech, arriving, fixture_english, fixture_session, headless_app, headless_session_app,
+    is_asking, page_index, press_alted, press_burst, read_text, run_command, said, settle,
+    speech_double, translate_text, voiced, without_translator, without_voice,
 };
 use crate::ui::voice::cache::TranslationCache;
+use plurimus::testing::{character, composed_frame, press_key};
 
 const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";
 const FIRST: &str = "今天天氣很好。";

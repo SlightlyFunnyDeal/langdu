@@ -13,10 +13,10 @@ use crate::ui::chrome::layout::fixed;
 use crate::ui::chrome::overlay::Pick;
 use crate::ui::chrome::theme::Theme;
 use crate::ui::test_harness::{
-    LAST_CELL, character, click_at, composed_frame, headless_app, hold_key, holder, press_key,
-    read_text, settle, wheel_at,
+    LAST_CELL, click_at, headless_app, hold_key, holder, read_text, settle, wheel_at,
 };
 use crate::ui::text::ELLIPSIS;
+use plurimus::testing::{character, composed_frame, press_key};
 
 fn keys_in(rows: &[HelpRow]) -> usize {
     rows.iter()

@@ -11,9 +11,9 @@ use crate::ui::chrome::theme::Palette;
 use crate::ui::chrome::theme::Theme;
 use crate::ui::settings::Preferences;
 use crate::ui::test_harness::{
-    character, click_at, composed_frame, focused, frame_buffer, headless_app, is_open, press_key,
-    read_text, run_command, said, settle,
+    click_at, focused, headless_app, is_open, read_text, run_command, said, settle,
 };
+use plurimus::testing::{character, composed_buffer, composed_frame, press_key};
 
 /// A stack rather than one slot: a second message must not take the
 /// first's place before it has been read.
@@ -220,7 +220,7 @@ fn a_toast_shows_its_time_left_along_its_foot() {
 fn inked_foot(app: &bevy_app::App, said: &str) -> usize {
     let (row, _) = drawn_at(&composed_frame(app), said).expect("drawn");
     let ink = app.world().resource::<Theme>().ground.expect("a ground").fg;
-    let buffer = frame_buffer(app);
+    let buffer = composed_buffer(app);
     let foot = u16::try_from(row + 1).expect("on the screen");
     (0..buffer.area.width)
         .filter(|&x| buffer[(x, foot)].fg == ink && buffer[(x, foot)].symbol() != " ")

@@ -13,12 +13,12 @@ use crate::ui::chrome::keys::Holder;
 use crate::ui::chrome::layout::fixed;
 use crate::ui::queue::jobs::Jobs;
 use crate::ui::test_harness::{
-    LAST_CELL, answer_speech, character, click_at, composed_frame, has_quit, headless_app, holder,
-    is_asking, jobs_screen, press_key, queue_text, read_text, run_command, settle, symbol_at,
-    voiced,
+    LAST_CELL, answer_speech, click_at, has_quit, headless_app, holder, is_asking, jobs_screen,
+    queue_text, read_text, run_command, settle, symbol_at, voiced,
 };
 use crate::ui::voice::cache::ClipCache;
 use crate::ui::voice::transport::Transport;
+use plurimus::testing::{character, composed_frame, press_key};
 
 const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";
 const FIRST: &str = "今天天氣很好。";

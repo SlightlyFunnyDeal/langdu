@@ -14,10 +14,10 @@ use super::{Fitted, Hint, fitted, hints_for};
 use crate::ui::chrome::layout::Slot;
 use crate::ui::settings::Screen;
 use crate::ui::test_harness::{
-    character, click_at, column_of, fixture_session, focused, headless_app, headless_parts_app,
-    headless_session_app, jobs_screen, last_row, open_paste, placed_at, press_key, read_text,
-    settle,
+    click_at, column_of, fixture_session, focused, headless_app, headless_parts_app,
+    headless_session_app, jobs_screen, last_row, open_paste, placed_at, read_text, settle,
 };
+use plurimus::testing::{character, press_key};
 
 /// A reader holding everything a command could ask for.
 const EVERYTHING: CommandContext = CommandContext::EVERYTHING;

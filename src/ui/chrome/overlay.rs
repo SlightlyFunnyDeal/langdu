@@ -139,10 +139,10 @@ mod tests {
     use crate::ui::chrome::toast::Toasts;
     use crate::ui::reading::toc::ContentsBox;
     use crate::ui::test_harness::{
-        character, composed_frame, fetching, fixture_book, headless_app, headless_book_app,
-        is_open, jobs_screen, marked, press_chord, press_key, read_text, run_command, settle,
-        symbol_at,
+        fetching, fixture_book, headless_app, headless_book_app, is_open, jobs_screen, marked,
+        press_chord, read_text, run_command, settle, symbol_at,
     };
+    use plurimus::testing::{character, composed_frame, press_key};
 
     /// A help row the box holds at 120 by 40 but not at 80 by 24.
     const LONG_ONLY_ROW: usize = 18;

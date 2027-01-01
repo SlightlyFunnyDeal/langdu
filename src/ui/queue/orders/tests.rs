@@ -5,10 +5,11 @@ use bevy_input::keyboard::Key;
 
 use crate::ui::queue::jobs::{JobKind, JobStatus, Jobs};
 use crate::ui::test_harness::{
-    answer_speech, character, fixture_book, headless_app, headless_book_app, jobs_screen,
-    press_key, queue_text, read_text, run_command, said, settle, speech_double, voiced,
+    answer_speech, fixture_book, headless_app, headless_book_app, jobs_screen, queue_text,
+    read_text, run_command, said, settle, speech_double, voiced,
 };
 use crate::ui::voice::transport::Transport;
+use plurimus::testing::{character, press_key};
 
 const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";
 

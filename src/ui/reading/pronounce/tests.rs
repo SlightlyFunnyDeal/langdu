@@ -13,11 +13,12 @@ use crate::client::fetch::Fetchable;
 use crate::client::fixtures::recordings_pack;
 use crate::client::paths::{DEFAULT_RECORDINGS, in_data};
 use crate::ui::test_harness::{
-    answer_speech, arriving, character, click_at, drawn_cell, focused, headless_app, popup,
-    press_key, read_text, said, settle, speech_double, target_of, touch_on, voiced,
+    answer_speech, arriving, click_at, drawn_cell, focused, headless_app, popup, read_text, said,
+    settle, speech_double, target_of, touch_on, voiced,
 };
 use crate::ui::voice::playback::{Player, Playing, Progress};
 use crate::ui::voice::transport::Transport;
+use plurimus::testing::{character, press_key};
 
 /// Its first word, 天氣, is in the fixture pack.
 const TEXT: &str = "天氣很好。你好世界。";

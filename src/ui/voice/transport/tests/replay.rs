@@ -3,10 +3,9 @@
 use bevy_input::keyboard::Key;
 
 use super::{TWO_SENTENCES, transport};
-use crate::ui::test_harness::{
-    answer_speech, character, headless_app, press_alted, press_key, read_text, voiced,
-};
+use crate::ui::test_harness::{answer_speech, headless_app, press_alted, read_text, voiced};
 use crate::ui::voice::playback::Player;
+use plurimus::testing::{character, press_key};
 
 /// With nothing playing, `a` reads the sentence in focus.
 #[test]

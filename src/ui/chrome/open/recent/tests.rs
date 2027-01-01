@@ -10,9 +10,10 @@ use super::{RecentList, RecentRow};
 use crate::ui::chrome::keys::Holder;
 use crate::ui::chrome::open::RecentOverlay;
 use crate::ui::test_harness::{
-    character, choose_file, clear_shelved, click_at, composed_frame, confirm, headless_reading_app,
-    holder, is_open, open_overlay, press_key, reading, settle, shelved_file, temp_dir,
+    choose_file, clear_shelved, click_at, confirm, headless_reading_app, holder, is_open,
+    open_overlay, reading, settle, shelved_file, temp_dir,
 };
+use plurimus::testing::{character, composed_frame, press_key};
 
 /// Opens the books read before, by their key.
 pub(super) fn open_recent(app: &mut App) {

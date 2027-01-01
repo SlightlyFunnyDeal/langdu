@@ -4,10 +4,10 @@ use bevy_input::keyboard::Key;
 use crate::ui::chrome::keys::{Holder, Keys};
 use crate::ui::chrome::overlay::Pick;
 use crate::ui::test_harness::{
-    LAST_CELL, character, click_at, composed_frame, has_quit, headless_app, hold_key, holder,
-    is_opening, marked, open_paste, paste, press_burst, press_chord, press_key, read_text, reading,
-    run_command, said, settle, touch_on,
+    LAST_CELL, click_at, has_quit, headless_app, hold_key, holder, is_opening, marked, open_paste,
+    press_burst, press_chord, read_text, reading, run_command, said, settle, touch_on,
 };
+use plurimus::testing::{character, composed_frame, press_key, send_paste};
 
 use crate::common::keymap::Keymap;
 
@@ -60,7 +60,7 @@ fn a_click_inside_leaves_the_line_holding_the_keyboard() {
 fn a_click_outside_closes_the_line_and_the_overlay_under_it() {
     let mut app = headless_app();
     open_paste(&mut app);
-    paste(&mut app, "你好");
+    send_paste(&mut app, "你好");
     press_key(&mut app, Key::F1);
     click_at(&mut app, LAST_CELL.0, LAST_CELL.1);
     assert!(!palette(&app).is_open(), "the click left it open");

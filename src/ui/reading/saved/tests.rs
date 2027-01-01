@@ -13,9 +13,10 @@ use bevy_input::keyboard::Key;
 use super::{SAVED_MARK, Saved, take_in};
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::test_harness::{
-    character, composed_frame, fixture_session, focused, headless_app, headless_app_over,
-    headless_session_app, press_key, press_shifted, read_text, said, settle,
+    fixture_session, focused, headless_app, headless_app_over, headless_session_app, press_shifted,
+    read_text, said, settle,
 };
+use plurimus::testing::{character, composed_frame, press_key};
 
 const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";
 

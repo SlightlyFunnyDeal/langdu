@@ -24,9 +24,10 @@ use crate::ui::chrome::overlay::Pick;
 use crate::ui::queue::jobs::Jobs;
 use crate::ui::queue::tasks::Tasks;
 use crate::ui::test_harness::{
-    change_setting, character, composed_frame, fixture_session, has_quit, headless_app,
-    headless_session_app, is_open, opened_title, press_key, run_command, said, settle, temp_dir,
+    change_setting, fixture_session, has_quit, headless_app, headless_session_app, is_open,
+    opened_title, run_command, said, settle, temp_dir,
 };
+use plurimus::testing::{character, composed_frame, press_key};
 
 /// The news's first item, which links to a page that never answers.
 const TYPHOON: &str = "颱風登陸";

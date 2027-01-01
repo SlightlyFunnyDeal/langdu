@@ -18,12 +18,12 @@ use crate::ui::chrome::keys::Holder;
 use crate::ui::reading::saved::Saved;
 use crate::ui::settings::Preferences;
 use crate::ui::test_harness::{
-    character, choose_file, clear_shelved, click_at, composed_frame, double_click_at, fetching,
-    fixture_session, focused_span, headless_app, headless_app_over, holder, is_open,
-    open_saved_word, press_alted, press_key, read_text, run_command, said, settle, shelved_file,
-    touch_on,
+    choose_file, clear_shelved, click_at, double_click_at, fetching, fixture_session, focused_span,
+    headless_app, headless_app_over, holder, is_open, open_saved_word, press_alted, read_text,
+    run_command, said, settle, shelved_file, touch_on,
 };
 use crate::ui::voice::cache::ClipCache;
+use plurimus::testing::{character, composed_frame, press_key};
 
 const TWO_SENTENCES: &str = "今天天氣很好。你好世界。";
 

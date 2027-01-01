@@ -11,9 +11,9 @@ use plurimus::ratatui_core::style::Style;
 use super::{Drawn, Pick, Sheet, View, every_command};
 use crate::ui::chrome::keys::Holder;
 use crate::ui::test_harness::{
-    click_at, headless_app, holder, page_index, press_key, read_text, run_command, settle,
-    target_of, touch_on,
+    click_at, headless_app, holder, page_index, read_text, run_command, settle, target_of, touch_on,
 };
+use plurimus::testing::press_key;
 
 fn reading_app() -> App {
     let mut app = headless_app();

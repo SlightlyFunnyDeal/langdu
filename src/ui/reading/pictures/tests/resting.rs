@@ -10,13 +10,14 @@ use super::turning::{
 };
 use super::*;
 use crate::ui::test_harness::{
-    answer_speech, chapter, character, focused_span, page_index, press_alted, press_key, voiced,
+    answer_speech, chapter, focused_span, page_index, press_alted, voiced,
 };
 use crate::ui::voice::drills::Drills;
 use crate::ui::voice::playback::{Player, Playing, Progress};
 use crate::ui::voice::resting::PICTURE_REST;
 use crate::ui::voice::timeline::Spoken;
 use crate::ui::voice::transport::Transport;
+use plurimus::testing::{character, press_key};
 
 /// How long the double's sentences sound.
 const SPEECH: Duration = Duration::from_secs(1);

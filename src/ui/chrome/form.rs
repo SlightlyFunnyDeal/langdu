@@ -192,9 +192,8 @@ mod tests {
     use plurimus::text::TextPlaceholder;
 
     use crate::ui::chrome::theme::Theme;
-    use crate::ui::test_harness::{
-        composed_frame, headless_app, open_overlay, paste, run_command, settle,
-    };
+    use crate::ui::test_harness::{headless_app, open_overlay, run_command, settle};
+    use plurimus::testing::{composed_frame, send_paste};
 
     /// An empty field hints what it takes.
     #[test]
@@ -217,7 +216,7 @@ mod tests {
     fn the_picker_says_when_no_file_matches() {
         let mut app = headless_app();
         open_overlay(&mut app);
-        paste(&mut app, "/沒有這個目錄/也沒有這個檔案");
+        send_paste(&mut app, "/沒有這個目錄/也沒有這個檔案");
         settle(&mut app);
 
         let frame = composed_frame(&app);

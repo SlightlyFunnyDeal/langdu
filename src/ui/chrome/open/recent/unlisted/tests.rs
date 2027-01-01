@@ -21,9 +21,9 @@ use crate::ui::book::kept::Copies;
 use crate::ui::chrome::news::{Preparing, ReadLater};
 use crate::ui::reading::saved::Saved;
 use crate::ui::test_harness::{
-    character, composed_frame, confirm, fixture_session, headless_session_app, press_key, reading,
-    settle, temp_dir,
+    confirm, fixture_session, headless_session_app, reading, settle, temp_dir,
 };
+use plurimus::testing::{character, composed_frame, press_key};
 
 const URL: &str = "https://news.example/a";
 

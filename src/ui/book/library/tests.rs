@@ -10,10 +10,11 @@ use bevy_input::keyboard::Key;
 use crate::reader::{Book, TocEntry};
 use crate::ui::book::position::Bookmarks;
 use crate::ui::test_harness::{
-    answer_speech, chapter, character, fixture_book, focused, headless_book_app, press_burst,
-    press_key, read_text, run_command, said, settle, voiced,
+    answer_speech, chapter, fixture_book, focused, headless_book_app, press_burst, read_text,
+    run_command, said, settle, voiced,
 };
 use crate::ui::voice::playback::Player;
+use plurimus::testing::{character, press_key};
 
 const FIRST: &str = "今天天氣很好。你好世界。";
 

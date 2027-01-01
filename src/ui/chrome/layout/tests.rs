@@ -19,10 +19,11 @@ use crate::ui::queue::jobs::Jobs;
 use crate::ui::reading::page::Pages;
 use crate::ui::reading::toc::ContentsList;
 use crate::ui::test_harness::{
-    character, click_at, composed_frame, fixture_book, headless_book_app, jobs_screen, page_rows,
-    placed_at, press_key, queue_text, run_command, settle, symbol_at, voiced, wheel_at,
+    click_at, fixture_book, headless_book_app, jobs_screen, page_rows, placed_at, queue_text,
+    run_command, settle, symbol_at, voiced, wheel_at,
 };
 use crate::ui::test_harness::{is_open, marked, open_paste};
+use plurimus::testing::{character, composed_frame, press_key};
 
 /// Where each widget is drawn at one size.
 struct Expected {
