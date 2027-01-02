@@ -8,11 +8,13 @@ const FONT = 'LangDu';
 // How long the program is once unpacked, which scripts/build-web.sh writes.
 const PROGRAM_BYTES = 0;
 
-// The text is as large as this where there is room for 80 by 24 cells, and no
-// smaller than the second. A cell is half as wide as the text is high, and
-// this much taller.
+// The text is the largest of these sizes that leaves room for 80 by 24 cells,
+// or the smallest where none does, which opens with room for the reader's least,
+// chrome::guard's MIN_SIZE. A cell is half as wide as the text is high, and this
+// much taller.
 const SIZES = [18, 14];
-const CELLS = [80, 24];
+const ROOMY = [80, 24];
+const LEAST = [40, 12];
 const CELL_HEIGHT = 1.33;
 
 const by = (id) => document.getElementById(id);
@@ -24,13 +26,13 @@ const words = navigator.language.startsWith('zh')
         'by-touch': '點一個詞就能查字典。',
       },
       loading: '載入中',
-      small: '朗讀需要電腦或平板的螢幕。請把視窗放大，或把平板轉為橫向。',
+      small: '這個視窗太小，放不下朗讀。請把視窗放大，或把螢幕轉個方向。',
       old: '這個瀏覽器太舊，無法執行朗讀。請更新瀏覽器，或安裝朗讀。',
       failed: '朗讀無法載入。請檢查網路，再重新載入這一頁。',
       stopped: '朗讀出錯，已經停止。請重新載入這一頁。',
     }
   : {
-      small: 'LangDu needs the screen of a computer or a tablet. Make the window larger, or turn the tablet on its side.',
+      small: 'This window is too small for LangDu. Make it larger, or turn the screen.',
       old: 'This browser is too old for LangDu. Update it, or install LangDu.',
       failed: 'LangDu could not be loaded. Check your connection and reload the page.',
       stopped: 'LangDu ran into an error and stopped. Reload the page to go on.',
@@ -51,17 +53,19 @@ const tell = (said) => {
   by('status').textContent = said;
 };
 
-/** The largest text that leaves room for every cell, if any does. */
+/** The size of the text in the room there is, if it is enough to open in. */
 const fitted = () => {
   const { clientWidth: width, clientHeight: height } = by('reader');
-  const cells = (px) => {
+  const holds = (px, [cols, rows]) => {
     const across = Math.ceil((px / 2) * devicePixelRatio);
     const down = Math.ceil(px * CELL_HEIGHT * devicePixelRatio);
-    return [(width * devicePixelRatio) / across, (height * devicePixelRatio) / down];
+    return (width * devicePixelRatio) / across >= cols && (height * devicePixelRatio) / down >= rows;
   };
-  for (let px = SIZES[0]; px >= SIZES[1]; px--) {
-    if (cells(px).every((count, at) => count >= CELLS[at])) return px;
+  const [largest, smallest] = SIZES;
+  for (let px = largest; px >= smallest; px--) {
+    if (holds(px, ROOMY)) return px;
   }
+  if (holds(smallest, LEAST)) return smallest;
 };
 
 const room = async () => {

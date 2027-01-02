@@ -11,6 +11,7 @@ mod labels;
 mod picker;
 mod rows;
 mod scroll;
+mod stepped;
 mod tabs;
 #[cfg(test)]
 mod tests;
@@ -29,7 +30,8 @@ use plurimus::text::TextInput;
 use crate::common::command::{Args, Outcome};
 use crate::ui::chrome::form::restyle_pickers;
 use crate::ui::chrome::keys::Keys;
-use crate::ui::chrome::overlay::{BORDER, PADDING, Standing, centred};
+use crate::ui::chrome::layout::BodyRect;
+use crate::ui::chrome::overlay::{Standing, centred};
 use crate::ui::chrome::theme::{add_ground, wear_theme};
 use crate::ui::chrome::toast::Toasts;
 use crate::ui::queue::board::queued;
@@ -47,6 +49,7 @@ use picker::{
     track_voices,
 };
 pub use rows::show_settings;
+use stepped::show_steppers;
 pub use tabs::{LastTab, go_to_tab, next_tab, open_dictionaries, previous_tab};
 use tabs::{label_tabs, spawn_panel, spawn_tabs, tint_tabs};
 
@@ -221,8 +224,10 @@ pub struct Form {
 /// so switching never moves the box; a smaller body cuts it down.
 const OVERLAY_COLS: u16 = 68;
 
-/// How wide a row is: the overlay inside its border and padding.
-const ROW_CELLS: u16 = OVERLAY_COLS - 2 * (BORDER + PADDING);
+/// How wide the overlay is in `body`.
+fn overlay_cols(body: BodyRect) -> u16 {
+    body.0.width.min(OVERLAY_COLS)
+}
 
 /// How tall: the tabs' two rows above the box, then the box.
 const OVERLAY_ROWS: u16 = 16;
@@ -266,7 +271,7 @@ pub fn add_settings(app: &mut App, preferences: Preferences, unread: &[String]) 
         (
             (speak, (wear_theme, restyle_pickers).chain()),
             (
-                (show_settings, scroll::scroll_settings).chain(),
+                (show_settings, show_steppers, scroll::scroll_settings).chain(),
                 label_tabs,
                 tint_tabs,
                 reword_contents,

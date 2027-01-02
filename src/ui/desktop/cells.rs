@@ -57,9 +57,22 @@ pub fn cell_of(zoom: Zoom, scale: f32) -> Vec2 {
     Vec2::new(width, (width * 2.0 * LINE_SPACING).round()) / scale
 }
 
+/// What a window opens at before it has been left at a size of its own.
+const OPENING_SIZE: TerminalSize = TerminalSize::new(80, 24);
+
 /// The smallest window the reader is laid out in, at `cell`.
 pub fn window_floor(cell: Vec2) -> Vec2 {
-    Vec2::new(f32::from(MIN_SIZE.cols), f32::from(MIN_SIZE.rows)) * cell
+    window_of(MIN_SIZE, cell)
+}
+
+/// The window opened where none was kept, at `cell`.
+pub fn window_opening(cell: Vec2) -> Vec2 {
+    window_of(OPENING_SIZE, cell)
+}
+
+/// A window of `size` cells, in logical pixels.
+fn window_of(size: TerminalSize, cell: Vec2) -> Vec2 {
+    Vec2::new(f32::from(size.cols), f32::from(size.rows)) * cell
 }
 
 /// Keeps `window` no smaller than `floor`.

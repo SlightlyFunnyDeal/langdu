@@ -4,13 +4,15 @@
 use crate::common::command::CommandContext;
 use crate::common::keys::{Holder, Key, bindings};
 
-use super::{Button, TOUCH_ROWS, buttons};
+use super::{Button, TOUCH_ROWS, buttons, global_buttons, touch_row};
 use crate::ui::chrome::hints::{Press, hints_for};
 use crate::ui::chrome::layout::Slot;
+use crate::ui::chrome::theme::Theme;
 use crate::ui::test_harness::{
     column_of, headless_app, holder, placed_at, popup, read_text, run_command, settle, target_of,
     touch_on,
 };
+use plurimus::ratatui_core::layout::Rect;
 use plurimus::testing::{character, click, composed_frame, press_key};
 
 /// A reader holding everything a command could ask for.
@@ -230,8 +232,8 @@ fn the_last_way_in_opens_the_dictionaries() {
     assert_eq!(holder(&mut app), Holder::Dictionaries);
 }
 
-/// Every overlay still lays out in the body a three-row bar leaves at the
-/// smallest size the frame is drawn in: none reaches down over the bar.
+/// Every overlay still lays out in the body a three-row bar leaves: none
+/// reaches down over the bar.
 #[test]
 fn every_overlay_fits_above_the_touch_row() {
     for line in [
@@ -344,4 +346,29 @@ fn the_touch_row_ends_on_the_buttons_every_view_reaches() {
     click(&mut app, settings, row);
     settle(&mut app);
     assert_eq!(holder(&mut app), Holder::Settings);
+}
+
+/// On a narrow row the settings' button, then the commands', give way to
+/// the first of the view in hand.
+#[test]
+fn a_narrow_touch_row_keeps_a_button_of_the_view() {
+    let globals = global_buttons(&hints_for(Holder::Reader, false, &EVERYTHING, bindings()).1);
+    let width = |buttons: &[Button]| buttons.iter().map(super::width_of).sum::<u16>();
+    let first = reader_buttons(false).swap_remove(0);
+    let all = width(std::slice::from_ref(&first)) + super::GLOBALS_GAP + width(&globals);
+    let presses = |cols| {
+        let area = Rect::new(0, 0, cols, TOUCH_ROWS);
+        let theme = Theme::default();
+        let (_, targets) = touch_row(reader_buttons(false), None, globals.clone(), area, &theme);
+        targets
+            .into_iter()
+            .map(|(_, press)| press)
+            .collect::<Vec<_>>()
+    };
+    let [settings, commands, help] = [0, 1, 2].map(|at| globals[at].press);
+
+    assert_eq!(presses(all), [first.press, settings, commands, help]);
+    assert_eq!(presses(all - 1), [first.press, commands, help]);
+    let without_settings = all - width(&globals[..1]);
+    assert_eq!(presses(without_settings - 1), [first.press, help]);
 }

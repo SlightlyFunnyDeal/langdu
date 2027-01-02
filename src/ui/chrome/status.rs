@@ -10,6 +10,9 @@ use crate::ui::book::opened::Opened;
 use crate::ui::reading::layout::Orientation;
 use crate::ui::reading::page::Paged;
 
+/// What stands between the page and the way the text runs.
+const SEPARATOR: &str = " · ";
+
 /// The place itself.
 #[derive(SystemParam)]
 pub struct Status<'w, 's> {
@@ -23,24 +26,32 @@ impl Status<'_, '_> {
         self.opened.is_changed() || self.screen.is_changed()
     }
 
-    /// The chapter, the page and which way it runs. Nothing while there is
-    /// no page.
-    pub fn place(&self) -> String {
+    /// The place said at three lengths, the longest first: the chapter, the
+    /// page and which way it runs; the chapter and the page; the page.
+    /// Nothing while there is no page.
+    pub fn places(&self) -> [String; 3] {
         if self.screen.pages.count() == 0 {
-            return String::new();
+            return <[String; 3]>::default();
         }
         let orientation = match self.screen.orientation() {
             Orientation::Horizontal => t!("status.orientation.horizontal"),
             Orientation::Vertical => t!("status.orientation.vertical"),
         };
-        t!(
-            "status.position",
-            chapter = self.chapter(),
-            page = self.screen.view.index() + 1,
-            pages = self.screen.pages.count(),
-            orientation = orientation
-        )
-        .into_owned()
+        let after = |chapter: &str| {
+            t!(
+                "status.position",
+                chapter = chapter,
+                page = self.screen.view.index() + 1,
+                pages = self.screen.pages.count()
+            )
+            .into_owned()
+        };
+        let chaptered = after(&self.chapter());
+        [
+            format!("{chaptered}{SEPARATOR}{orientation}"),
+            chaptered,
+            after(""),
+        ]
     }
 
     /// Which chapter of the book is open, for a book that has more than

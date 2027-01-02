@@ -64,7 +64,7 @@ use crate::ui::settings::{Preferences, Screen};
 use crate::ui::voice::playback::Playing;
 use crate::ui::voice::transport::Transport;
 
-use self::cells::{cell_of, window_floor};
+use self::cells::{cell_of, window_floor, window_opening};
 use self::geometry::{Geometry, KeptIn};
 
 /// How long the window waits for input between frames while a sentence
@@ -125,17 +125,16 @@ pub fn run(reader: Arc<Reader>, book: Option<Book>, threads: Threads, session: S
 /// the name its desktop entry and its icon are installed under.
 const APP_ID: &str = "io.github.slightlyfunnydeal.langdu";
 
-/// The window as it was left, or the smallest the reader is laid out in.
+/// The window as it was left, or as one opens the first time.
 fn window_at(kept: Option<Geometry>, cell: bevy_math::Vec2) -> Window {
-    let floor = window_floor(cell);
     let mut window = Window {
         title: t!("window.title").into_owned(),
         name: Some(APP_ID.into()),
-        resolution: floor.as_uvec2().into(),
+        resolution: window_opening(cell).as_uvec2().into(),
         present_mode: PRESENTED,
         ..Window::default()
     };
-    cells::constrain(&mut window, floor);
+    cells::constrain(&mut window, window_floor(cell));
     if let Some(kept) = kept {
         kept.restore(&mut window);
     }

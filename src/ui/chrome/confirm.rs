@@ -22,7 +22,7 @@ use plurimus::widgets::{button, button_width};
 use rust_i18n::t;
 
 use crate::ui::chrome::keys::{Holder, HoldsKeys, TakesKeys};
-use crate::ui::chrome::layout::{cols, growing, placed, rows};
+use crate::ui::chrome::layout::{BodyRect, cols, growing, placed, rows};
 use crate::ui::chrome::overlay::{BORDER, PADDING, Standing, Stays, centred};
 use crate::ui::reading::wrap::wrapped;
 use crate::ui::text::display_width;
@@ -30,8 +30,8 @@ use crate::ui::text::display_width;
 /// What the primary button runs once it is chosen.
 type Then = Box<dyn FnOnce(&mut World) + Send + Sync>;
 
-/// Widest the dialog gets, so a long question wraps rather than spanning
-/// the screen.
+/// Widest the dialog gets, in a body as wide, so a long question wraps
+/// rather than spanning the screen.
 const MOST_WIDTH: u16 = 56;
 
 /// Rows under the question: a blank one, and the buttons'.
@@ -137,6 +137,7 @@ impl Confirm {
 pub struct Dialog<'w, 's> {
     commands: Commands<'w, 's>,
     standing: Standing<'w, 's, ConfirmRoot>,
+    body: Res<'w, BodyRect>,
 }
 
 /// Puts the dialog up when a question is asked and takes it down when it
@@ -161,7 +162,8 @@ fn spawn_dialog(dialog: &mut Dialog, asked: &Asked) {
         .max(display_width(&asked.title))
         .max(buttons);
     let frame = (BORDER + PADDING) * 2;
-    let width = (widest + frame).min(MOST_WIDTH);
+    let most = MOST_WIDTH.min(dialog.body.0.width).max(frame + 1);
+    let width = (widest + frame).min(most);
     let lines = wrapped(std::slice::from_ref(&asked.message), width - frame);
     let height = u16::try_from(lines.len()).unwrap_or(u16::MAX) + ANSWER_ROWS + BORDER * 2;
     let commands = &mut dialog.commands;

@@ -291,6 +291,16 @@ pub fn settle(app: &mut App) {
     app.update();
 }
 
+/// Gives the terminal another size, and ticks until what follows the body's
+/// new size is drawn: it is measured at the end of a frame, and a box, then
+/// what is in it, is laid out over the frames after.
+pub fn resize(app: &mut App, cols: u16, rows: u16) {
+    app.insert_resource(TerminalSize::new(cols, rows));
+    for _ in 0..4 {
+        settle(app);
+    }
+}
+
 /// Changes a setting as the Settings tab would, and ticks once for what
 /// follows from it.
 pub fn change_setting(app: &mut App, setting: &crate::client::settings::Setting) {
