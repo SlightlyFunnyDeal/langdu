@@ -1,6 +1,7 @@
 //! The rows of choices in a form too narrow for them side by side.
 
 use super::*;
+use crate::client::voice::VoiceKind;
 use crate::ui::test_harness::column_of;
 
 /// What the form says from `row`'s name on, its blanks taken out.
@@ -68,4 +69,17 @@ fn a_cut_explanation_says_it_was_cut() {
 
     let line = line_of(&app, "拼 音");
     assert!(line.contains('…'), "{line}");
+}
+
+/// A voice's name gives way to the mark that its row opens something.
+#[test]
+fn a_cut_voice_still_says_it_opens() {
+    let mut settings = fixture_settings();
+    settings.voice = VoiceKind::Kokoro;
+    settings.speaker = Some("af_maple".to_owned());
+    let mut app = book_app_with(settings, None, None);
+    press_key(&mut app, character(','));
+    resize(&mut app, 40, 24);
+
+    assert_eq!(line_of(&app, "Kokoro"), "Kokoro·af_map…›");
 }

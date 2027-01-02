@@ -13,9 +13,9 @@ use crate::ui::chrome::layout::BodyRect;
 const SHARE_EIGHTHS: u32 = 6;
 
 /// The least such a box takes, across and down, where the body has it: its
-/// share of an 80 by 24 terminal's. In a small one the page behind gives
-/// way to what is read in the box.
-const SHARE_LEAST: (u16, u16) = (58, 15);
+/// share of an 80 by 24 terminal's, laid out for a finger. In a smaller one
+/// the page behind gives way to what is read in the box.
+const SHARE_LEAST: (u16, u16) = (58, 14);
 
 /// A box centred over the body, by its outer size.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
@@ -116,8 +116,9 @@ mod tests {
         for (body, size) in [
             ((118, 37), (88, 27)),
             ((78, 21), (58, 15)),
-            ((70, 18), (58, 15)),
-            ((58, 15), (58, 15)),
+            ((78, 19), (58, 14)),
+            ((70, 16), (58, 14)),
+            ((58, 14), (58, 14)),
             ((38, 9), (38, 9)),
         ] {
             assert_eq!(Centred::Share.size_in(body), size, "{body:?}");
