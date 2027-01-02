@@ -7,7 +7,9 @@
 //! instead, and builds its own template out of the control tokens this
 //! recognises.
 
-use tokenizers::Tokenizer;
+use std::fmt;
+
+use tokenizers::{DecodeOptions, EncodeOptions, Encoding, Tokenizer};
 
 use crate::tts::Error;
 
@@ -31,11 +33,20 @@ pub struct PromptTokens {
 }
 
 /// The checkpoint's text tokenizer.
-#[derive(Debug)]
 pub struct TextTokenizer {
     inner: Tokenizer,
     head: Vec<u32>,
     tail: Vec<u32>,
+}
+
+/// The library's tokenizer has no `Debug` of its own.
+impl fmt::Debug for TextTokenizer {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("TextTokenizer")
+            .field("head", &self.head)
+            .field("tail", &self.tail)
+            .finish_non_exhaustive()
+    }
 }
 
 impl TextTokenizer {
@@ -53,8 +64,8 @@ impl TextTokenizer {
     /// itself, since it would spell those tokens out as text and shift every
     /// position after them.
     pub fn from_json_bytes(bytes: &[u8]) -> Result<Self, Error> {
-        let inner =
-            Tokenizer::from_bytes(bytes).map_err(|source| Error::Tokenizer(format!("{source}")))?;
+        let inner = tokenizers::from_bytes(bytes)
+            .map_err(|source| Error::Tokenizer(format!("{source}")))?;
 
         for token in TEMPLATE_TOKENS {
             control_id(&inner, token)?;
@@ -130,7 +141,7 @@ impl TextTokenizer {
     /// The ids do not decode.
     pub fn decode(&self, ids: &[u32]) -> Result<String, Error> {
         self.inner
-            .decode(ids, true)
+            .decode(ids, &DecodeOptions::default())
             .map_err(|source| Error::Tokenizer(format!("{source}")))
     }
 }
@@ -147,8 +158,9 @@ fn control_id(tokenizer: &Tokenizer, token: &str) -> Result<u32, Error> {
 
 fn encode(tokenizer: &Tokenizer, text: &str) -> Result<Vec<u32>, Error> {
     tokenizer
-        .encode(text, false)
-        .map(|encoded| encoded.get_ids().to_vec())
+        .encode(text, &EncodeOptions::no_specials())
+        .wait()
+        .map(|encoded| encoded.iter().flat_map(Encoding::ids).copied().collect())
         .map_err(|source| Error::Tokenizer(format!("{source}")))
 }
 
