@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-01
+
 ### Added
 
 - In a terminal that can show pictures, a book's are drawn in real pixels
@@ -29,6 +31,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Making the text larger in the window no longer makes the window larger, unless
   fewer than 40 by 12 characters would fit.
 - The browser version no longer turns away a screen as small as a phone's.
+- The built-in CC-CEDICT is the one of 1 January 2027.
 
 ### Fixed
 
