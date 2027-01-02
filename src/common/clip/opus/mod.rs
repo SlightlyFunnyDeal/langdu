@@ -357,9 +357,9 @@ mod tests {
     const KEPT_SPANS: usize = 7200;
 
     /// A clip outlives the session that wrote it, so one an earlier codec
-    /// kept reads whole, in step, and to the very samples the pinned codec
-    /// was last checked to read it to against libopus. A new pin that moves
-    /// a sample fails here, to be checked against libopus again.
+    /// kept reads whole, in step, and to the very samples 0.1.42 was checked
+    /// to read it to against libopus. An update that moves a sample fails
+    /// here, to be checked against libopus again.
     #[test]
     fn a_clip_an_earlier_codec_kept_reads_as_the_checked_codec_read_it() {
         let made = spoken(KEPT_SPANS);
