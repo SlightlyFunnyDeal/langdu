@@ -29,7 +29,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-JIEBA_VERSION = "0.11.0"
+JIEBA_VERSION = "0.12.1"
 CRATE = f"https://static.crates.io/crates/jieba-rs/jieba-rs-{JIEBA_VERSION}.crate"
 COUNTS = f"jieba-rs-{JIEBA_VERSION}/src/data/dict.txt"
 CEDICT = ROOT / "assets/cedict/cedict_ts.u8.gz"

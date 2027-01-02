@@ -1,4 +1,4 @@
-# How common a word is: jieba's counts as jieba-rs 0.11.0 ships them
+# How common a word is: jieba's counts as jieba-rs 0.12.1 ships them
 # (MIT), 100 and over, with CC-CEDICT's headwords raised to stay whole.
 # Folded to Simplified. Written by scripts/weight-table.py.
 㡎	424

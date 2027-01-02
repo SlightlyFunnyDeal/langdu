@@ -9,7 +9,7 @@
 
 use std::fmt;
 
-use tokenizers::{DecodeOptions, EncodeOptions, Encoding, Tokenizer};
+use tokenizers::{DecodeOptions, EncodeOptions, Tokenizer};
 
 use crate::tts::Error;
 
@@ -42,10 +42,7 @@ pub struct TextTokenizer {
 /// The library's tokenizer has no `Debug` of its own.
 impl fmt::Debug for TextTokenizer {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("TextTokenizer")
-            .field("head", &self.head)
-            .field("tail", &self.tail)
-            .finish_non_exhaustive()
+        f.debug_struct("TextTokenizer").finish_non_exhaustive()
     }
 }
 
@@ -160,7 +157,7 @@ fn encode(tokenizer: &Tokenizer, text: &str) -> Result<Vec<u32>, Error> {
     tokenizer
         .encode(text, &EncodeOptions::no_specials())
         .wait()
-        .map(|encoded| encoded.iter().flat_map(Encoding::ids).copied().collect())
+        .map(|encoded| encoded[0].ids().to_vec())
         .map_err(|source| Error::Tokenizer(format!("{source}")))
 }
 
