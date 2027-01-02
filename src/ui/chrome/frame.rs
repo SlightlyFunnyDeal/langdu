@@ -19,7 +19,7 @@ use rust_i18n::t;
 
 use crate::common::naming::chapter_beside;
 use crate::ui::book::opened::Opened;
-use crate::ui::chrome::layout::{Slot, draw_in, fixed, placed, placement};
+use crate::ui::chrome::layout::{Slot, draw_in, fixed, placed, placement, set_width};
 use crate::ui::chrome::overlay::blank;
 use crate::ui::chrome::status::Status;
 use crate::ui::chrome::theme::{Look, Theme};
@@ -157,19 +157,12 @@ fn show_place(place: &mut Place, said: &str, theme: &Theme) {
     let Ok((mut widget, mut node)) = place.single_mut() else {
         return;
     };
-    let line = if said.is_empty() {
-        Line::default()
-    } else {
-        Line::from(vec![
-            Span::raw(TITLE_GAP),
-            Span::styled(said.to_owned(), theme.doc),
-            Span::raw(TITLE_GAP),
-        ])
-    };
-    let cells = Val::Em(f32::from(place_width(said)));
-    if node.width != cells {
-        node.width = cells;
-    }
+    let line = Line::from(vec![
+        Span::raw(TITLE_GAP),
+        Span::styled(said.to_owned(), theme.doc),
+        Span::raw(TITLE_GAP),
+    ]);
+    set_width(&mut node, place_width(said));
     *widget = UiWidget::new(Drawn(line));
 }
 
@@ -234,9 +227,10 @@ mod tests {
 
     use super::{fitting, titled};
     use crate::ui::book::opened::Opened;
-    use crate::ui::test_harness::{fixture_book, headless_book_app, run_command, settle, voiced};
+    use crate::ui::test_harness::{
+        fixture_book, headless_book_app, resize, run_command, settle, voiced,
+    };
     use crate::ui::text::display_width;
-    use plurimus::terminal::TerminalSize;
     use plurimus::testing::composed_frame;
 
     /// The head's right names the place in the book, the chapter where
@@ -307,9 +301,7 @@ mod tests {
     fn a_narrow_head_never_covers_the_title() {
         let texts = ["今天天氣很好。"; 20];
         let mut app = headless_book_app(Some(fixture_book(&texts)));
-        app.insert_resource(TerminalSize::new(40, 12));
-        settle(&mut app);
-        settle(&mut app);
+        resize(&mut app, 40, 12);
 
         let head = head(&app);
         assert!(head.starts_with("╭ 傾 城"), "{head}");

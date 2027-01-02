@@ -2,14 +2,14 @@
 
 use super::*;
 use crate::client::voice::VoiceKind;
-use crate::ui::test_harness::column_of;
+use crate::ui::test_harness::{column_of, drawn_at, line_with};
 
 /// What the form says from `row`'s name on, its blanks taken out.
 fn line_of(app: &App, row: &str) -> String {
     let frame = composed_frame(app);
-    let line = (frame.lines()).find_map(|line| line.find(row).map(|at| &line[at..]));
-    line.unwrap_or_else(|| panic!("no {row}: {frame}"))
-        .replace([' ', '│'], "")
+    let line = line_with(&frame, row);
+    let at = line.find(row).expect("the row's name");
+    line[at..].replace([' ', '│'], "")
 }
 
 /// Every row of choices shows only the one set, between two arrows, where
@@ -37,25 +37,22 @@ fn a_narrow_form_shows_only_the_choice_set() {
 fn a_click_on_an_arrow_steps_its_row() {
     let mut app = settings_app(None);
     resize(&mut app, 40, 12);
-    let frame = composed_frame(&app);
-    let row = (frame.lines()).position(|line| line.contains("外 觀"));
-    let row = u16::try_from(row.expect("the row")).expect("a row");
+    let (_, row) = drawn_at(&app, "外觀");
     let back = column_of(&app, row, "‹").expect("the arrow");
     let onward = column_of(&app, row, "›").expect("the arrow");
-    let theme = |app: &App| app.world().resource::<Preferences>().settings().theme;
 
     click(&mut app, back, row);
     settle(&mut app);
-    assert_eq!(theme(&app), ThemeName::Dark);
+    assert_eq!(settings(&app).theme, ThemeName::Dark);
     assert_eq!(line_of(&app, "外 觀"), "外觀‹深色›");
 
     click(&mut app, onward, row);
     settle(&mut app);
-    assert_eq!(theme(&app), ThemeName::Auto);
+    assert_eq!(settings(&app).theme, ThemeName::Auto);
 
     press_key(&mut app, Key::ArrowRight);
     settle(&mut app);
-    assert_eq!(theme(&app), ThemeName::Light);
+    assert_eq!(settings(&app).theme, ThemeName::Light);
     assert_eq!(line_of(&app, "外 觀"), "外觀‹淺色›");
 }
 

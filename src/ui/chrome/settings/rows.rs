@@ -21,11 +21,12 @@ use rust_i18n::t;
 use super::form::{chosen, commit_typed, handle_form_click, typed_value};
 use super::labels::{box_label, choice_label, heading_of, label_of};
 use super::scroll::{FormLine, spawn_more_below};
-use super::stepped::{set_width, spawn_stepper};
+use super::stepped::{ChoiceLayout, spawn_stepper};
 use super::{Field, Form, Group, SettingsForm, overlay_cols};
-use crate::client::settings::Settings;
 use crate::ui::chrome::keys::{Holder, HoldsKeys, TakesKeys};
-use crate::ui::chrome::layout::{BodyRect, CURSOR, cols, filling, growing, placed, rows};
+use crate::ui::chrome::layout::{
+    BodyRect, CURSOR, cols, filling, growing, placed, rows, set_width,
+};
 use crate::ui::chrome::overlay::{BORDER, PADDING};
 use crate::ui::chrome::theme::Look;
 use crate::ui::queue::queueing::AutoQueue;
@@ -34,7 +35,7 @@ use crate::ui::text::{clipped_end, clipped_middle, display_width, padded};
 
 /// The cells a row's label takes, its mark and the gap after it included:
 /// wide enough for the longest in either language.
-pub(super) const LABEL_CELLS: u16 = 16;
+const LABEL_CELLS: u16 = 16;
 
 /// What stands in for the cursor's mark on the rows the form is not on.
 const UNPICKED: &str = "  ";
@@ -174,7 +175,8 @@ fn spawn_row(commands: &mut Commands, root: Entity, line: FormLine) -> Entity {
 fn spawn_setter(commands: &mut Commands, row: Entity, field: Field, preferences: &Preferences) {
     if let Some(count) = field.choices() {
         spawn_radios(commands, row, field, count);
-        spawn_stepper(commands, row, field);
+        let stepper = spawn_stepper(commands, row, field);
+        (commands.entity(stepper)).insert(ChoiceLayout { is_stepped: true });
         return;
     }
     if field == Field::Speed {
@@ -213,6 +215,7 @@ fn spawn_radios(commands: &mut Commands, row: Entity, field: Field, count: usize
     let group = commands
         .spawn((
             RadioGroup,
+            ChoiceLayout { is_stepped: false },
             field,
             UiWidget::default(),
             placed(),
@@ -233,7 +236,7 @@ fn spawn_radios(commands: &mut Commands, row: Entity, field: Field, count: usize
 /// What decides how the rows are drawn.
 #[derive(SystemParam)]
 pub struct Shown<'w, 's> {
-    preferences: Res<'w, Preferences>,
+    pub(super) preferences: Res<'w, Preferences>,
     form: Res<'w, Form>,
     auto_queue: Res<'w, AutoQueue>,
     look: Look<'w>,
@@ -246,17 +249,10 @@ impl Shown<'_, '_> {
         self.form.is_changed() || self.is_restated()
     }
 
-    pub(super) fn settings(&self) -> &Settings {
-        self.preferences.settings()
-    }
-
-    pub(super) fn screen(&self) -> Screen {
-        self.preferences.screen()
-    }
-
-    /// How wide a row is: the overlay inside its border and padding.
+    /// How wide what sets a row is: the overlay inside its border and
+    /// padding, less the label.
     pub(super) fn room(&self) -> u16 {
-        overlay_cols(*self.body).saturating_sub(2 * (BORDER + PADDING))
+        overlay_cols(*self.body).saturating_sub(2 * (BORDER + PADDING) + LABEL_CELLS)
     }
 
     /// Whether every setter is to be drawn again, the form having just
@@ -357,9 +353,7 @@ fn show_setters(shown: &Shown, rows: &mut Rows, commands: &mut Commands) {
         .voice
         .speaker_or_default(settings.speaker.as_deref());
     let voice = format!("{} · {speaker}", settings.voice.model_name());
-    let room = shown
-        .room()
-        .saturating_sub(LABEL_CELLS + display_width(OPENS));
+    let room = shown.room().saturating_sub(display_width(OPENS));
     let voice = format!("{}{OPENS}", clipped_end(&voice, room));
     for mut widget in &mut rows.voices {
         *widget = UiWidget::new(Paragraph::new(voice.clone()));
@@ -374,7 +368,7 @@ fn show_setters(shown: &Shown, rows: &mut Rows, commands: &mut Commands) {
         let should_be = chosen(settings, *field) == choice.0;
         set_checked(commands, radio, is_checked, should_be);
     }
-    let room = shown.room().saturating_sub(LABEL_CELLS + MARK_CELLS);
+    let room = shown.room().saturating_sub(MARK_CELLS);
     for (entity, field, mut label, is_checked) in &mut rows.boxes {
         relabel(&mut label, clipped_end(&box_label(*field), room).into());
         set_checked(commands, entity, is_checked, shown.is_ticked(*field));
@@ -421,7 +415,7 @@ fn keys_note(shown: &Shown) -> Line<'static> {
     let theme = shown.look.theme();
     let label = t!("settings.keys");
     let words = display_width(&t!("settings.keys.note", file = ""));
-    let room = shown.room().saturating_sub(LABEL_CELLS + words);
+    let room = shown.room().saturating_sub(words);
     let file = clipped_middle(&shown.preferences.file_name(), room);
     let said = t!("settings.keys.note", file = file);
     Line::from(vec![

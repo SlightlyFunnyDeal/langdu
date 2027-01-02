@@ -14,7 +14,7 @@ use crate::ui::chrome::layout::fixed;
 use crate::ui::queue::jobs::Jobs;
 use crate::ui::test_harness::{
     LAST_CELL, answer_speech, has_quit, headless_app, holder, is_asking, jobs_screen, queue_text,
-    read_text, run_command, settle, symbol_at, voiced,
+    read_text, resize, run_command, settle, symbol_at, voiced,
 };
 use crate::ui::voice::cache::ClipCache;
 use crate::ui::voice::transport::Transport;
@@ -312,4 +312,21 @@ fn a_question_asked_under_another_waits_for_it() {
         !ran.load(Ordering::SeqCst),
         "the button ran what it did not say"
     );
+}
+
+/// On a small screen a question is wrapped to the box it gets, and read to
+/// its end.
+#[test]
+fn a_question_is_whole_on_a_small_screen() {
+    let mut app = headless_app();
+    resize(&mut app, 40, 12);
+    for line in ["settings-open", "tab-go 4", "feed-remove"] {
+        run_command(&mut app, line);
+        settle(&mut app);
+    }
+    settle(&mut app);
+
+    assert!(is_asking(&app));
+    let frame = composed_frame(&app);
+    assert!(frame.contains("移 除 。"), "{frame}");
 }

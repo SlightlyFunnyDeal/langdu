@@ -91,6 +91,7 @@ mod tests {
 
     use crate::client::settings::{Language, Setting};
     use crate::test_process::in_own_process;
+    use crate::ui::chrome::hints::bar::TOUCH_ROWS;
     use crate::ui::test_harness::{
         change_setting, fixture_book, headless_app, headless_book_app, run_command, settle,
         touch_on, voiced,
@@ -127,7 +128,7 @@ mod tests {
     }
 
     /// The lines that bring up each screen over the page, run in turn.
-    const SCREENS: [&[&str]; 24] = [
+    const SCREENS: [&[&str]; 28] = [
         &[],
         &["pinyin-toggle"],
         &["orientation-toggle"],
@@ -144,6 +145,21 @@ mod tests {
         &["settings-open", "tab-go 3"],
         &["settings-open", "tab-go 4"],
         &["settings-open", "tab-go 5"],
+        &[
+            "settings-open",
+            // Down to the voice's row, the eighth a terminal shows.
+            "form-next",
+            "form-next",
+            "form-next",
+            "form-next",
+            "form-next",
+            "form-next",
+            "form-next",
+            "form-toggle",
+        ],
+        &["dictionary-import"],
+        &["news-open", "feed-add"],
+        &["settings-open", "tab-go 4", "feed-remove"],
         &["messages-open"],
         &["paste-open"],
         &["page-open"],
@@ -154,8 +170,8 @@ mod tests {
         &["links-open"],
     ];
 
-    /// Every screen is drawn, and none panics, in a terminal of `size` laid
-    /// out for the keyboard and for a finger.
+    /// Every screen is drawn, and none panics or covers a corner of the frame,
+    /// in a terminal of `size` laid out for the keyboard and for a finger.
     fn every_screen_is_drawn(language: Language, size: TerminalSize) {
         let text = "今天天氣很好，我們一起去公園散步。".repeat(20);
         for is_touch in [false, true] {
@@ -174,8 +190,13 @@ mod tests {
                 }
                 settle(&mut app);
                 let frame = composed_frame(&app);
+                let bar = if is_touch { TOUCH_ROWS } else { 1 };
+                let foot = frame.lines().nth(usize::from(size.rows - bar - 1));
+                let is_whole = |line: Option<&str>, [left, right]: [char; 2]| {
+                    line.is_some_and(|line| line.starts_with(left) && line.ends_with(right))
+                };
                 assert!(
-                    frame.contains('│') && !frame.contains(&format!("{}×", size.cols)),
+                    is_whole(frame.lines().next(), ['╭', '╮']) && is_whole(foot, ['╰', '╯']),
                     "{lines:?}, touch {is_touch}:\n{frame}"
                 );
             }

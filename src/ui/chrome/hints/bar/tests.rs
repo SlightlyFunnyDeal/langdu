@@ -232,8 +232,8 @@ fn the_last_way_in_opens_the_dictionaries() {
     assert_eq!(holder(&mut app), Holder::Dictionaries);
 }
 
-/// Every overlay still lays out in the body a three-row bar leaves at the
-/// smallest size the frame is drawn in: none reaches down over the bar.
+/// Every overlay still lays out in the body a three-row bar leaves: none
+/// reaches down over the bar.
 #[test]
 fn every_overlay_fits_above_the_touch_row() {
     for line in [

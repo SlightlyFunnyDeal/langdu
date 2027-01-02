@@ -146,6 +146,15 @@ pub fn set_display(node: &mut Mut<Node>, is_shown: bool) {
     }
 }
 
+/// Makes `node` so many `cells` wide, where that changes it, since what
+/// is round it is laid out again for it.
+pub fn set_width(node: &mut Mut<Node>, cells: u16) {
+    let width = Val::Em(f32::from(cells));
+    if node.width != width {
+        node.width = width;
+    }
+}
+
 /// The camera, the root, the frame and the hints, and the body the page
 /// hangs under inside the frame, which is what this answers with.
 pub fn spawn_frame(commands: &mut Commands) -> Entity {

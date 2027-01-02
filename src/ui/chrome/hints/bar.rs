@@ -1,5 +1,5 @@
 //! The row along the bottom laid out for a finger: each hint a boxed
-//! button three rows tall, those that never give way at its far right, and
+//! button three rows tall, those every view reaches at its far right, and
 //! what a click on any hint does, in either layout.
 
 use crate::common::command::{find, other, reading, voice, words};

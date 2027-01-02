@@ -5,8 +5,8 @@
 //!
 //! The keys are the binding table's, ranked by it, with the few a widget
 //! answers for itself beside them. What fits is the most useful of them:
-//! the hints give way first, the keys at the right only where they alone
-//! do not fit.
+//! the hints give way first, but for the last of them, which the settings'
+//! key and then the commands' make room for.
 
 use crate::common::command::{CommandContext, CommandSpec, other, reading};
 use crate::common::keys::{Binding, Held, Key, spelled, spelled_bare};
