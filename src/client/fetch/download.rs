@@ -1,6 +1,7 @@
 //! One file downloaded: through a part, resumed where a download was cut
 //! short, and checked against its pin before it takes the file's name.
 
+use std::fmt::Write as _;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufWriter, Read, Write};
 use std::path::Path;
@@ -101,7 +102,8 @@ pub(super) fn download(
         .map_err(|error| unwritable(&part, &error))?;
     let mut written = BufWriter::new(file);
     let held = if is_rest { have } else { 0 };
-    copied(&mut body.into_reader(), &mut written, held, &mut watch)
+    let put = |bytes: &[u8]| written.write_all(bytes);
+    copied(&mut body.into_reader(), put, held, &mut watch)
         .map_err(|error| unfetchable(url, &error))?;
     written
         .into_inner()
@@ -111,11 +113,11 @@ pub(super) fn download(
     Ok(true)
 }
 
-/// Copies `from` after the `held` bytes `to` has, a chunk at a time, until it
-/// ends or is to stop, which is an error.
+/// Hands `put` what `from` has after the `held` bytes already there, a chunk at
+/// a time, until it ends or is to stop, which is an error.
 fn copied(
     from: &mut impl Read,
-    to: &mut impl Write,
+    mut put: impl FnMut(&[u8]) -> io::Result<()>,
     mut held: u64,
     watch: &mut Watch<'_>,
 ) -> io::Result<()> {
@@ -130,7 +132,7 @@ fn copied(
             Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
             Err(error) => return Err(error),
         };
-        to.write_all(&chunk[..read])?;
+        put(&chunk[..read])?;
         held += read as u64;
         (watch.told)(held);
     }
@@ -219,6 +221,19 @@ fn digest(path: &Path, stop: &AtomicBool) -> Result<String, String> {
         told: &mut |_| (),
     };
     let mut file = File::open(path).map_err(unreadable)?;
-    copied(&mut file, &mut hasher, 0, &mut watch).map_err(unreadable)?;
-    Ok(format!("{:x}", hasher.finalize()))
+    let put = |bytes: &[u8]| {
+        hasher.update(bytes);
+        Ok(())
+    };
+    copied(&mut file, put, 0, &mut watch).map_err(unreadable)?;
+    Ok(hex(&hasher.finalize()))
+}
+
+/// `bytes` in lowercase hex, two digits each, as a manifest writes a digest.
+pub(super) fn hex(bytes: &[u8]) -> String {
+    let mut hex = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        let _ = write!(hex, "{byte:02x}");
+    }
+    hex
 }

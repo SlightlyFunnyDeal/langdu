@@ -6,7 +6,7 @@ use std::path::Path;
 use std::sync::atomic::AtomicBool;
 
 use super::contents::Published;
-use super::download::{Watch, agent};
+use super::download::{Watch, agent, hex};
 use super::manifest::{self, KOKORO_FILES_DIR, PRIMETTS_FILES_DIR};
 use super::run::Run;
 use super::{Fetchable, Fetched, convert, onnx};
@@ -132,7 +132,16 @@ fn a_file_written_again_in_place_starts_over() {
 /// The SHA-256 of `bytes`, as a manifest pins it.
 fn sha256(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};
-    format!("{:x}", Sha256::digest(bytes))
+    hex(&Sha256::digest(bytes))
+}
+
+/// FIPS 180-4's own example, some of whose bytes start with a zero.
+#[test]
+fn a_digest_is_written_as_a_manifest_pins_it() {
+    assert_eq!(
+        sha256(b"abc"),
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    );
 }
 
 /// A pinned download is kept when its bytes are the ones pinned, resumed

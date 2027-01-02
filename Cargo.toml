@@ -182,9 +182,8 @@ zip = { version = "9.9.0", default-features = false, features = [
 # and bzip2's default decoder is pure Rust, so no C.
 tar = { version = "0.4.46", default-features = false }
 bzip2 = "0.6.1"
-# Checks a download against the checksum its manifest entry pins. Already in
-# the tree through rustls's dependencies.
-sha2 = "0.10.9"
+# Checks a download against the checksum its manifest entry pins.
+sha2 = "0.11.3"
 
 # What is a computer's and not a browser's: the graphics card, the terminal, the
 # window, the command line, the network, the clipboard and the sound card.
