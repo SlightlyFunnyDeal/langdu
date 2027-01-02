@@ -7,7 +7,7 @@ use bevy_ecs::change_detection::DetectChanges;
 use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::prelude::{Added, Bundle, Commands, Component, Entity, Has, Mut, Query, Res, With};
 use bevy_ecs::system::SystemParam;
-use bevy_ui::{FlexDirection, Node, Val};
+use bevy_ui::{FlexDirection, Node};
 use plurimus::ratatui_core::style::Modifier;
 use plurimus::ratatui_core::text::{Line, Span};
 use plurimus::ratatui_widgets::paragraph::Paragraph;
@@ -18,26 +18,37 @@ use plurimus::widget::UiWidget;
 use plurimus::widgets::{Checkbox, RadioGroup, checkbox, radio};
 use rust_i18n::t;
 
-use super::form::{chosen, commit_typed, handle_form_click, handle_step_click, typed_value};
+use super::form::{chosen, commit_typed, handle_form_click, typed_value};
 use super::labels::{box_label, choice_label, heading_of, label_of};
 use super::scroll::{FormLine, spawn_more_below};
-use super::{Field, Form, Group, ROW_CELLS, SettingsForm};
+use super::stepped::{set_width, spawn_stepper};
+use super::{Field, Form, Group, SettingsForm, overlay_cols};
+use crate::client::settings::Settings;
 use crate::ui::chrome::keys::{Holder, HoldsKeys, TakesKeys};
-use crate::ui::chrome::layout::{CURSOR, cols, filling, growing, placed, rows};
+use crate::ui::chrome::layout::{BodyRect, CURSOR, cols, filling, growing, placed, rows};
+use crate::ui::chrome::overlay::{BORDER, PADDING};
 use crate::ui::chrome::theme::Look;
 use crate::ui::queue::queueing::AutoQueue;
 use crate::ui::settings::{Preferences, Screen};
-use crate::ui::text::{clipped_middle, display_width, padded};
+use crate::ui::text::{clipped_end, clipped_middle, display_width, padded};
 
 /// The cells a row's label takes, its mark and the gap after it included:
 /// wide enough for the longest in either language.
-const LABEL_CELLS: u16 = 16;
+pub(super) const LABEL_CELLS: u16 = 16;
 
 /// What stands in for the cursor's mark on the rows the form is not on.
 const UNPICKED: &str = "  ";
 
-/// The cells a radio's mark takes, and the gap after its label.
-const RADIO_DECORATION: u16 = 6;
+/// The cells a radio's mark or a box's takes, before its label.
+const MARK_CELLS: u16 = 4;
+
+/// The cells kept clear after a radio's label.
+pub(super) const RADIO_GAP: u16 = 2;
+
+/// The cells a radio saying `said` takes, the gap after it included.
+pub(super) fn radio_cells(said: &str) -> u16 {
+    MARK_CELLS + display_width(said) + RADIO_GAP
+}
 
 /// The label at the head of a row.
 #[derive(Debug, Component)]
@@ -47,32 +58,12 @@ pub struct FieldLabel;
 #[derive(Debug, Clone, Copy, Component)]
 pub struct Choice(pub usize);
 
-/// One of the speed's two arrows, which a click steps it by.
-#[derive(Debug, Clone, Copy, Component)]
-pub struct StepArrow {
-    /// Whether it steps faster.
-    pub is_faster: bool,
-}
-
-/// The speed shown between its arrows.
-#[derive(Debug, Component)]
-pub struct SpeedShown;
-
 /// The voice and speaker reading, a click or a key away from the picker.
 #[derive(Debug, Component)]
 pub struct VoiceShown;
 
 /// What follows the voice on its row, saying it opens something.
 const OPENS: &str = " ›";
-
-/// What the speed's arrows are drawn as, a cell each.
-const SLOWER_ARROW: &str = "‹";
-const FASTER_ARROW: &str = "›";
-const ARROW_CELLS: f32 = 1.0;
-
-/// The cells the speed is centred in between its arrows: `1.75×` and a
-/// cell clear either side.
-const SPEED_CELLS: usize = 7;
 
 /// A line of the form that says something rather than sets it.
 #[derive(Debug, Clone, Copy, Component)]
@@ -178,31 +169,16 @@ fn spawn_row(commands: &mut Commands, root: Entity, line: FormLine) -> Entity {
         .id()
 }
 
-/// What sets `field`: a radio per choice, a box, or a text field.
+/// What sets `field`: a radio per choice, and the choice set between two
+/// arrows for a form too narrow for them; a box; or a text field.
 fn spawn_setter(commands: &mut Commands, row: Entity, field: Field, preferences: &Preferences) {
     if let Some(count) = field.choices() {
-        let group = commands
-            .spawn((
-                RadioGroup,
-                field,
-                UiWidget::default(),
-                placed(),
-                Node {
-                    flex_direction: FlexDirection::Row,
-                    ..growing()
-                },
-                ChildOf(row),
-            ))
-            .id();
-        for at in 0..count {
-            commands
-                .spawn((radio(""), Choice(at), placed(), cols(0.0), ChildOf(group)))
-                .observe(handle_form_click);
-        }
+        spawn_radios(commands, row, field, count);
+        spawn_stepper(commands, row, field);
         return;
     }
     if field == Field::Speed {
-        spawn_stepper(commands, row);
+        spawn_stepper(commands, row, field);
         return;
     }
     if field == Field::Voice {
@@ -232,29 +208,26 @@ fn spawn_setter(commands: &mut Commands, row: Entity, field: Field, preferences:
         .observe(handle_form_click);
 }
 
-/// The speed between its two arrows, each a click away from a step.
-fn spawn_stepper(commands: &mut Commands, row: Entity) {
-    let arrow = |commands: &mut Commands, is_faster: bool, drawn: &'static str| {
+/// A radio for each of `field`'s `count` choices, side by side.
+fn spawn_radios(commands: &mut Commands, row: Entity, field: Field, count: usize) {
+    let group = commands
+        .spawn((
+            RadioGroup,
+            field,
+            UiWidget::default(),
+            placed(),
+            Node {
+                flex_direction: FlexDirection::Row,
+                ..growing()
+            },
+            ChildOf(row),
+        ))
+        .id();
+    for at in 0..count {
         commands
-            .spawn((
-                StepArrow { is_faster },
-                UiWidget::new(Paragraph::new(drawn)),
-                Hovered::default(),
-                placed(),
-                cols(ARROW_CELLS),
-                ChildOf(row),
-            ))
-            .observe(handle_step_click);
-    };
-    arrow(commands, false, SLOWER_ARROW);
-    commands.spawn((
-        SpeedShown,
-        UiWidget::default(),
-        placed(),
-        cols(SPEED_CELLS as f32),
-        ChildOf(row),
-    ));
-    arrow(commands, true, FASTER_ARROW);
+            .spawn((radio(""), Choice(at), placed(), cols(0.0), ChildOf(group)))
+            .observe(handle_form_click);
+    }
 }
 
 /// What decides how the rows are drawn.
@@ -264,6 +237,7 @@ pub struct Shown<'w, 's> {
     form: Res<'w, Form>,
     auto_queue: Res<'w, AutoQueue>,
     look: Look<'w>,
+    body: Res<'w, BodyRect>,
     opened: Query<'w, 's, (), Added<SettingsForm>>,
 }
 
@@ -272,13 +246,27 @@ impl Shown<'_, '_> {
         self.form.is_changed() || self.is_restated()
     }
 
+    pub(super) fn settings(&self) -> &Settings {
+        self.preferences.settings()
+    }
+
+    pub(super) fn screen(&self) -> Screen {
+        self.preferences.screen()
+    }
+
+    /// How wide a row is: the overlay inside its border and padding.
+    pub(super) fn room(&self) -> u16 {
+        overlay_cols(*self.body).saturating_sub(2 * (BORDER + PADDING))
+    }
+
     /// Whether every setter is to be drawn again, the form having just
-    /// opened or what it shows having moved.
-    fn is_restated(&self) -> bool {
+    /// opened, or what it shows or its width having moved.
+    pub(super) fn is_restated(&self) -> bool {
         !self.opened.is_empty()
             || self.preferences.is_changed()
             || self.auto_queue.is_changed()
             || self.look.is_changed()
+            || self.body.is_changed()
     }
 
     /// Whether `field`'s box is ticked.
@@ -320,23 +308,12 @@ pub struct Rows<'w, 's> {
         (With<Checkbox>, bevy_ecs::query::Without<Choice>),
     >,
     notes: Query<'w, 's, (&'static Note, &'static mut UiWidget), bevy_ecs::query::Without<Field>>,
-    speeds: Query<
-        'w,
-        's,
-        &'static mut UiWidget,
-        (
-            With<SpeedShown>,
-            bevy_ecs::query::Without<Note>,
-            bevy_ecs::query::Without<FieldLabel>,
-        ),
-    >,
     voices: Query<
         'w,
         's,
         &'static mut UiWidget,
         (
             With<VoiceShown>,
-            bevy_ecs::query::Without<SpeedShown>,
             bevy_ecs::query::Without<FieldLabel>,
             bevy_ecs::query::Without<Note>,
         ),
@@ -373,17 +350,17 @@ fn show_marks(shown: &Shown, rows: &mut Rows) {
 }
 
 /// The radios and the boxes, each ticked as its setting stands, and the
-/// speed as it is set.
+/// voice.
 fn show_setters(shown: &Shown, rows: &mut Rows, commands: &mut Commands) {
     let settings = shown.preferences.settings();
-    let speed = format!("{:^SPEED_CELLS$}", settings.speed.label());
-    for mut widget in &mut rows.speeds {
-        *widget = UiWidget::new(Paragraph::new(speed.clone()));
-    }
     let speaker = settings
         .voice
         .speaker_or_default(settings.speaker.as_deref());
-    let voice = format!("{} · {speaker}{OPENS}", settings.voice.model_name());
+    let voice = format!("{} · {speaker}", settings.voice.model_name());
+    let room = shown
+        .room()
+        .saturating_sub(LABEL_CELLS + display_width(OPENS));
+    let voice = format!("{}{OPENS}", clipped_end(&voice, room));
     for mut widget in &mut rows.voices {
         *widget = UiWidget::new(Paragraph::new(voice.clone()));
     }
@@ -392,16 +369,14 @@ fn show_setters(shown: &Shown, rows: &mut Rows, commands: &mut Commands) {
             continue;
         };
         let said = choice_label(*field, choice.0);
-        let width = Val::Em(f32::from(display_width(&said) + RADIO_DECORATION));
-        if node.width != width {
-            node.width = width;
-        }
+        set_width(&mut node, radio_cells(&said));
         relabel(&mut label, said);
         let should_be = chosen(settings, *field) == choice.0;
         set_checked(commands, radio, is_checked, should_be);
     }
+    let room = shown.room().saturating_sub(LABEL_CELLS + MARK_CELLS);
     for (entity, field, mut label, is_checked) in &mut rows.boxes {
-        relabel(&mut label, box_label(*field));
+        relabel(&mut label, clipped_end(&box_label(*field), room).into());
         set_checked(commands, entity, is_checked, shown.is_ticked(*field));
     }
 }
@@ -446,7 +421,7 @@ fn keys_note(shown: &Shown) -> Line<'static> {
     let theme = shown.look.theme();
     let label = t!("settings.keys");
     let words = display_width(&t!("settings.keys.note", file = ""));
-    let room = ROW_CELLS.saturating_sub(LABEL_CELLS).saturating_sub(words);
+    let room = shown.room().saturating_sub(LABEL_CELLS + words);
     let file = clipped_middle(&shown.preferences.file_name(), room);
     let said = t!("settings.keys.note", file = file);
     Line::from(vec![

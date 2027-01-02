@@ -14,7 +14,8 @@ use plurimus::text::{Submit, TextInput};
 use rust_i18n::t;
 
 use super::picker::OpenVoices;
-use super::rows::{Choice, StepArrow};
+use super::rows::Choice;
+use super::stepped::StepArrow;
 use super::{Field, Form, SettingsForm};
 use crate::common::command::{Args, Outcome};
 use crate::ui::chrome::toast::Toasts;
@@ -191,19 +192,10 @@ impl Asking<'_, '_> {
         Outcome::Done
     }
 
-    /// Takes the choice `by` choices on, wrapping round, for a row picked
-    /// from a few, or steps the speed that way, held at either end.
-    fn choose(&mut self, by: isize) -> Outcome {
-        let Some(field) = self.field() else {
-            return Outcome::Done;
-        };
-        if field == Field::Speed {
-            step_speed(&mut self.changing, by > 0);
-            return Outcome::Done;
-        }
-        if let Some(count) = field.choices() {
-            let at = (chosen(self.changing.settings(), field) + count).saturating_add_signed(by);
-            pick(&mut self.changing, field, at % count);
+    /// Steps the row the form is on.
+    fn choose(&mut self, is_onward: bool) -> Outcome {
+        if let Some(field) = self.field() {
+            step(&mut self.changing, field, is_onward);
         }
         Outcome::Done
     }
@@ -221,12 +213,12 @@ pub fn previous_row(_: In<Args>, mut asking: Asking) -> Outcome {
 
 /// Takes the row's next choice.
 pub fn next_choice(_: In<Args>, mut asking: Asking) -> Outcome {
-    asking.choose(1)
+    asking.choose(true)
 }
 
 /// Takes the row's choice before.
 pub fn previous_choice(_: In<Args>, mut asking: Asking) -> Outcome {
-    asking.choose(-1)
+    asking.choose(false)
 }
 
 /// Ticks or clears the row's box, or opens the voice's picker.
@@ -273,15 +265,22 @@ pub fn handle_form_click(
     }
 }
 
-/// Steps the speed one step faster or slower, where there is a step that
-/// way.
-fn step_speed(changing: &mut Changing, is_faster: bool) {
-    if let Some(stepped) = changing.settings().speed.stepped(is_faster) {
-        changing.change(Field::Speed, &Setting::Speed(stepped));
+/// Takes the choice of `field` after the one set, or the one before,
+/// wrapping round, or steps the speed that way, held at either end; nothing
+/// for a row set otherwise.
+fn step(changing: &mut Changing, field: Field, is_onward: bool) {
+    if field == Field::Speed {
+        if let Some(stepped) = changing.settings().speed.stepped(is_onward) {
+            changing.change(field, &Setting::Speed(stepped));
+        }
+    } else if let Some(count) = field.choices() {
+        let by = if is_onward { 1 } else { count - 1 };
+        let at = chosen(changing.settings(), field) + by;
+        pick(changing, field, at % count);
     }
 }
 
-/// Goes to the speed's row and steps it the way the arrow clicked points.
+/// Goes to the row of the arrow clicked and steps it the way that points.
 pub fn handle_step_click(
     click: On<PointerClick>,
     arrows: Query<&StepArrow>,
@@ -294,8 +293,8 @@ pub fn handle_step_click(
     let Ok(arrow) = arrows.get(click.entity) else {
         return;
     };
-    moving.go(Field::Speed, &mut changing);
-    step_speed(&mut changing, arrow.is_faster);
+    moving.go(arrow.field, &mut changing);
+    step(&mut changing, arrow.field, arrow.is_onward);
 }
 
 /// Ticks or clears the box `field` is, if it is one, or opens the picker

@@ -30,7 +30,7 @@ use rust_i18n::t;
 
 use super::form::Changing;
 use super::rows::{relabel, spawn_settings};
-use super::{Field, Form, OVERLAY_COLS};
+use super::{Field, Form, overlay_cols};
 use crate::common::command::{Args, Outcome, other};
 use crate::ui::chrome::about::spawn_about;
 use crate::ui::chrome::command::registry::Registry;
@@ -367,7 +367,7 @@ pub fn label_tabs(
     if !is_moved && !said_in.is_changed() && strips.is_empty() {
         return;
     }
-    let room = (body.0.width.min(OVERLAY_COLS)).saturating_sub(2 * BORDER);
+    let room = overlay_cols(*body).saturating_sub(2 * BORDER);
     let now = (queued(&tasks, &jobs), last.0, room);
     if *drawn == Some(now) && !said_in.is_changed() && strips.is_empty() {
         return;

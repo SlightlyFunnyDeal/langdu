@@ -425,6 +425,7 @@ fn the_speed_row_steps_with_the_arrows_and_a_click() {
 
 mod clicks;
 mod groups;
+mod steps;
 mod tabs;
 
 /// The terminal draws in its own face, so its Settings offer no font.
