@@ -318,3 +318,36 @@ fn every_credit_fits_its_row_with_its_licence() {
         }
     }
 }
+
+/// Where the names do not all fit, the tab in hand keeps its own and the
+/// others say the number of the key that picks them, each a click away.
+#[test]
+fn a_narrow_strip_names_the_tab_in_hand() {
+    let mut app = headless_app();
+    run_command(&mut app, "settings-open");
+    settle(&mut app);
+    let strip = |app: &mut App| {
+        let row = usize::from(tab_at(app, Tab::Settings).1) + 1;
+        let frame = composed_frame(app);
+        let row = frame.lines().nth(row).expect("the strip");
+        row.replace([' ', '│'], "")
+    };
+    resize(&mut app, 40, 12);
+    assert_eq!(strip(&mut app), "設定2345");
+
+    for (tab, said) in [
+        (Tab::Dictionaries, "12詞典45"),
+        (Tab::About, "1234關於"),
+        (Tab::Settings, "設定2345"),
+    ] {
+        let (x, y) = tab_at(&mut app, tab);
+        click(&mut app, x, y + 1);
+        settle(&mut app);
+        settle(&mut app);
+        assert_eq!(strip(&mut app), said);
+        assert!(is_open_tab(&mut app, tab), "{tab:?}");
+    }
+
+    resize(&mut app, 80, 24);
+    assert!(strip(&mut app).contains("設定任務"), "{}", strip(&mut app));
+}

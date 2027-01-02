@@ -13,7 +13,7 @@ use crate::ui::chrome::keys::Holder;
 use crate::ui::settings::Preferences;
 use crate::ui::test_harness::{
     LAST_CELL, fixture_session, harness_dictionaries, headless_app_over, holder, is_asking,
-    is_open, line_with, read_text, run_command, said, settle,
+    is_open, line_with, read_text, resize, run_command, said, settle,
 };
 use plurimus::input::KeyModifiers;
 use plurimus::testing::{character, click, composed_frame, press_key, press_key_with};
@@ -326,6 +326,35 @@ fn the_details_name_the_download_a_row_came_from() {
     let frame = composed_frame(&app);
     assert!(
         !frame.contains("kangxi") && frame.contains("自 行 匯 入"),
+        "{frame}"
+    );
+}
+
+/// On a small screen the list keeps four rows and the names of what it
+/// lists, and the categories and the details give way.
+#[test]
+fn a_small_screen_keeps_the_names_in_the_list() {
+    let mut app = opened();
+    let category = "教 育 部 國 語";
+    let frame = composed_frame(&app);
+    assert!(
+        frame.contains(category) && frame.contains("CC BY-SA"),
+        "{frame}"
+    );
+
+    resize(&mut app, 40, 12);
+
+    let frame = composed_frame(&app);
+    for shown in [
+        "CC-CEDICT",
+        "字 詞 小 典",
+        "國 語 辭 典 簡 編 本",
+        "成 語 典",
+    ] {
+        assert!(frame.contains(shown), "{shown}: {frame}");
+    }
+    assert!(
+        !frame.contains(category) && !frame.contains("CC BY-SA"),
         "{frame}"
     );
 }

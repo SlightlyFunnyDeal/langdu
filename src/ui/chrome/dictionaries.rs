@@ -17,6 +17,7 @@ use bevy_ecs::prelude::{
     Commands, Component, Entity, Query, Ref, Res, ResMut, With, Without, World,
 };
 use bevy_ecs::system::{In, SystemParam};
+use bevy_ui::{Node, Val};
 use plurimus::ratatui_core::text::Line;
 use plurimus::ratatui_widgets::paragraph::Paragraph;
 use plurimus::widget::{UiArea, UiWidget};
@@ -32,7 +33,7 @@ use offered::{Category, Row, Rows, Widths, offered_status};
 use crate::ui::book::pieces::{Pieces, WantPiece, called};
 use crate::ui::chrome::confirm::Confirm;
 use crate::ui::chrome::keys::{Holder, HoldsKeys, TakesKeys};
-use crate::ui::chrome::layout::{fixed, placed, rows};
+use crate::ui::chrome::layout::{fixed, growing, placed, rows};
 use crate::ui::chrome::mouse::pick_clicked;
 use crate::ui::chrome::overlay::{ListRows, ListTop, Pick, rows_in_view, spawn_pick_list};
 use crate::ui::chrome::theme::Look;
@@ -42,6 +43,13 @@ use crate::ui::settings::{Preferences, Screen};
 /// What marks an enabled dictionary, and one that is not.
 const ENABLED: &str = "[x] ";
 const DISABLED: &str = "[ ] ";
+
+/// How many rows the list keeps before the details under it give way.
+const LIST_LEAST: f32 = 4.0;
+
+/// How much sooner the details give way than the list, which shrinks only
+/// once they are gone.
+const DETAILS_SHRINK: f32 = 1000.0;
 
 /// The tab's panel; the header, the list and the details are the children.
 #[derive(Component, Debug, Default)]
@@ -65,7 +73,10 @@ pub fn spawn_dictionaries(commands: &mut Commands, inside: Entity, shelf: &[Shel
         DictionariesHeader,
         UiWidget::default(),
         placed(),
-        rows(1.0),
+        Node {
+            flex_shrink: 0.0,
+            ..rows(1.0)
+        },
         ChildOf(inside),
     ));
     let list = (
@@ -76,12 +87,20 @@ pub fn spawn_dictionaries(commands: &mut Commands, inside: Entity, shelf: &[Shel
         listed,
         Cells::default(),
     );
-    spawn_pick_list(commands, inside, list).observe(pick_clicked);
+    spawn_pick_list(commands, inside, list)
+        .insert(Node {
+            flex_basis: Val::Rem(LIST_LEAST),
+            ..growing()
+        })
+        .observe(pick_clicked);
     commands.spawn((
         DictionaryDetails,
         UiWidget::default(),
         placed(),
-        rows(DETAILS_ROWS),
+        Node {
+            flex_shrink: DETAILS_SHRINK,
+            ..rows(DETAILS_ROWS)
+        },
         ChildOf(inside),
     ));
 }

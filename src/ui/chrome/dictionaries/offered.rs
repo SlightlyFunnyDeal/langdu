@@ -24,6 +24,10 @@ pub const UNMARKED: &str = "    ";
 /// What stands between the category and the status.
 const COLUMN_GAP: &str = "  ";
 
+/// The fewest cells a name is given beside its category, which goes where
+/// there are fewer.
+const NAME_LEAST: u16 = 12;
+
 /// The category of the dictionaries that can be fetched.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Group {
@@ -228,13 +232,17 @@ impl Widths {
     }
 
     /// A row of a mark, a name, a category and a status, `width` cells
-    /// wide, the name cut to the room the others leave.
+    /// wide, the name cut to the room the others leave; the category is left
+    /// out where that is less than [`NAME_LEAST`].
     pub fn row(self, [mark, name, category, status]: [&str; 4], width: u16) -> String {
-        let right = format!(
-            "{}{COLUMN_GAP}{}",
-            padded(category, self.category),
-            padded(status, self.status)
-        );
+        let status = padded(status, self.status);
+        let gaps = 2 * display_width(COLUMN_GAP);
+        let beside = display_width(UNMARKED) + self.category + self.status + gaps;
+        let right = if width.saturating_sub(beside) < NAME_LEAST {
+            status
+        } else {
+            format!("{}{COLUMN_GAP}{status}", padded(category, self.category))
+        };
         columns(mark, name, &right, width)
     }
 }

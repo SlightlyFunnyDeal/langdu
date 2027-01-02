@@ -30,18 +30,19 @@ use rust_i18n::t;
 
 use super::form::Changing;
 use super::rows::{relabel, spawn_settings};
-use super::{Field, Form};
+use super::{Field, Form, OVERLAY_COLS};
 use crate::common::command::{Args, Outcome, other};
 use crate::ui::chrome::about::spawn_about;
 use crate::ui::chrome::command::registry::Registry;
 use crate::ui::chrome::dictionaries::{DictionariesRoot, spawn_dictionaries};
-use crate::ui::chrome::layout::{filling, placed};
+use crate::ui::chrome::layout::{BodyRect, filling, placed};
 use crate::ui::chrome::news::spawn_sources;
 use crate::ui::chrome::overlay::{BORDER, boxed};
 use crate::ui::queue::board::{JobsRoot, queued, spawn_board};
 use crate::ui::queue::jobs::Jobs;
 use crate::ui::queue::tasks::Tasks;
 use crate::ui::settings::{Preferences, SaidIn};
+use crate::ui::text::display_width;
 
 /// One of the overlay's tabs, in the order the strip shows them.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -105,6 +106,29 @@ pub struct TabOf(pub Tab);
 /// Where the panel in hand is spawned.
 #[derive(Debug, Component)]
 pub struct PanelArea;
+
+/// What a tab takes beside its label: its border and padding, either side.
+const TAB_EDGES: u16 = 4;
+
+/// What each tab says on a strip of `room` cells: its name, or where the
+/// names do not all fit the number of the key that picks it, but for the
+/// tab `in_hand`.
+fn labels(in_hand: Tab, jobs: usize, room: u16) -> [Cow<'static, str>; Tab::ALL.len()] {
+    let named = Tab::ALL.map(|tab| tab.label(jobs));
+    let taken: u16 = (named.iter())
+        .map(|name| display_width(name) + TAB_EDGES)
+        .sum();
+    if taken <= room {
+        return named;
+    }
+    let mut numbered = named;
+    for (at, name) in numbered.iter_mut().enumerate() {
+        if Tab::ALL[at] != in_hand {
+            *name = Cow::Owned((at + 1).to_string());
+        }
+    }
+    numbered
+}
 
 /// Rows the strip stands above the box: its tabs' tops and labels. Their
 /// bottoms lie on the box's top border, which is the strip's baseline.
@@ -329,24 +353,30 @@ pub fn open_dictionaries(_: In<Args>, mut picking: Picking, registry: Res<Regist
 ///
 /// The jobs and the tasks change as work is noted, every frame of an
 /// export: the labels are built again only when the count or the language
-/// moved, or a strip was spawned.
+/// moved, another tab was put in hand, the body changed size, or a strip
+/// was spawned.
 pub fn label_tabs(
     (jobs, tasks, said_in): (Res<Jobs>, Res<Tasks>, Res<SaidIn>),
+    (last, body): (Res<LastTab>, Res<BodyRect>),
     strips: Query<(), Added<TabStrip>>,
     mut items: Query<(&TabOf, &mut UiLabel)>,
-    mut counted: Local<Option<usize>>,
+    mut drawn: Local<Option<(usize, Tab, u16)>>,
 ) {
-    let is_moved = jobs.is_changed() || tasks.is_changed();
+    let is_moved =
+        jobs.is_changed() || tasks.is_changed() || last.is_changed() || body.is_changed();
     if !is_moved && !said_in.is_changed() && strips.is_empty() {
         return;
     }
-    let count = queued(&tasks, &jobs);
-    if *counted == Some(count) && !said_in.is_changed() && strips.is_empty() {
+    let room = (body.0.width.min(OVERLAY_COLS)).saturating_sub(2 * BORDER);
+    let now = (queued(&tasks, &jobs), last.0, room);
+    if *drawn == Some(now) && !said_in.is_changed() && strips.is_empty() {
         return;
     }
-    *counted = Some(count);
+    *drawn = Some(now);
+    let labels = labels(last.0, now.0, room);
     for (of, mut label) in &mut items {
-        relabel(&mut label, of.0.label(count));
+        let at = Tab::ALL.iter().position(|tab| *tab == of.0).unwrap_or(0);
+        relabel(&mut label, labels[at].clone());
     }
 }
 

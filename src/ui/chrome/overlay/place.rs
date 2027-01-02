@@ -12,6 +12,11 @@ use crate::ui::chrome::layout::BodyRect;
 /// kind of thing whichever one it is, with the page's edges still showing.
 const SHARE_EIGHTHS: u32 = 6;
 
+/// The least such a box takes, across and down, where the body has it: its
+/// share of an 80 by 24 terminal's. In a small one the page behind gives
+/// way to what is read in the box.
+const SHARE_LEAST: (u16, u16) = (58, 15);
+
 /// A box centred over the body, by its outer size.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Centred {
@@ -22,7 +27,7 @@ pub enum Centred {
         /// Its height.
         rows: u16,
     },
-    /// The body's share each way.
+    /// The body's share each way, or [`SHARE_LEAST`] where that is more.
     Share,
 }
 
@@ -35,7 +40,10 @@ impl Centred {
                 cols: wide,
                 rows: tall,
             } => (wide.min(cols), tall.min(rows)),
-            Self::Share => (share(cols), share(rows)),
+            Self::Share => (
+                share(cols).max(SHARE_LEAST.0).min(cols),
+                share(rows).max(SHARE_LEAST.1).min(rows),
+            ),
         }
     }
 }
@@ -93,6 +101,26 @@ pub(super) fn centre_boxes(body: Res<BodyRect>, mut boxes: Query<(Ref<Centred>, 
         );
         if (node.width, node.height, node.left, node.top) != placed {
             (node.width, node.height, node.left, node.top) = placed;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Centred;
+
+    /// A box over the page takes its share of a large body, its least of a
+    /// smaller one, and all of one smaller still.
+    #[test]
+    fn a_shared_box_fills_a_body_smaller_than_its_least() {
+        for (body, size) in [
+            ((118, 37), (88, 27)),
+            ((78, 21), (58, 15)),
+            ((70, 18), (58, 15)),
+            ((58, 15), (58, 15)),
+            ((38, 9), (38, 9)),
+        ] {
+            assert_eq!(Centred::Share.size_in(body), size, "{body:?}");
         }
     }
 }

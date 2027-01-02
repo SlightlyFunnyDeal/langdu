@@ -20,7 +20,7 @@ use crate::ui::queue::queueing::AutoQueue;
 use crate::ui::settings::{Preferences, Screen};
 use crate::ui::test_harness::{
     fixture_book, fixture_session, fixture_settings, harness_dictionaries, headless_session_app,
-    holder, is_open, is_opening, run_command, said, settle, temp_dir,
+    holder, is_open, is_opening, resize, run_command, said, settle, temp_dir,
 };
 use plurimus::input::KeyModifiers;
 use plurimus::testing::{
