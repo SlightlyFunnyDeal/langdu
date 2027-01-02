@@ -72,7 +72,7 @@ tokenizers = { version = "0.23.2", default-features = false, features = [
 # entries: the lexicon is built from the dictionaries, so the segmenter and the
 # dictionary cannot disagree about what a word is. Its counts weigh the words,
 # cut down into assets/frequency/weights.tsv by scripts/weight-table.py.
-jieba-rs = { version = "0.11.0", default-features = false }
+jieba-rs = { version = "0.12.1", default-features = false }
 # The hasher jieba-rs builds with, for the weight table looked up once a word as
 # the lexicon is built.
 rustc-hash = "2.1.4"
