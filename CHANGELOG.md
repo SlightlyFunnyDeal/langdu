@@ -19,6 +19,17 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   fetches none. The browser version shows only the pictures a site lets other
   pages read, which most news sites do not.
 
+### Changed
+
+- LangDu works in a terminal, a window or a browser page as small as 40 by 12
+  characters, where it needed 80 by 24. On a small screen the boxes over the
+  page fill it, a setting with several choices shows only the one chosen, and
+  the top line and the row of keys say less. Nothing changes at 80 by 24 and
+  over.
+- Making the text larger in the window no longer makes the window larger, unless
+  fewer than 40 by 12 characters would fit.
+- The browser version no longer turns away a screen as small as a phone's.
+
 ### Fixed
 
 - Pictures keep their shape. They were drawn a quarter too tall in the window, a
