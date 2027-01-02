@@ -109,7 +109,7 @@ bevy_color = "0.20.1"
 bevy_window = "0.20.1"
 # The message catalogue every frontend speaks through: YAML per locale under
 # `assets/locales`, compiled in, with English the base and the fallback.
-rust-i18n = "=4.2.4"
+rust-i18n = "4.2.4"
 # Gzip: the built-in CC-CEDICT, and the dictionaries imported dictzipped.
 flate2 = "1.1.11"
 # The settings file, read a key at a time and written back the same way,
@@ -163,9 +163,10 @@ rbook = { version = "0.7.13", default-features = false, features = ["write"] }
 # resolves the named entities an XHTML file may carry.
 quick-xml = { version = "0.42.0", features = ["escape-html"] }
 # The codec a clip is kept in. Pure Rust and dependency-free, so making or
-# reading a clip needs no C library. Pinned exactly: it is a 0.1.x
-# under weekly repair, and a clip is kept between sessions.
-opus-rs = "=0.1.42"
+# reading a clip needs no C library. An update can change how a new clip
+# sounds with every test green, so listen to one first: the ignored
+# `one_clip_is_written_out_to_listen_to` writes it.
+opus-rs = "0.1.42"
 # The container a clip is kept in, Opus being carried in Ogg wherever it is
 # not inside something else. The OpusHead and OpusTags packets are ours.
 ogg = "0.9.2"
