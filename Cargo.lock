@@ -6140,7 +6140,7 @@ name = "langdu"
 version = "0.2.1"
 dependencies = [
  "arboard",
- "base64 0.22.1",
+ "base64 0.23.1",
  "bevy_a11y",
  "bevy_app",
  "bevy_asset",
